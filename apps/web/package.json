@@ -1,0 +1,18 @@
+{
+  "name": "@govcopilot/web", "version": "0.1.0", "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1", "build": "next build",
+    "start": "next start --hostname 0.0.0.0", "lint": "eslint .", "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "16.4.3", "react": "19.3.1", "react-dom": "19.3.1",
+    "@fontsource/noto-sans-bengali": "^5.2.0", "@radix-ui/react-slot": "^1.2.3",
+    "class-variance-authority": "^0.7.1", "clsx": "^2.1.1",
+    "tailwind-merge": "^3.3.1", "lucide-react": "^0.468.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3", "@types/node": "^22.19.0",
+    "@types/react": "^19", "@types/react-dom": "^19", "tailwindcss": "^4.1.0",
+    "@tailwindcss/postcss": "^4.1.0", "eslint": "^9.39.0", "eslint-config-next": "16.4.3"
+  }
+}

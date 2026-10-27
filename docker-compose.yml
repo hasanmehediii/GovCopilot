@@ -1,0 +1,90 @@
+name: govcopilot
+
+x-python: &python
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+  environment: &environment
+    DATABASE_URL: postgresql+psycopg://govcopilot:govcopilot_local@db:5432/govcopilot
+    MCP_URL: http://mcp:3001/mcp
+    MCP_HOST: 0.0.0.0
+    MCP_PORT: 3001
+    OLLAMA_BASE_URL: http://ollama:11434
+    OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+    ENABLE_EMBEDDINGS: ${ENABLE_EMBEDDINGS:-false}
+    REDIS_URL: redis://redis:6379/0
+  volumes:
+    - ./data:/app/data
+
+services:
+  db:
+    image: pgvector/pgvector@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+    environment:
+      POSTGRES_USER: govcopilot
+      POSTGRES_PASSWORD: govcopilot_local
+      POSTGRES_DB: govcopilot
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U govcopilot -d govcopilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  ollama:
+    image: ollama/ollama@sha256:dea72d1e22270fe095b68fdf756d2b489d615643c5a2eaebbc5f569181e322d8
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["ollama:/root/.ollama"]
+  migrate:
+    <<: *python
+    profiles: ["app"]
+    command: ["python", "-m", "alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"]
+    depends_on:
+      db: { condition: service_healthy }
+  mcp:
+    <<: *python
+    profiles: ["app"]
+    command: ["python", "-m", "services.mcp_server.server"]
+    ports: ["127.0.0.1:3001:3001"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  api:
+    <<: *python
+    profiles: ["app"]
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mcp: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  web:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_URL: http://api:8000
+    environment:
+      API_URL: http://api:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  ollama:

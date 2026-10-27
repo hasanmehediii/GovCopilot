@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f8f6; --foreground: #1c2d29;
+  --card: #ffffff; --card-foreground: #1c2d29;
+  --primary: #065f46; --primary-foreground: #ffffff;
+  --secondary: #ecfdf5; --secondary-foreground: #064e3b;
+  --muted: #f1f5f9; --muted-foreground: #64748b;
+  --accent: #ecfdf5; --accent-foreground: #064e3b;
+  --border: #e2e8f0; --input: #cbd5e1; --ring: #059669;
+  --destructive: #b91c1c; --radius: 0.6rem;
+}
+@theme inline {
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground); --color-border: var(--border);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-ring: var(--ring);
+  --font-sans: Arial, "Noto Sans Bengali", sans-serif;
+}
+body { background: var(--background); color: var(--foreground); font-family: Arial, "Noto Sans Bengali", sans-serif; }
+button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), select { cursor: pointer; }
+::selection { background: #d1fae5; }
+.panel { border: 1px solid #e2e8e4; border-radius: 14px; background: white; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: #64756c; }

@@ -1,0 +1,54 @@
+# Local secrets; retain the configuration template.
+.env
+.env.*
+!.env.example
+
+# Python environments and generated files.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# JavaScript dependencies and builds.
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local documents, generated corpus, and evaluation output.
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+/eval/results/*
+!/eval/results/.gitkeep
+/outputs/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.faiss
+*.index
+
+# Runtime files and editor/OS metadata.
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.cache/
+.python/
+/data/local/
+/logs/
