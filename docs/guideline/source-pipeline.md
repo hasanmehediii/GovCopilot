@@ -115,6 +115,20 @@ docker compose --profile tools run --rm --no-deps tools python -m services.inges
 (default 300). `--pages 1,2,3` or `--pages 1-3` selects a preview; original page
 numbers are retained and the report is explicitly `partial` when pages are omitted.
 Use `--output-dir` to choose a separate output location when comparing runs.
+`--workers` sets parallel single-threaded Tesseract processes (1-16, default
+`min(4, CPU count)`); pages are rendered sequentially and results keep page order.
+
+Before OCR starts, every requested language must appear in `tesseract --list-langs`
+(respecting `TESSDATA_PREFIX`). Tesseract itself drops a missing language from
+`ben+eng`, prints a warning and still exits 0, so a missing `ben` would otherwise
+produce English-only output for Bengali pages.
+
+Native text is also checked for `broken_bengali_text_review`: vowel signs, hasanta or
+nukta without a valid base; non-ASCII letters or `@^~` touching Bengali letters; and
+ASCII letters with Bengali on both sides (acronym + suffix such as `ICTর` is allowed). These
+appear when a font maps glyphs in visual order, for example নির্দেশিকা extracted as
+`িনেjদিকাশ`, while the Bengali-letter ratio still looks normal. Pages with this
+warning are OCR candidates in `--ocr auto` and block indexing until reviewed.
 
 Each OCR page reports its method, original native text/warnings, recognition
 confidence and corrected text. The engine has a 90-second per-page timeout and
