@@ -3,12 +3,21 @@
 import csv
 import hashlib
 import json
+from types import SimpleNamespace
 
 import httpx
 import pymupdf
 import pytest
 
-from services.ingestion.acquire import SourceHTML, SourceHTTP, discover, download, pdf_links
+import services.ingestion.acquire as acquire
+from services.ingestion.acquire import (
+    MAX_RETRIES,
+    SourceHTML,
+    SourceHTTP,
+    discover,
+    download,
+    pdf_links,
+)
 from services.ingestion.manifest import read_manifest
 from services.ingestion.ocr_pipeline import extract_pages, inspect_pdf, write_extraction
 from services.ingestion.source_policy import SITES, STORAGE_HOST, STORAGE_ROOT, attachment_url
@@ -272,4 +281,108 @@ def test_unreadable_robots_policy_stops_collection(monkeypatch, status):
     client, http = transport(handler, monkeypatch)
     with client, pytest.raises(ValueError, match="Cannot establish"):
         http.fetch(PAGE, lambda url: attachment_url(url, PAGE))
-    assert calls == ["/robots.txt"]
+    # A server error may be transient and is retried; a refusal is final.
+    assert calls == ["/robots.txt"] * (1 + MAX_RETRIES if status >= 500 else 1)
+
+
+HTML = {"content-type": "text/html"}
+
+
+def archive_html(rows, total):
+    header = (
+        "<tr><th>নং</th><th>শিরোনাম</th><th>স্মারক নম্বর</th><th>ফাইল সমূহ</th>"
+        "<th>প্রকাশের তারিখ</th><th></th></tr>"
+    )
+    # Like the real archives, each row links both a file and its detail page.
+    body = "".join(
+        f"<tr><td>{number}</td><td>{title}</td><td>{memo}</td>"
+        f'<td><a href="/files/{slug}.docx">ফাইল</a></td><td>{listed}</td>'
+        f'<td><a href="/pages/policies/{slug}">দেখুন</a></td></tr>'
+        for number, slug, title, memo, listed in rows
+    )
+    return f"<table>{header}{body}</table><p>দেখছেন ১ থেকে ২ পর্যন্ত, মোট {total} এন্ট্রি</p>"
+
+
+def test_discovery_follows_archive_pages_and_keeps_listing_metadata(monkeypatch, tmp_path):
+    requested = []
+    pages = {
+        "1": [
+            ("১", "detail-a", "প্রথম নথি", "০৪.০০.০০০০.১", "০১-০১-২০২৬"),
+            ("২", "detail-b", "দ্বিতীয় নথি", "", "০২-০১-২০২৬"),
+        ],
+        "2": [("৩", "detail-c", "তৃতীয় নথি", "", "০৩-০১-২০২৬")],
+    }
+
+    def handler(request):
+        requested.append(str(request.url))
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        if request.url.path.rstrip("/") == "/pages/policies":
+            rows = pages.get(request.url.params.get("page", "1"), [])
+            return httpx.Response(200, text=archive_html(rows, "৩"), headers=HTML)
+        slug = request.url.path.rsplit("/", 1)[-1]
+        html = f'<h2>বিস্তারিত {slug}</h2><a href="{PDF[:-4]}-{slug}.pdf">PDF</a>'
+        return httpx.Response(200, text=html, headers=HTML)
+
+    client, http = transport(handler, monkeypatch)
+    with client:
+        result = discover(http, SITE, tmp_path, max_pages=10)
+    assert not any("page=3" in url for url in requested)
+    found = {item["source_page_url"].rsplit("/", 1)[-1]: item for item in result["candidates"]}
+    assert set(found) == {"detail-a", "detail-b", "detail-c"}
+    assert found["detail-a"]["title"] == "বিস্তারিত detail-a"
+    assert found["detail-a"]["listed_memo_number"] == "০৪.০০.০০০০.১"
+    assert found["detail-c"]["listed_on_site"] == "০৩-০১-২০২৬"
+    assert "listed_memo_number" not in found["detail-b"]
+    # A listing date is not an issue date, so it never becomes published_on.
+    assert "published_on" not in found["detail-a"]
+    assert result["archive_total"] == 3 and result["listed_entries"] == 3
+
+
+def test_transient_server_errors_are_retried(monkeypatch):
+    statuses = [503, 429, 200]
+    waits = []
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        status = statuses.pop(0)
+        headers = {**HTML, "retry-after": "7"} if status == 429 else HTML
+        return httpx.Response(status, text="<p>ok</p>", headers=headers)
+
+    client, http = transport(handler, monkeypatch)
+    monkeypatch.setattr("services.ingestion.acquire.time.sleep", waits.append)
+    with client:
+        _, _, data = http.fetch(PAGE, lambda url: url.startswith("https://cabinet.gov.bd/"))
+    assert data == b"<p>ok</p>"
+    # Backoff of 2 s for the 503, then the server's Retry-After for the 429.
+    assert [wait for wait in waits if wait >= 2] == [2, 7]
+
+
+@pytest.mark.parametrize("retry_after,attempts", [(None, 1 + MAX_RETRIES), ("3600", 1)])
+def test_server_errors_stop_after_bounded_retries(monkeypatch, retry_after, attempts):
+    calls = []
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        calls.append(request.url.path)
+        return httpx.Response(503, headers={"retry-after": retry_after} if retry_after else {})
+
+    client, http = transport(handler, monkeypatch)
+    with client, pytest.raises(ValueError, match="HTTP 503"):
+        http.fetch(PAGE, lambda url: url.startswith("https://cabinet.gov.bd/"))
+    assert len(calls) == attempts
+
+
+def test_interrupted_pdf_write_leaves_no_partial_file(monkeypatch, tmp_path):
+    client, http = transport(acquisition_handler(pdf_bytes()), monkeypatch)
+
+    def fail(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(acquire, "os", SimpleNamespace(replace=fail))
+    with client, pytest.raises(OSError, match="disk full"):
+        download(http, SITE, PAGE, PDF, "SYNTHETIC", tmp_path)
+    assert list((tmp_path / "data/raw").iterdir()) == []
+    assert not (tmp_path / "data/processed/source_candidates.csv").exists()

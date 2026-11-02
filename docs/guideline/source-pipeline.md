@@ -3,7 +3,9 @@
 This milestone is an operator CLI, not a public URL-fetch endpoint. It uses static
 HTML links, a sequential request rate of at most one per second (slower if robots
 requests it), robots.txt checks, timeouts, connection retries, redirect validation
-and bounded downloads. No database, model or application service is needed.
+and bounded downloads. HTTP 429/500/502/503/504 responses are retried at most twice,
+waiting the server's `Retry-After` seconds or 2 s then 4 s; a `Retry-After` above
+60 s is not waited for. No database, model or application service is needed.
 
 ## Supported sources
 
@@ -21,20 +23,26 @@ If the delivery host/path changes, review the new relationship and update
 `services/ingestion/source_policy.py` with tests.
 
 Other Bangladesh sources in the design (BG Press, Bangladesh Laws, MoPA notices)
-remain future adapters. JavaScript-only listings, automatic pagination, general HTML
-document indexing and scheduled crawling are not implemented here. Discovery saves
+remain future adapters. JavaScript-only listings, general HTML document indexing and
+scheduled crawling are not implemented here. Archive pages are followed through
+`?page=N`, which both archives serve as HTML although their page links are
+script-driven, until the listed total ("মোট N এন্ট্রি") is reached. Discovery saves
 HTML and visible-text snapshots for inspection; these are not approved RAG evidence.
 
 ## Run in Docker
 
 ```powershell
 docker compose --profile tools build tools
-docker compose --profile tools run --rm --no-deps tools python -m services.ingestion.acquire discover --site cabinet --max-pages 3
-docker compose --profile tools run --rm --no-deps tools python -m services.ingestion.acquire discover --site mopa --max-pages 3
+docker compose --profile tools run --rm --no-deps tools python -m services.ingestion.acquire discover --site cabinet --max-pages 40
+docker compose --profile tools run --rm --no-deps tools python -m services.ingestion.acquire discover --site mopa --max-pages 40
 ```
 
-Discovery visits at most 1–20 pages (default 3), including the archive itself. It
-reports PDF candidates without downloading them. Results are written under
+Discovery visits at most 1–100 pages (default 3), archive pages included; on
+2026-11-02 the complete archives took 29 (Cabinet, 26 entries) and 26 (MoPA, 23)
+pages. It reports PDF candidates without downloading them. Each candidate carries
+the archive row's `listed_memo_number` (when shown) and `listed_on_site`, the date
+the item was posted, which is not its issue date and must not fill `published_on`.
+Results are written under
 `data/processed/<publisher>.discovery.json`. Zero results can indicate a layout or
 JavaScript change, not an empty official archive. Robots denial or an unreadable
 robots policy stops collection; do not bypass the denial.
@@ -51,7 +59,8 @@ These placeholders intentionally do not identify invented government documents.
 Source IDs use letters, numbers, underscores or hyphens. Use a new ID for a new
 edition. Repeating unchanged content retains a single candidate row. The download
 limit is 20 MiB; extraction is limited to 1000 pages. HTML disguised as PDF, encrypted
-PDF and invalid files fail explicitly. The collector is a single-operator tool;
+PDF and invalid files fail explicitly. PDFs are written to a `.part` file and renamed,
+so an interrupted download never leaves a partial PDF. The collector is a single-operator tool;
 concurrent writes to its candidate CSV are not supported.
 
 ## Output and review
