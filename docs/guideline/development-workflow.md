@@ -15,9 +15,9 @@ feat/*, fix/*, docs/*, chore/* -> dev -> main
   `chore/<maintenance>` branches from the latest `dev`.
 - The original `master` was renamed to `main` locally and on GitHub; the duplicate
   `main` was removed before the rename. There is no separate `master` branch.
-- `main` is the GitHub default branch and remains at the bootstrap baseline until
-  an approved release. Feature work integrates into `dev`; explicitly check out
-  `dev` for development.
+- `main` is the GitHub default branch and receives approved, tested releases from
+  `dev`. PRs #1-#5 form the 2026-11-03 release milestone. Feature work integrates
+  into `dev`; explicitly check out `dev` for development.
 
 ```powershell
 git status --short

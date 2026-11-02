@@ -1,7 +1,10 @@
 # Project status
 
-Updated: 2026-11-02 (Asia/Dhaka). Feature: `feat/source-acquisition`.
-Integration branch: `dev`. Release branch: `main` (bootstrap baseline for now).
+Updated: 2026-11-03 (Asia/Dhaka). Milestone: PRs #1-#5 release integration.
+Integration branch: `dev`. Release branch: `main`.
+See the [release review and verification](release-review-2026-11-03.md) for the
+combined scope, corrections, checks and remaining limitations. Earlier milestones below
+retain their original results and context.
 
 ## Existing baseline
 

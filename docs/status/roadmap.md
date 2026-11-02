@@ -1,9 +1,10 @@
 # Ordered implementation backlog
 
-Updated: 2026-11-02. Tasks advance from pending to implemented to verified with evidence.
+Updated: 2026-11-03. Tasks advance from pending to implemented to verified with evidence.
 
 | Priority | Work | Acceptance criteria | Status |
 | --- | --- | --- | --- |
+| P0 | Review and release PRs #1-#5 | Inspect combined changes, fix review findings, verify Docker/OCR/PostgreSQL migrations and frontend; integrate through `dev` into `main`; remove only merged `fix/*` branches | Code verified: 71 passed, 2 macOS-font tests skipped; lint/typecheck/build/config passed; see [release review](release-review-2026-11-03.md) for evidence and scope |
 | P0 | Source collector/extraction foundation | Publisher-linked download; safe failure boundaries; page exports; pending approval; Docker tests | Verified: 37 tests passed, lint/build/config passed; live downloads succeeded |
 | P0 | Real source verification | At least 6 manually inspected official PDFs, accurate metadata and SHA-256; readable Bengali text | Pending |
 | P0 | Bengali PDF quality/OCR | Local ben/eng OCR, page provenance and review reports; inspect actual text | OCR implemented: 45 Cabinet + 2 MoPA pages processed; 45 tests passed; human quality review remains |
