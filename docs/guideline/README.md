@@ -55,6 +55,7 @@ using synthetic fixtures is engineering evidence, not evidence of legal accuracy
 
 - [Branching, commits and review](development-workflow.md)
 - [Collection/extraction Docker runbook](source-pipeline.md)
+- [Proposal: bounded agentic RAG](agent-design.md) (for review; not implemented)
 - [Current status and verification](../status/README.md)
 - [Ordered backlog](../status/roadmap.md)
 - [Current service architecture](../architecture.md)
