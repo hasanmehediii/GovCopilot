@@ -27,6 +27,11 @@ async def ingest_row(row: dict) -> dict:
     if settings.enable_embeddings and settings.embedding_dimensions != 1024:
         raise ValueError("This schema uses 1024-dimensional BGE-M3 embeddings.")
     text_sha256 = (row.get("reviewed_text_sha256") or "").lower() or None
+    reviewed_pages = None
+    if text_sha256:
+        # Recheck the attested bytes even when the database already has this hash.
+        artifact = (ROOT / "data" / row["reviewed_text_file"]).resolve()
+        reviewed_pages = load_reviewed_pages(artifact, path, checksum, text_sha256)
     with Session(get_engine()) as session:
         existing = session.get(Document, row["source_id"])
         if existing and existing.sha256 != checksum:
@@ -37,9 +42,8 @@ async def ingest_row(row: dict) -> dict:
             and existing.text_sha256 == text_sha256
         ):
             return {"source_id": row["source_id"], "status": "unchanged"}
-    if text_sha256:
-        artifact = (ROOT / "data" / row["reviewed_text_file"]).resolve()
-        pages = load_reviewed_pages(artifact, path, checksum, text_sha256)
+    if reviewed_pages is not None:
+        pages = reviewed_pages
     else:
         language = "bn" if any("\u0980" <= char <= "\u09ff" for char in row["title"]) else None
         pages = extract_pages(path, expected_language=language)

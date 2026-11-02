@@ -123,6 +123,18 @@ async def test_unusable_reviewed_text_is_rejected(database, reviewed, case, erro
         assert session.scalar(select(func.count()).select_from(Chunk)) == 0
 
 
+@pytest.mark.asyncio
+async def test_unchanged_reviewed_text_still_checks_approved_bytes(database, reviewed):
+    row, _, artifact, report = reviewed
+    await ingest.ingest_row(row)
+    original = chunk_texts(database)
+    report["pages"][0]["text"] = "Altered after approval without repinning the hash."
+    artifact.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(ValueError, match="changed after review"):
+        await ingest.ingest_row(row)
+    assert chunk_texts(database) == original
+
+
 @pytest.mark.parametrize(
     "change,error",
     [

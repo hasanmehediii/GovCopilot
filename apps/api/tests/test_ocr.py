@@ -155,8 +155,9 @@ def test_parallel_ocr_keeps_page_order_and_bounds_concurrency(tmp_path, monkeypa
     assert sorted(calls) == list(range(6))
     assert [page["text"].split()[1] for page in report["pages"]] == list("123456")
     assert 1 < peak <= 3
-    with pytest.raises(ValueError, match="workers"):
-        pipeline.inspect_pdf(path, ocr="auto", workers=99)
+    for invalid_workers in (0, -1, 99):
+        with pytest.raises(ValueError, match="workers"):
+            pipeline.inspect_pdf(path, ocr="auto", workers=invalid_workers)
 
 
 def test_visual_order_bengali_is_flagged_but_valid_spellings_are_not():

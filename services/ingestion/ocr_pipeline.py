@@ -148,7 +148,7 @@ def inspect_pdf(
 ) -> dict:
     if ocr not in {"off", "auto", "always"}:
         raise ValueError("OCR mode must be off, auto or always.")
-    workers = workers or default_ocr_workers()
+    workers = default_ocr_workers() if workers is None else workers
     if not 1 <= workers <= MAX_OCR_WORKERS:
         raise ValueError(f"OCR workers must be between 1 and {MAX_OCR_WORKERS}.")
     if path.stat().st_size > MAX_PDF_BYTES:

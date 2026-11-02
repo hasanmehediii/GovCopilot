@@ -73,3 +73,15 @@ def test_postgres_fulltext_vector_and_audit(postgres):
         assert set(result[0].retrieval_methods) == {"lexical", "dense"}
     log_event("synthetic_test", {"count": 1})
     assert verify_chain()["valid"]
+
+    # Exercise the reviewed-text migration in both directions with existing rows.
+    config = Config(str(ROOT / "apps/api/alembic.ini"))
+    command.downgrade(config, "0001")
+    assert "text_sha256" not in {
+        column["name"] for column in inspect(postgres).get_columns("documents")
+    }
+    command.upgrade(config, "head")
+    with Session(postgres) as session:
+        assert session.get(Document, "SYNTHETIC-PG").text_sha256 is None
+        assert session.get(Chunk, "PG-C1").page == 1
+    assert verify_chain()["valid"]
