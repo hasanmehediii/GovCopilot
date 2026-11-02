@@ -1,9 +1,9 @@
 import csv
 import re
 from pathlib import Path
-from urllib.parse import urlparse
 
 from services.common.config import ROOT
+from services.ingestion.source_policy import attachment_url, government_url
 
 REQUIRED = {
     "source_id",
@@ -18,8 +18,7 @@ REQUIRED = {
 
 
 def official_url(value: str) -> bool:
-    url = urlparse(value)
-    return url.scheme == "https" and bool(url.hostname and url.hostname.endswith(".gov.bd"))
+    return government_url(value)
 
 
 def read_manifest(path: Path) -> list[dict]:
@@ -41,8 +40,8 @@ def read_manifest(path: Path) -> list[dict]:
                 raise ValueError(f"Row {number}: invalid source ID.")
             if row["source_id"] in ids:
                 raise ValueError(f"Row {number}: duplicate source ID.")
-            if not all(official_url(row[key]) for key in ["source_page_url", "official_pdf_url"]):
-                raise ValueError(f"Row {number}: use exact HTTPS official .gov.bd URLs.")
+            if not attachment_url(row["official_pdf_url"], row["source_page_url"]):
+                raise ValueError(f"Row {number}: publisher or attachment URL is not approved.")
             if not re.fullmatch(r"[a-fA-F0-9]{64}", row["sha256"]):
                 raise ValueError(f"Row {number}: invalid SHA-256.")
             raw = (ROOT / "data/raw").resolve()
