@@ -167,6 +167,31 @@ indexed 10 chunks, reported `unchanged` on rerun and returned page 2 for a Benga
 query. PostgreSQL and the Docker `test` profile were not run. No real artifact has
 been human-reviewed, so `data/source_register.csv` still has only its header.
 
+## Web: verified citations and Bangla/English interface
+
+Branch: `feat/web-citations-bangla-ui` (2026-11-03). Implemented:
+
+- Ask the Law lists each validated citation (number, document, page, exact quote),
+  links it to its evidence card and highlights the quote in the passage. Status codes
+  are shown as labelled notices; "Quotes verified" states that the check covers quote
+  integrity, not the legal conclusion.
+- All interface text comes from one Bangla/English dictionary. Bangla is the default;
+  a header toggle stores the choice in a cookie and sets `<html lang>`. All routes are
+  now server-rendered on demand instead of static.
+
+Checks on macOS: web lint, typecheck and production build passed; scratch `node:test`
+of the highlight/numbering helpers (5 passed). `next start` was driven with curl and
+headless Chromium against a **mock API with synthetic fixtures** (not committed):
+cookie fallback, all routes, grounded/not-found/unavailable/withheld notices,
+citation jump, toggle without a full reload, audit and redaction pages, 390px width,
+no console errors.
+
+Limitations: no real corpus or model output was exercised. The answer-language select
+starts from the interface language but does not follow a later toggle. Bangla text can
+encode the same visible character in two Unicode forms; exact-quote matching (backend
+guardrail and UI highlight) does not normalize them, so check this in the first
+real-model evaluation.
+
 ## Remaining
 
 See [the ordered backlog](roadmap.md) and the
