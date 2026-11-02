@@ -30,5 +30,14 @@ models so API, MCP, and ingestion load the same environment and schema.
 Alembic migrations live in `apps/api/alembic`. No startup code recreates tables.
 
 The baseline exposes only implemented tools. RTI approval graphs, summarization,
-legal heading alignment, OCR, and production authorization remain future work.
+legal heading alignment and production authorization remain future work. Optional
+local OCR exports run in the tools container; ingesting reviewed OCR artifacts is
+still a separate pending task.
 Redis is reachable but not required by a background worker yet.
+
+The independent Docker `tools` profile runs bounded official-source collection and
+page-text extraction without starting the application or models. It saves publisher
+HTML/text snapshots, PDFs, extraction diagnostics and a separate pending-review CSV.
+Only explicitly reviewed rows in `data/source_register.csv` are eligible for indexing.
+The `test` profile runs backend checks against isolated synthetic fixtures.
+See the [collection runbook](guideline/source-pipeline.md).

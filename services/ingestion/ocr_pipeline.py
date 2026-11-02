@@ -1,15 +1,296 @@
+"""Page-preserving extraction with optional local Bengali/English OCR and review diagnostics."""
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import unicodedata
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pymupdf
 
+from services.ingestion.tesseract_ocr import check_languages, recognize_image, render_page
 
-def extract_pages(path: Path) -> list[tuple[int, str]]:
+MAX_PDF_BYTES = 20 * 1024 * 1024
+MAX_PAGES = 1000
+MAX_OCR_WORKERS = 16
+
+
+def _chars(first: int, last: int) -> frozenset[str]:
+    return frozenset(map(chr, range(first, last + 1)))
+
+
+CONSONANTS = _chars(0x0995, 0x09B9) | set("\u09ce\u09dc\u09dd\u09df\u09f0\u09f1")
+LETTERS = CONSONANTS | _chars(0x0985, 0x0994) | {"\u09e0", "\u09e1"}
+VOWEL_SIGNS = _chars(0x09BE, 0x09C4) | set("\u09c7\u09c8\u09cb\u09cc\u09d7\u09e2\u09e3")
+VIRAMA, NUKTA = "\u09cd", "\u09bc"
+JOINERS = frozenset("\u200c\u200d")
+MODIFIERS = frozenset("\u0981\u0982\u0983")
+MARKS = VOWEL_SIGNS | MODIFIERS | {VIRAMA, NUKTA}
+SIGN_BASES = CONSONANTS | JOINERS | {NUKTA}
+# Virama after অ/এ is the conventional spelling of অ্যা and এ্যা.
+VIRAMA_BASES = SIGN_BASES | {"\u0985", "\u098f"}
+SUSPECT_SYMBOLS = frozenset("@^~`")
+
+
+def broken_bengali_sequences(text: str) -> int:
+    """Count marks without a valid base and foreign letters fused to Bengali letters.
+
+    Fonts that map glyphs in visual order extract, for example, নির্দেশিকা as িনেjদিকাশ.
+    Well-formed Unicode Bengali contains neither pattern.
+    """
+    text = unicodedata.normalize("NFC", text)
+    count = 0
+    for index, char in enumerate(text):
+        previous = text[index - 1] if index else ""
+        if char in VOWEL_SIGNS:
+            valid = previous in SIGN_BASES
+        elif char == VIRAMA:
+            valid = previous in VIRAMA_BASES
+        elif char == NUKTA:
+            valid = previous in CONSONANTS
+        elif char in MODIFIERS:
+            valid = previous in LETTERS or previous in MARKS
+        elif char in SUSPECT_SYMBOLS or (char.isalpha() and not "\u0980" <= char <= "\u09ff"):
+            following = text[index + 1] if index + 1 < len(text) else ""
+            touches = [near in LETTERS or near in MARKS for near in (previous, following)]
+            # An ASCII letter may end where a Bengali suffix begins (acronym + suffix);
+            # only one with Bengali on both sides is inside a broken word.
+            valid = not (all(touches) if char.isascii() and char.isalpha() else any(touches))
+        else:
+            continue
+        count += not valid
+    return count
+
+
+def text_diagnostics(text: str, expected_language: str | None) -> dict:
+    warnings = []
+    if not text:
+        warnings.append("no_selectable_text")
+    elif len(text) < 40:
+        warnings.append("short_text_review")
+    if text.count("\ufffd") / max(len(text), 1) > 0.01:
+        warnings.append("replacement_characters")
+    letters = sum(char.isalpha() for char in text)
+    bengali_letters = sum("\u0980" <= char <= "\u09ff" and char.isalpha() for char in text)
+    if expected_language == "bn" and letters >= 40 and bengali_letters / letters < 0.05:
+        warnings.append("low_bengali_text_review")
+    broken = broken_bengali_sequences(text)
+    if broken >= 3 and broken / max(bengali_letters, 1) >= 0.005:
+        warnings.append("broken_bengali_text_review")
+    return {
+        "characters": len(text),
+        "bengali_letters": bengali_letters,
+        "broken_bengali_sequences": broken,
+        "warnings": warnings,
+    }
+
+
+def default_ocr_workers() -> int:
+    # Containers can report more CPUs than their quota allows, so stay conservative.
+    return min(4, os.cpu_count() or 1)
+
+
+def apply_ocr(document, pages, pending, expected_language, dpi, workers, progress) -> None:
+    """OCR pages[i] for i in pending, in parallel, replacing their native text in place."""
+    language = "eng" if expected_language == "en" else "ben+eng"
+    check_languages(language)
+    # Each Tesseract process is single-threaded, so pages run in parallel across cores.
+    # At most `workers` rendered images (each up to 25 MP) are held at once.
+    pool = ThreadPoolExecutor(workers)
+    running = deque()
+
+    def finish_oldest():
+        index, future = running.popleft()
+        entry, recognized = pages[index], future.result()
+        diagnostics = text_diagnostics(recognized["text"], expected_language)
+        if recognized["mean_confidence"] < 65:
+            diagnostics["warnings"].append("low_ocr_confidence_review")
+        pages[index] = {
+            "page": entry["page"],
+            "extraction_method": "ocr",
+            "native_text": entry["text"],
+            "native_warnings": entry["warnings"],
+            "ocr": {key: value for key, value in recognized.items() if key != "text"},
+            "text": recognized["text"],
+            **diagnostics,
+        }
+
+    try:
+        for index in pending:
+            if len(running) >= workers:
+                finish_oldest()
+            number = pages[index]["page"]
+            if progress:
+                progress(f"OCR page {number}/{len(document)}")
+            image = render_page(document[number - 1], dpi)
+            running.append((index, pool.submit(recognize_image, image, language=language, dpi=dpi)))
+        while running:
+            finish_oldest()
+    except BaseException:
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    pool.shutdown()
+
+
+def inspect_pdf(
+    path: Path,
+    expected_language: str | None = None,
+    *,
+    ocr: str = "off",
+    dpi: int = 300,
+    selected_pages: set[int] | None = None,
+    progress=None,
+    workers: int | None = None,
+) -> dict:
+    if ocr not in {"off", "auto", "always"}:
+        raise ValueError("OCR mode must be off, auto or always.")
+    workers = default_ocr_workers() if workers is None else workers
+    if not 1 <= workers <= MAX_OCR_WORKERS:
+        raise ValueError(f"OCR workers must be between 1 and {MAX_OCR_WORKERS}.")
+    if path.stat().st_size > MAX_PDF_BYTES:
+        raise ValueError("PDF exceeds the 20 MiB extraction limit.")
+    with path.open("rb") as stream:
+        if not stream.read(1024).lstrip().startswith(b"%PDF-"):
+            raise ValueError("File does not have a PDF signature.")
     with pymupdf.open(path) as document:
         if document.needs_pass:
             raise ValueError("Encrypted PDFs must be reviewed before ingestion.")
-        pages = [
-            (number + 1, page.get_text("text").strip()) for number, page in enumerate(document)
-        ]
-    if not any(text for _, text in pages):
-        raise ValueError("No selectable text found. OCR is not enabled in this baseline.")
-    return pages
+        if not 0 < len(document) <= MAX_PAGES:
+            raise ValueError("PDF must contain 1 to 1000 pages.")
+        page_count = len(document)
+        if selected_pages is not None and (
+            not selected_pages or min(selected_pages) < 1 or max(selected_pages) > page_count
+        ):
+            raise ValueError("Selected pages must exist in the PDF (1-based numbering).")
+        pages = []
+        pending = []
+        for number, page in enumerate(document, 1):
+            if selected_pages is not None and number not in selected_pages:
+                continue
+            text = page.get_text("text", sort=True).strip()
+            diagnostics = text_diagnostics(text, expected_language)
+            if ocr == "always" or (ocr == "auto" and diagnostics["warnings"]):
+                pending.append(len(pages))
+            pages.append(
+                {"page": number, "extraction_method": "native", "text": text, **diagnostics}
+            )
+        if pending:
+            apply_ocr(document, pages, pending, expected_language, dpi, workers, progress)
+    empty = [page["page"] for page in pages if not page["text"]]
+    damaged = any(
+        set(page["warnings"])
+        & {"replacement_characters", "low_bengali_text_review", "broken_bengali_text_review"}
+        for page in pages
+    )
+    status = (
+        "needs_ocr"
+        if len(empty) == len(pages)
+        else ("needs_review" if empty or damaged else "extracted")
+    )
+    ocr_pages = [page["page"] for page in pages if page["extraction_method"] == "ocr"]
+    if ocr_pages and status == "extracted":
+        status = "needs_review"
+    partial = len(pages) != page_count
+    if partial:
+        status = "partial"
+    return {
+        "filename": path.name,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "status": status,
+        "page_count": page_count,
+        "processed_page_count": len(pages),
+        "partial": partial,
+        "empty_pages": empty,
+        "ocr_enabled": ocr != "off",
+        "ocr_mode": ocr,
+        "ocr_pages": ocr_pages,
+        "requires_human_review": bool(ocr_pages) or status != "extracted",
+        "expected_language": expected_language,
+        "quality_note": "Heuristics only; manually check Bengali glyphs and reading order.",
+        "pages": pages,
+    }
+
+
+def write_extraction(
+    path: Path, output_dir: Path, expected_language: str | None = None, **options
+) -> dict:
+    report = inspect_pdf(path, expected_language, **options)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    stem = path.stem
+    (output_dir / f"{stem}.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (output_dir / f"{stem}.pages.jsonl").write_text(
+        "".join(json.dumps(page, ensure_ascii=False) + "\n" for page in report["pages"]),
+        encoding="utf-8",
+    )
+    (output_dir / f"{stem}.txt").write_text(
+        "\n\n".join(f"--- Page {page['page']} ---\n{page['text']}" for page in report["pages"]),
+        encoding="utf-8",
+    )
+    return report
+
+
+def extract_pages(path: Path, expected_language: str | None = None) -> list[tuple[int, str]]:
+    report = inspect_pdf(path, expected_language)
+    if report["status"] != "extracted":
+        raise ValueError(
+            f"Extraction {report['status']}: blank/damaged pages require review; "
+            "run the separate OCR review command before deciding whether to index."
+        )
+    return [(page["page"], page["text"]) for page in report["pages"]]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path)
+    parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--language", choices=["bn", "en", "auto"], default="auto")
+    parser.add_argument("--ocr", choices=["off", "auto", "always"], default="off")
+    parser.add_argument("--dpi", type=int, choices=[150, 200, 300], default=300)
+    parser.add_argument(
+        "--workers",
+        type=int,
+        help=f"Parallel OCR processes, 1-{MAX_OCR_WORKERS} (default: min(4, CPU count)).",
+    )
+    parser.add_argument(
+        "--pages", help="Optional preview pages, e.g. 1,2,3 or 1-3 (not indexable)."
+    )
+    args = parser.parse_args()
+    try:
+        language = None if args.language == "auto" else args.language
+        selected = None
+        if args.pages:
+            selected = set()
+            for part in args.pages.split(","):
+                bounds = [int(value) for value in part.split("-")]
+                if len(bounds) == 1:
+                    selected.add(bounds[0])
+                elif len(bounds) == 2 and 1 <= bounds[0] <= bounds[1] <= MAX_PAGES:
+                    selected.update(range(bounds[0], bounds[1] + 1))
+                else:
+                    raise ValueError("Invalid page selection; use 1,2,3 or 1-3.")
+        output_dir = args.output_dir or Path("data/processed") / ("preview" if selected else "")
+        report = write_extraction(
+            args.file,
+            output_dir,
+            language,
+            ocr=args.ocr,
+            dpi=args.dpi,
+            selected_pages=selected,
+            progress=lambda message: print(message, file=sys.stderr, flush=True),
+            workers=args.workers,
+        )
+    except (ValueError, OSError, RuntimeError) as error:
+        parser.exit(1, f"Extraction failed: {error}\n")
+    print(json.dumps({key: value for key, value in report.items() if key != "pages"}))
+    if report["status"] != "extracted":
+        parser.exit(2, "Extraction needs human review/OCR; not ready for indexing.\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,179 @@
+# Project status
+
+Updated: 2026-11-03 (Asia/Dhaka). Milestone: PRs #1-#5 release integration.
+Integration branch: `dev`. Release branch: `main`.
+See the [release review and verification](release-review-2026-11-03.md) for the
+combined scope, corrections, checks and remaining limitations. Earlier milestones below
+retain their original results and context.
+
+## Existing baseline
+
+Code exists for Next.js/FastAPI, SQLAlchemy/Alembic, Docker Compose, MCP server/client,
+page-preserving PDF ingestion, optional BGE-M3 vectors, PostgreSQL hybrid retrieval,
+LangGraph Q&A, citation validation, metadata audit-chain verification and synthetic
+regex PII masking. These are development capabilities, not completed government workflows.
+
+At this milestone's start, the source register contained only its header,
+`data/raw/` contained no PDFs and `eval/golden_qa.jsonl` was empty. No corpus evaluation
+or accuracy result was available.
+
+## Source acquisition milestone
+
+Implemented:
+
+- Explicit Cabinet Division/MoPA source policy and publisher-linked storage exception.
+- Bounded static-HTML PDF discovery, publisher HTML/text snapshots and PDF downloader.
+- Robots checks, throttling, timeouts, connection retries, redirect and size checks.
+- Original file/checksum/provenance and pending-review candidate CSV; no automatic approval.
+- Per-page UTF-8 JSONL/text exports and empty/damaged-text diagnostics.
+- Ingestion rejects partial extraction; review/OCR states are explicit.
+- Isolated Docker `tools` and `test` profiles.
+- Canonical scope/stack, branch/commit guidelines and ordered backlog.
+
+## Verification evidence
+
+Executed on 2026-11-02 using Docker Linux containers:
+
+| Check | Actual result |
+| --- | --- |
+| `docker compose --profile tools --profile test build tools test` | Both images built successfully with locked dependencies |
+| `docker compose --profile test run --rm --no-deps test` | **37 passed, 1 skipped** (5.14 seconds); the skipped PostgreSQL test requires `TEST_POSTGRES_URL` |
+| `docker compose --profile test run --rm --no-deps test python -m ruff check apps/api services eval` | All checks passed |
+| `docker compose config --quiet` | Passed |
+| `git diff --check` | Passed |
+| Cabinet discovery (`--max-pages 3`) | Three actual pages visited; ten unique PDF candidates; detail metadata preferred over archive metadata |
+| MoPA discovery (`--max-pages 3`) | Initial live discovery succeeded; a later archive request returned HTTP 500 and stopped explicitly |
+| Actual Cabinet and MoPA detail-page downloads | Both succeeded; PDF, SHA-256, source snapshot, page exports and pending-review records saved locally |
+
+Offline tests use synthetic responses/PDFs and cover URL/redirect restrictions,
+robots denial/unavailability, declared and streamed size limits, linked-only
+attachments, deduplication, changed editions, pending-review exclusion, approved
+storage URL compatibility, invalid/encrypted PDFs, partial extraction and Bengali
+quality heuristics. Existing API/MCP/citation/audit regression tests also passed.
+
+## Actual source quality observations
+
+| Local source ID | Document | Pages | Extraction result |
+| --- | --- | --- | --- |
+| `CAB-001` | সেবা সহজীকরণ নির্দেশিকা, ২০২৬ | 45 | `needs_review`: selectable text exists but sampled Bengali is garbled; 44 pages trigger low-Bengali-text warnings |
+| `MOPA-001` | জনপ্রশাসন প্রশিক্ষণ ও উচ্চশিক্ষা নীতিমালা, ২০২৩ (সংশোধিত) | 2 | `needs_ocr`: no selectable text |
+
+Both records remain `pending_review` in `data/processed/source_candidates.csv`.
+`data/source_register.csv` still has only its header; nothing was automatically
+approved/indexed. Raw PDFs and generated reports remain local and git-ignored.
+The later MoPA detail-page download succeeded despite the archive's transient failure.
+
+This verifies collection and extraction diagnostics, **not** usable Bengali text for
+these two documents. OCR/text-quality work and manual source verification are the
+next dependency. No real-model Q&A evaluation or production deployment was performed
+in this milestone. This milestone targets `dev`; releasing it through `main` is a
+separate later decision.
+
+### Collector pagination and retry fix
+
+Branch: `fix/collector-pagination` (2026-11-02). Both archives list 10 rows per page
+("দেখছেন ১ থেকে ১০ পর্যন্ত, মোট ২৬ এন্ট্রি"), so `discover` saw 10 of 26 Cabinet and
+10 of 23 MoPA entries. It now follows `?page=N` (robots.txt allows it) until the
+listed total, keeps each row's memo number and listing date as `listed_memo_number`
+and `listed_on_site` (never `published_on`), retries 429/5xx at most twice, and
+writes PDFs through a `.part` rename.
+
+Live check with `--max-pages 40`: Cabinet 26/26 entries over 3 archive pages (29 pages
+visited, 26 PDF candidates); MoPA 23/23 entries (26 pages, 24 PDFs, one entry has two).
+Both candidate sets match a separate row-by-row inventory of the same archives.
+`pytest`: 50 passed, 1 skipped (PostgreSQL) on macOS; Ruff passed; Docker `test`
+profile not run. The pagination test fails when rows are counted by links instead
+of rows, the bug found during the live check (each row links a file and a detail page).
+
+## Bengali OCR follow-up
+
+The native Cabinet text export was confirmed garbled against a rendered PDF page.
+Added opt-in Tesseract `ben+eng` OCR to the Docker tools image. API runtime images
+remain separate. `--ocr auto` replaces missing/short/suspicious text from rendered
+pixels, while `--ocr always` forces OCR. Original PDF bytes and per-page native text
+are retained. Preview selection preserves original page numbers and writes a
+separate `partial` report. OCR outputs always require human review.
+
+Verification with the OCR-equipped container:
+
+- Backend suite: **45 passed, 1 skipped** (7.86 seconds), including a real Tesseract
+  subprocess smoke test with installed Bengali/English language data.
+- Backend Ruff lint: all checks passed.
+- Cabinet: all 45 pages OCR-processed; complete `.txt`, `.pages.jsonl` and `.json`
+  exports regenerated. The sampled cover and second-page prose are readable Bengali;
+  spelling/word errors remain and the complete document is not manually certified.
+- MoPA: both scanned pages OCR-processed with nonempty text exports.
+- Both complete reports remain `needs_review`; source approval is unchanged.
+
+See the [OCR commands](../guideline/source-pipeline.md#repair-scanned-or-garbled-bengali-text-with-ocr).
+Recognition confidence is not an accuracy score. Review tables, names, dates and
+numbers against the original PDF. The indexer still reads native PDF text, so reviewed
+OCR artifact ingestion remains pending. This milestone repairs text exports only.
+
+## Bengali OCR quality and speed fix
+
+Branch: `fix/ocr-bengali-quality` (2026-11-02). Findings and changes:
+
+- Tesseract given `-l ben+eng` without `ben` data warns, drops `ben` and exits 0
+  (reproduced with Homebrew Tesseract 5.5.1). The earlier real-Tesseract test passed
+  on such a machine. OCR now checks `--list-langs` first and also rejects
+  "Failed loading language" output; that test skips with the reason when `ben` is absent.
+- A Bengali PDF typeset with HarfBuzz shaping (synthetic text, macOS Kohinoor Bangla)
+  extracted natively as visual-order text such as `িনেjদিকাশ`, yet was reported
+  `extracted` and would have been indexed. The new `broken_bengali_text_review`
+  check found 198 broken sequences on its first page; OCR text had none.
+  On about 150,000 characters of two plain-text Bengali Wikipedia extracts,
+  split at whitespace into 53 page-sized chunks, it reported no sequences; nor on
+  unhyphenated acronym + suffix forms common in policy text (`ICTর`, `SDGতে`, `e-GPতে`).
+- TSV output without its header (for example, missing tessdata `configs`) now fails
+  instead of returning empty text.
+- OCR runs pages in parallel single-threaded Tesseract processes and sends
+  uncompressed PNM (identical OCR text to PNG; about 1 ms instead of 54 ms to encode).
+
+Measured on a 10-core Mac, 8-page synthetic Bengali PDF, tessdata_fast `ben`,
+300 DPI, `--ocr auto`: 1 worker 20.77 s (2.60 s/page), 4 workers 5.98 s,
+8 workers 4.10 s, with identical text. Speed-up on real scans and inside Docker
+is not yet measured.
+
+Checks on macOS (not the Docker `test` profile, whose daemon was not running):
+`pytest` **50 passed, 3 skipped** without `ben` data (two Bengali OCR tests and the
+PostgreSQL test skipped with reasons); **52 passed, 1 skipped** with
+`TESSDATA_PREFIX` pointing at tessdata containing `ben`, `eng` and `configs`.
+Ruff lint passed. Behaviour change: documents whose native Bengali is broken now
+stop at `needs_review` in `extract_pages` instead of being indexed.
+
+## Git delivery policy
+
+Commit and push each verified feature/fix branch, then merge it into `dev` with a
+merge commit. Create future task branches from `dev`. Merge `dev` into `main` only
+at an explicitly approved substantial release milestone. The first acquisition/OCR
+delivery does not advance `main`. The duplicate `main` was removed and the original `master` renamed to
+`main`, which is now the GitHub default branch; no separate `master` is retained.
+See `git log --graph --oneline --all` for actual commit IDs.
+
+## Reviewed OCR ingestion
+
+Branch: `feat/reviewed-ocr-ingestion` (2026-11-02). Register rows may pin a reviewed
+extraction report with `reviewed_text_file` and `reviewed_text_sha256` (also added to
+the collector's candidate columns). The indexer then reads that report's `pages[].text`
+after checking the file hash, the PDF's SHA-256 and filename, a non-partial report and
+pages 1..N of the actual PDF. Migration `0002` adds `documents.text_sha256`, so a corrected
+artifact re-indexes with new chunk IDs; native rows keep their previous chunk IDs.
+
+Checks on macOS: `pytest` 59 passed, 1 skipped (PostgreSQL); Ruff passed; migration
+0002 downgraded and upgraded with indexed rows on SQLite. A smoke run on CAB-008's
+**unreviewed** OCR report, through a scratch register and temporary SQLite database,
+indexed 10 chunks, reported `unchanged` on rerun and returned page 2 for a Bengali
+query. PostgreSQL and the Docker `test` profile were not run. No real artifact has
+been human-reviewed, so `data/source_register.csv` still has only its header.
+
+## Remaining
+
+See [the ordered backlog](roadmap.md) and the
+[AIBC readiness plan](aibc-readiness.md) for the preliminary submission. In particular, real-corpus Bengali quality,
+reviewed OCR ingestion/quality evaluation, complete scraper coverage,
+authentication/authorization, PolicyDiff, ActionDesk,
+secure PII vault, RTI workflows and production operations are not complete.
+
+Maintain this file as a current snapshot, not a claim that all historical design
+features exist. Update it with commands, results and limitations after each milestone.

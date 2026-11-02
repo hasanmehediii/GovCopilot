@@ -1,5 +1,8 @@
 # GovCopilot (Codename: **Dhara / ধারা**) — System Design
 
+> Target design, not a completed-feature list. Current implementation decisions are
+> in [the implementation guide](guideline/README.md); actual progress is in [status](status/README.md).
+
 > Decision support and workflow automation for Bangladeshi public servants.
 > **Document RAG + agentic workflows + MCP tools, fully auditable, 100% free and open source.**
 

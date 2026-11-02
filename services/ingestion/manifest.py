@@ -1,9 +1,9 @@
 import csv
 import re
 from pathlib import Path
-from urllib.parse import urlparse
 
 from services.common.config import ROOT
+from services.ingestion.source_policy import attachment_url, government_url
 
 REQUIRED = {
     "source_id",
@@ -18,8 +18,7 @@ REQUIRED = {
 
 
 def official_url(value: str) -> bool:
-    url = urlparse(value)
-    return url.scheme == "https" and bool(url.hostname and url.hostname.endswith(".gov.bd"))
+    return government_url(value)
 
 
 def read_manifest(path: Path) -> list[dict]:
@@ -41,8 +40,8 @@ def read_manifest(path: Path) -> list[dict]:
                 raise ValueError(f"Row {number}: invalid source ID.")
             if row["source_id"] in ids:
                 raise ValueError(f"Row {number}: duplicate source ID.")
-            if not all(official_url(row[key]) for key in ["source_page_url", "official_pdf_url"]):
-                raise ValueError(f"Row {number}: use exact HTTPS official .gov.bd URLs.")
+            if not attachment_url(row["official_pdf_url"], row["source_page_url"]):
+                raise ValueError(f"Row {number}: publisher or attachment URL is not approved.")
             if not re.fullmatch(r"[a-fA-F0-9]{64}", row["sha256"]):
                 raise ValueError(f"Row {number}: invalid SHA-256.")
             raw = (ROOT / "data/raw").resolve()
@@ -51,6 +50,19 @@ def read_manifest(path: Path) -> list[dict]:
                 raise ValueError(f"Row {number}: PDF path must stay inside data/raw.")
             if not file.is_file():
                 raise ValueError(f"Row {number}: source PDF does not exist.")
+            text_file = row.get("reviewed_text_file", "")
+            text_sha256 = row.get("reviewed_text_sha256", "")
+            if bool(text_file) != bool(text_sha256):
+                raise ValueError(f"Row {number}: reviewed text needs both its file and SHA-256.")
+            if text_file:
+                if not re.fullmatch(r"[a-fA-F0-9]{64}", text_sha256):
+                    raise ValueError(f"Row {number}: invalid reviewed text SHA-256.")
+                data = (ROOT / "data").resolve()
+                artifact = (data / text_file).resolve()
+                if not artifact.is_relative_to(data) or artifact.suffix.lower() != ".json":
+                    raise ValueError(f"Row {number}: reviewed text must be a JSON file in data/.")
+                if not artifact.is_file():
+                    raise ValueError(f"Row {number}: reviewed text file does not exist.")
             ids.add(row["source_id"])
             rows.append(row)
     return rows
