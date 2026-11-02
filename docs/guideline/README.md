@@ -3,7 +3,7 @@
 Updated: 2026-11-02 (Asia/Dhaka).
 
 Branch flow: feature/fix branches start from `dev` and merge back into `dev`;
-tested release milestones merge `dev` into `main`. The legacy `master` is preserved.
+tested release milestones merge `dev` into `main`. `main` is the GitHub default branch.
 
 This guide records current implementation decisions. The three original design/build
 plans are useful background, but contain conflicting stacks and feature lists.

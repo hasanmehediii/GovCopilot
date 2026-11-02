@@ -13,11 +13,11 @@ feat/*, fix/*, docs/*, chore/* -> dev -> main
   approved, tested release milestone; a feature merge does not trigger a release.
 - Start short-lived `feat/<task>`, `fix/<issue>`, `docs/<topic>` or
   `chore/<maintenance>` branches from the latest `dev`.
-- The repository originally used `master`; preserve it as the legacy bootstrap
-  branch. `main` and `dev` begin at that bootstrap commit. The current
-  `feat/source-acquisition` work integrates into `dev`, leaving `main` at baseline.
-- The remote's default branch may still be `master`; explicitly check out `dev`
-  for development. Changing the repository's default branch is a separate setting.
+- The original `master` was renamed to `main` locally and on GitHub; the duplicate
+  `main` was removed before the rename. There is no separate `master` branch.
+- `main` is the GitHub default branch and remains at the bootstrap baseline until
+  an approved release. Feature work integrates into `dev`; explicitly check out
+  `dev` for development.
 
 ```powershell
 git status --short
