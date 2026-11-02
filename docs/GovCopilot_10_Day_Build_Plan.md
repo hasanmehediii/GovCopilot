@@ -1,5 +1,8 @@
 # GovCopilot BD — 10-Day Vibe-Coding Build Plan
 
+> Historical planning document. For current stack, scope and runnable commands,
+> follow [the implementation guide](guideline/README.md) and [status](status/README.md).
+
 > **Version:** 1.0 · **Start:** whenever the team begins · **Duration:** 10 focused build days; 7-day fallback below  
 > **Read first:** [`GovCopilot_System_Design.md`](GovCopilot_System_Design.md)  
 > **Constraints:** Bangladesh context, **zero paid AI APIs**, real MCP server + real RAG, verifiable competition demo.  

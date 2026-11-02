@@ -1,5 +1,10 @@
 # GovCopilot · Dhara / ধারা
 
+Start with the [current implementation guide](docs/guideline/README.md),
+[branch/commit workflow](docs/guideline/development-workflow.md), and
+[project status/backlog](docs/status/README.md). Historical plans contain alternative
+stacks; the implementation guide records the current choices.
+
 A runnable local development baseline for the architecture in
 [the system design](docs/GovCopilot_System_Design.md).
 
@@ -62,11 +67,17 @@ indexed `tsvector` keyword retrieval, combined through reciprocal rank fusion.
 
 ## Add real source documents
 
+For bounded official-source discovery/download and page-text reports entirely in
+Docker, follow the [collection/extraction runbook](docs/guideline/source-pipeline.md).
+The collector writes a separate pending-review register; it never approves sources.
+
 No official PDFs, invented legal facts, or sample legal answers are bundled.
 
 1. Put manually inspected public PDF files inside `data/raw/`.
 2. Complete `data/source_register.csv` using the original title, agency, exact
-   HTTPS official `.gov.bd` landing/PDF URLs, relative filename, and SHA-256.
+   HTTPS official `.gov.bd` landing URL, exact PDF URL, relative filename, and SHA-256.
+   Publisher-linked PDFs on the narrowly allowed government object-storage prefixes
+   are also supported; see the collection runbook.
 3. Set `verification_status` to `verified` or `approved` only after human review.
    Other rows are skipped. Give each edition a separate source ID.
 4. Run `npm.cmd run ingest`.
@@ -95,13 +106,14 @@ Re-ingesting unchanged content is idempotent. Source PDFs and local data are ign
 - Page citations validated against retrieved IDs and exact quotes. An empty corpus
   produces an explicit abstention without calling a model.
 - SQLAlchemy, Alembic migrations, PostgreSQL/pgvector and SQLite development support.
-- PDF ingestion, optional Ollama embeddings, RRF retrieval, and metadata-only audit logs.
+- PDF ingestion, optional local Bengali/English OCR exports, Ollama embeddings,
+  RRF retrieval, and metadata-only audit logs.
 - Redis connectivity and optional ML dependencies prepared for later work.
 
 ## Scope still to implement
 
 JWT/RBAC, complete RTI intake/approvals/deadline rules, legal compliance verdicts,
-summarization, legal heading alignment, OCR/Bijoy conversion, scheduled crawlers,
+summarization, legal heading alignment, reviewed OCR ingestion/Bijoy conversion, scheduled crawlers,
 PDF redaction, production PII recognition, durable agent checkpoints, workers,
 and production deployment hardening remain future work. Their requirements are
 retained in the design documents; empty implementation placeholders were removed.
@@ -133,6 +145,15 @@ Bangla/English retrieval, checksum/idempotence, PII masking, and audit tampering
 Lockfiles are `package-lock.json` and `uv.lock`.
 
 ## Full Docker mode
+
+Collection/extraction tools can run independently, without starting models or the DB:
+
+```powershell
+docker compose --profile tools build tools
+docker compose --profile tools run --rm --no-deps tools python -m services.ingestion.acquire discover --site cabinet --max-pages 3
+docker compose --profile test build test
+docker compose --profile test run --rm --no-deps test
+```
 
 Stop local development processes first to free ports 3000, 3001, and 8000.
 

@@ -18,6 +18,22 @@ x-python: &python
     - ./data:/app/data
 
 services:
+  tools:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: ocr
+    volumes:
+      - ./data:/app/data
+    command: ["python", "-m", "services.ingestion.acquire", "--help"]
+  test:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: test
+    command: ["python", "-m", "pytest", "-q"]
   db:
     image: pgvector/pgvector@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
     environment:

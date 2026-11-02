@@ -1,0 +1,25 @@
+# Ordered implementation backlog
+
+Updated: 2026-11-02. Tasks advance from pending to implemented to verified with evidence.
+
+| Priority | Work | Acceptance criteria | Status |
+| --- | --- | --- | --- |
+| P0 | Source collector/extraction foundation | Publisher-linked download; safe failure boundaries; page exports; pending approval; Docker tests | Verified: 37 tests passed, lint/build/config passed; live downloads succeeded |
+| P0 | Real source verification | At least 6 manually inspected official PDFs, accurate metadata and SHA-256; readable Bengali text | Pending |
+| P0 | Bengali PDF quality/OCR | Local ben/eng OCR, page provenance and review reports; inspect actual text | OCR implemented: 45 Cabinet + 2 MoPA pages processed; 45 tests passed; human quality review remains |
+| P0 | Reviewed OCR ingestion | Consume a complete reviewed OCR artifact only when its source hash/pages match; reject previews/stale/unreviewed output | Pending; indexer currently reads native PDF text |
+| P0 | Retrieval evaluation | 20 answerable + 10 unanswerable questions with actual source/page labels and recorded metrics | Pending |
+| P0 | End-to-end Docker Q&A | Approved PDF -> index -> actual MCP call -> local model -> verified page citation; dependency failures visible | Baseline code exists; real-corpus verification pending |
+| P1 | Evidence viewer and summaries | Click-to-page evidence and Bangla/English drafts with claim/source checks | Pending |
+| P1 | Identity/access control | Authenticated users; role/resource permissions tested in API and tools | Pending |
+| P1 | PolicyDiff | Verified pair; deterministic changes; both page references; uncertain alignments marked | Pending |
+| P1 | ActionDesk | Cited JSON checklist/memo; durable draft/review state; only authorized human approval; audit | Pending |
+| P1 | Production foundation | Durable jobs/retries; migrations; secrets; limits; HTTPS; backup/restore drill; monitoring; load test | Pending |
+| P2 | PII vault / RTI | Synthetic-data tests first; true PDF redaction; secure storage/access; human review; sourced deadline rules | Regex preview exists; complete feature pending |
+| P2 | More source adapters | BG Press/bdlaws/notices; pagination/layout fixtures; refresh/version-change handling | Pending |
+| P3 | Workload prediction | Obtain suitable lawful historical data; baseline/backtest; staffing review workflow | Pending; dataset absent |
+| P3 | Legislative drafting | Review-only drafts, conflict research, evidence and legal review | Pending |
+
+For every new task record: objective, inputs/outputs, files, source IDs where relevant,
+acceptance criteria, validation command/output and known limitations. Never manufacture
+official metadata or benchmark numbers to move a task to verified.

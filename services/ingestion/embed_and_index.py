@@ -31,7 +31,8 @@ async def ingest_row(row: dict) -> dict:
             raise ValueError("Source ID already has different content. Give each edition a new ID.")
         if existing and existing.embedding_model == embedding_model:
             return {"source_id": row["source_id"], "status": "unchanged"}
-    passages = list(chunk_pages(extract_pages(path)))
+    language = "bn" if any("\u0980" <= char <= "\u09ff" for char in row["title"]) else None
+    passages = list(chunk_pages(extract_pages(path, expected_language=language)))
     vectors = []
     if settings.enable_embeddings:
         for offset in range(0, len(passages), 8):

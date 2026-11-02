@@ -1,5 +1,8 @@
 # GovCopilot — 10-Day Execution Plan (with 7-Day Compression)
 
+> Historical planning document. For current stack, scope and runnable commands,
+> follow [the implementation guide](guideline/README.md) and [status](status/README.md).
+
 > Built for **vibecoding**: you steer, an AI coding assistant writes most of the code, and you verify.
 > Companion to `GovCopilot_System_Design.md`. All tools are free and open source.
 
