@@ -66,6 +66,22 @@ next dependency. No real-model Q&A evaluation or production deployment was perfo
 in this milestone. This milestone targets `dev`; releasing it through `main` is a
 separate later decision.
 
+### Collector pagination and retry fix
+
+Branch: `fix/collector-pagination` (2026-11-02). Both archives list 10 rows per page
+("দেখছেন ১ থেকে ১০ পর্যন্ত, মোট ২৬ এন্ট্রি"), so `discover` saw 10 of 26 Cabinet and
+10 of 23 MoPA entries. It now follows `?page=N` (robots.txt allows it) until the
+listed total, keeps each row's memo number and listing date as `listed_memo_number`
+and `listed_on_site` (never `published_on`), retries 429/5xx at most twice, and
+writes PDFs through a `.part` rename.
+
+Live check with `--max-pages 40`: Cabinet 26/26 entries over 3 archive pages (29 pages
+visited, 26 PDF candidates); MoPA 23/23 entries (26 pages, 24 PDFs, one entry has two).
+Both candidate sets match a separate row-by-row inventory of the same archives.
+`pytest`: 50 passed, 1 skipped (PostgreSQL) on macOS; Ruff passed; Docker `test`
+profile not run. The pagination test fails when rows are counted by links instead
+of rows, the bug found during the live check (each row links a file and a detail page).
+
 ## Bengali OCR follow-up
 
 The native Cabinet text export was confirmed garbled against a rendered PDF page.
