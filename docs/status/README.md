@@ -95,9 +95,10 @@ OCR artifact ingestion remains pending. This milestone repairs text exports only
 
 Commit and push each verified feature/fix branch, then merge it into `dev` with a
 merge commit. Create future task branches from `dev`. Merge `dev` into `main` only
-at an explicitly approved substantial release milestone. `master` is preserved as
-the original bootstrap branch; the first acquisition/OCR delivery does not advance
-`main` or `master`. See `git log --graph --oneline --all` for actual commit IDs.
+at an explicitly approved substantial release milestone. The first acquisition/OCR
+delivery does not advance `main`. The duplicate `main` was removed and the original `master` renamed to
+`main`, which is now the GitHub default branch; no separate `master` is retained.
+See `git log --graph --oneline --all` for actual commit IDs.
 
 ## Remaining
 
