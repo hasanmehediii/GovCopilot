@@ -91,6 +91,38 @@ Recognition confidence is not an accuracy score. Review tables, names, dates and
 numbers against the original PDF. The indexer still reads native PDF text, so reviewed
 OCR artifact ingestion remains pending. This milestone repairs text exports only.
 
+## Bengali OCR quality and speed fix
+
+Branch: `fix/ocr-bengali-quality` (2026-11-02). Findings and changes:
+
+- Tesseract given `-l ben+eng` without `ben` data warns, drops `ben` and exits 0
+  (reproduced with Homebrew Tesseract 5.5.1). The earlier real-Tesseract test passed
+  on such a machine. OCR now checks `--list-langs` first and also rejects
+  "Failed loading language" output; that test skips with the reason when `ben` is absent.
+- A Bengali PDF typeset with HarfBuzz shaping (synthetic text, macOS Kohinoor Bangla)
+  extracted natively as visual-order text such as `িনেjদিকাশ`, yet was reported
+  `extracted` and would have been indexed. The new `broken_bengali_text_review`
+  check found 198 broken sequences on its first page; OCR text had none.
+  On about 150,000 characters of two plain-text Bengali Wikipedia extracts,
+  split at whitespace into 53 page-sized chunks, it reported no sequences; nor on
+  unhyphenated acronym + suffix forms common in policy text (`ICTর`, `SDGতে`, `e-GPতে`).
+- TSV output without its header (for example, missing tessdata `configs`) now fails
+  instead of returning empty text.
+- OCR runs pages in parallel single-threaded Tesseract processes and sends
+  uncompressed PNM (identical OCR text to PNG; about 1 ms instead of 54 ms to encode).
+
+Measured on a 10-core Mac, 8-page synthetic Bengali PDF, tessdata_fast `ben`,
+300 DPI, `--ocr auto`: 1 worker 20.77 s (2.60 s/page), 4 workers 5.98 s,
+8 workers 4.10 s, with identical text. Speed-up on real scans and inside Docker
+is not yet measured.
+
+Checks on macOS (not the Docker `test` profile, whose daemon was not running):
+`pytest` **50 passed, 3 skipped** without `ben` data (two Bengali OCR tests and the
+PostgreSQL test skipped with reasons); **52 passed, 1 skipped** with
+`TESSDATA_PREFIX` pointing at tessdata containing `ben`, `eng` and `configs`.
+Ruff lint passed. Behaviour change: documents whose native Bengali is broken now
+stop at `needs_review` in `extract_pages` instead of being indexed.
+
 ## Git delivery policy
 
 Commit and push each verified feature/fix branch, then merge it into `dev` with a

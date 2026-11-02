@@ -1,12 +1,21 @@
-"""OCR fallback boundaries plus a real local Tesseract smoke test."""
+"""OCR fallback boundaries plus real local Tesseract smoke tests."""
 
 import shutil
+import threading
+import time
+from pathlib import Path
 
 import pymupdf
 import pytest
 
 import services.ingestion.ocr_pipeline as pipeline
-from services.ingestion.tesseract_ocr import parse_tsv, recognize_page
+import services.ingestion.tesseract_ocr as tesseract_ocr
+from services.ingestion.tesseract_ocr import check_languages, parse_tsv, recognize_page
+
+CLEAN = "এটি একটি পরীক্ষামূলক নথি। নাগরিক সেবা সহজ করতে কর্মকর্তারা নির্দেশিকা অনুসরণ করবেন।"
+# PyMuPDF's actual native extraction of CLEAN after typesetting it with a macOS Bengali font.
+GARBLED = "এƉ একƉ পরী@ামূলক নথি। নাগরিক ǳসবা সহজ করতে  কjমকjতারা িনেjদিকাশ  অনুসরণ করবেন।"
+BENGALI_FONT = Path("/System/Library/Fonts/KohinoorBangla.ttc")
 
 
 def make_pdf(path, blank_second=False):
@@ -19,20 +28,50 @@ def make_pdf(path, blank_second=False):
         doc.save(path)
 
 
-def recognized(text="বাংলা পরীক্ষার নথি। সরকারি নির্দেশিকা পড়ার পরীক্ষা।"):
+def make_bengali_pdf(path):
+    if not BENGALI_FONT.exists():
+        pytest.skip("Typesetting this fixture needs the macOS Kohinoor Bangla font.")
+    css = "@font-face {font-family: bn; src: url(KohinoorBangla.ttc);} body {font-family: bn;}"
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_htmlbox(
+            page.rect + (40, 40, -40, -40),
+            "".join(f"<p>{CLEAN}</p>" for _ in range(5)),
+            css=css,
+            archive=pymupdf.Archive(str(BENGALI_FONT.parent)),
+        )
+        doc.save(path)
+
+
+def recognized(text="বাংলা পরীক্ষার নথি। সরকারি নির্দেশিকা পড়ার পরীক্ষা।"):
     return {"text": text, "mean_confidence": 90, "word_count": 8, "language": "ben+eng", "dpi": 300}
+
+
+def use_fake_ocr(monkeypatch, result=lambda page: recognized()):
+    """Replace only the Tesseract boundary; each fake image carries its 0-based page index."""
+    calls = []
+
+    def fake(image, **kwargs):
+        calls.append(int(image))
+        return result(int(image))
+
+    monkeypatch.setattr(pipeline, "check_languages", lambda language: None)
+    monkeypatch.setattr(pipeline, "render_page", lambda page, dpi: str(page.number).encode())
+    monkeypatch.setattr(pipeline, "recognize_image", fake)
+    return calls
+
+
+def require_real_bengali_ocr():
+    try:
+        check_languages("ben+eng")
+    except RuntimeError as error:
+        pytest.skip(f"{error} The Docker test profile installs ben+eng.")
 
 
 def test_auto_ocr_replaces_bad_layer_and_retains_original(tmp_path, monkeypatch):
     path = tmp_path / "fixture.pdf"
     make_pdf(path)
-    calls = []
-
-    def fake(page, **kwargs):
-        calls.append(page.number)
-        return recognized()
-
-    monkeypatch.setattr(pipeline, "recognize_page", fake)
+    calls = use_fake_ocr(monkeypatch)
     report = pipeline.write_extraction(path, tmp_path / "output", "bn", ocr="auto")
     assert calls == [0]
     assert report["pages"][0]["text"].startswith("বাংলা")
@@ -48,13 +87,7 @@ def test_auto_ocr_replaces_bad_layer_and_retains_original(tmp_path, monkeypatch)
 def test_auto_ocr_keeps_good_native_pages(tmp_path, monkeypatch):
     path = tmp_path / "fixture.pdf"
     make_pdf(path, blank_second=True)
-    calls = []
-
-    def fake(page, **kwargs):
-        calls.append(page.number)
-        return recognized()
-
-    monkeypatch.setattr(pipeline, "recognize_page", fake)
+    calls = use_fake_ocr(monkeypatch)
     report = pipeline.inspect_pdf(path, ocr="auto")
     assert calls == [1]
     assert [page["extraction_method"] for page in report["pages"]] == ["native", "ocr"]
@@ -64,8 +97,9 @@ def test_auto_ocr_keeps_good_native_pages(tmp_path, monkeypatch):
 def test_page_preview_preserves_original_page_numbers(tmp_path, monkeypatch):
     path = tmp_path / "fixture.pdf"
     make_pdf(path, blank_second=True)
-    monkeypatch.setattr(pipeline, "recognize_page", lambda *args, **kwargs: recognized())
+    calls = use_fake_ocr(monkeypatch)
     report = pipeline.inspect_pdf(path, ocr="always", selected_pages={2})
+    assert calls == [1]
     assert report["status"] == "partial"
     assert report["page_count"] == 2 and report["processed_page_count"] == 1
     assert report["pages"][0]["page"] == 2
@@ -80,10 +114,10 @@ def test_ocr_failures_never_silently_replace_existing_exports(tmp_path, monkeypa
     pipeline.write_extraction(path, output)
     before = (output / "fixture.txt").read_bytes()
 
-    def fail(*args, **kwargs):
+    def fail(page):
         raise RuntimeError("OCR unavailable")
 
-    monkeypatch.setattr(pipeline, "recognize_page", fail)
+    use_fake_ocr(monkeypatch, fail)
     with pytest.raises(RuntimeError, match="unavailable"):
         pipeline.write_extraction(path, output, ocr="always")
     assert (output / "fixture.txt").read_bytes() == before
@@ -92,11 +126,77 @@ def test_ocr_failures_never_silently_replace_existing_exports(tmp_path, monkeypa
 def test_low_confidence_is_reported(tmp_path, monkeypatch):
     path = tmp_path / "fixture.pdf"
     make_pdf(path)
-    monkeypatch.setattr(
-        pipeline, "recognize_page", lambda *args, **kwargs: {**recognized(), "mean_confidence": 30}
-    )
+    use_fake_ocr(monkeypatch, lambda page: {**recognized(), "mean_confidence": 30})
     report = pipeline.inspect_pdf(path, ocr="always")
     assert "low_ocr_confidence_review" in report["pages"][0]["warnings"]
+
+
+def test_parallel_ocr_keeps_page_order_and_bounds_concurrency(tmp_path, monkeypatch):
+    path = tmp_path / "blank.pdf"
+    with pymupdf.open() as doc:
+        for _ in range(6):
+            doc.new_page()
+        doc.save(path)
+    lock = threading.Lock()
+    active = peak = 0
+
+    def slow(page):
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.02 * (6 - page))  # Later pages finish first.
+        with lock:
+            active -= 1
+        return recognized(f"পৃষ্ঠা {page + 1} এর পরীক্ষামূলক পাঠ্য, যথেষ্ট দীর্ঘ একটি বাক্য।")
+
+    calls = use_fake_ocr(monkeypatch, slow)
+    report = pipeline.inspect_pdf(path, "bn", ocr="auto", workers=3)
+    assert sorted(calls) == list(range(6))
+    assert [page["text"].split()[1] for page in report["pages"]] == list("123456")
+    assert 1 < peak <= 3
+    with pytest.raises(ValueError, match="workers"):
+        pipeline.inspect_pdf(path, ocr="auto", workers=99)
+
+
+def test_visual_order_bengali_is_flagged_but_valid_spellings_are_not():
+    garbled = pipeline.text_diagnostics(GARBLED, "bn")
+    assert "broken_bengali_text_review" in garbled["warnings"]
+    # The Bengali-letter ratio is high, so the earlier heuristic alone missed this text.
+    assert "low_bengali_text_review" not in garbled["warnings"]
+    valid = [
+        CLEAN,
+        # Decomposed ড + nukta, ZWJ before virama, ZWNJ after virama, অ্যা/এ্যা spellings.
+        "বড়ো র‍্যাব ক্‌ষ অ্যাপ এ্যাসিড পরিচয়পত্র(NID) COVID-১৯ email@example.com",
+        # Policy text often joins an acronym directly to a Bengali suffix.
+        "ICTর SDGতে UNDPর a2iর e-GPতে বাস্তবায়ন করা হবে।",
+        "Synthetic document text long enough for native extraction.",
+    ]
+    for text in valid:
+        result = pipeline.text_diagnostics(text, "bn")
+        assert result["broken_bengali_sequences"] == 0, text
+        assert "broken_bengali_text_review" not in result["warnings"]
+
+
+def test_typeset_bengali_with_broken_text_layer_is_not_indexed(tmp_path):
+    path = tmp_path / "bengali.pdf"
+    make_bengali_pdf(path)
+    report = pipeline.inspect_pdf(path, "bn")
+    assert "broken_bengali_text_review" in report["pages"][0]["warnings"]
+    assert report["status"] == "needs_review"
+    with pytest.raises(ValueError, match="require review"):
+        pipeline.extract_pages(path, "bn")
+
+
+def test_real_bengali_ocr_repairs_broken_text_layer(tmp_path):
+    require_real_bengali_ocr()
+    path = tmp_path / "bengali.pdf"
+    make_bengali_pdf(path)
+    report = pipeline.inspect_pdf(path, "bn", ocr="auto", workers=2)
+    page = report["pages"][0]
+    assert page["extraction_method"] == "ocr"
+    assert "broken_bengali_text_review" in page["native_warnings"]
+    assert "নির্দেশিকা" in page["text"] and page["broken_bengali_sequences"] == 0
 
 
 def test_tsv_parser_preserves_lines_and_bengali():
@@ -107,6 +207,11 @@ def test_tsv_parser_preserves_lines_and_bengali():
     assert result["word_count"] == 3
 
 
+def test_tsv_parser_rejects_plain_text_output():
+    with pytest.raises(RuntimeError, match="TSV"):
+        parse_tsv(CLEAN + "\n")
+
+
 def test_missing_tesseract_has_actionable_error(tmp_path, monkeypatch):
     path = tmp_path / "fixture.pdf"
     make_pdf(path)
@@ -115,9 +220,28 @@ def test_missing_tesseract_has_actionable_error(tmp_path, monkeypatch):
         recognize_page(doc[0])
 
 
-def test_real_tesseract_recognizes_rendered_pixels(tmp_path):
+def test_missing_language_data_fails_instead_of_degrading(tmp_path):
     if not shutil.which("tesseract"):
-        pytest.skip("Run the Docker test profile for installed Tesseract and ben/eng data.")
+        pytest.skip("Tesseract is not installed.")
+    path = tmp_path / "fixture.pdf"
+    make_pdf(path)
+    with pymupdf.open(path) as doc, pytest.raises(RuntimeError, match="missing: zzz"):
+        recognize_page(doc[0], language="eng+zzz", dpi=150)
+
+
+def test_language_load_failure_is_detected_from_tesseract_output(tmp_path, monkeypatch):
+    if not shutil.which("tesseract"):
+        pytest.skip("Tesseract is not installed.")
+    path = tmp_path / "fixture.pdf"
+    make_pdf(path)
+    # Bypass the upfront check: real Tesseract drops zzz, still exits 0 and only warns.
+    monkeypatch.setattr(tesseract_ocr, "check_languages", lambda language: None)
+    with pymupdf.open(path) as doc, pytest.raises(RuntimeError, match="Failed loading"):
+        recognize_page(doc[0], language="eng+zzz", dpi=150)
+
+
+def test_real_tesseract_recognizes_rendered_pixels(tmp_path):
+    require_real_bengali_ocr()
     path = tmp_path / "fixture.pdf"
     make_pdf(path)
     with pymupdf.open(path) as doc:
