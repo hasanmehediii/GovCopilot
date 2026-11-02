@@ -102,7 +102,8 @@ See `git log --graph --oneline --all` for actual commit IDs.
 
 ## Remaining
 
-See [the ordered backlog](roadmap.md). In particular, real-corpus Bengali quality,
+See [the ordered backlog](roadmap.md) and the
+[AIBC readiness plan](aibc-readiness.md) for the preliminary submission. In particular, real-corpus Bengali quality,
 reviewed OCR ingestion/quality evaluation, complete scraper coverage,
 authentication/authorization, PolicyDiff, ActionDesk,
 secure PII vault, RTI workflows and production operations are not complete.
