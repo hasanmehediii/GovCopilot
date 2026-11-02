@@ -149,8 +149,8 @@ Engine failures exit 1 and leave earlier complete exports unchanged.
 
 OCR does not approve sources or update the approved register. Acquisition provenance
 records the initial download/extraction; the latest extraction JSON records subsequent
-OCR results. The indexer still reads the original PDF's native text, so reviewed OCR
-artifact ingestion is a separate next task; do not expect OCR alone to fix RAG yet.
+OCR results. OCR alone does not change the index: the indexer reads native PDF text
+unless a register row pins a reviewed text artifact, as described below.
 
 ## After human review
 
@@ -164,3 +164,28 @@ docker compose --profile app run --rm migrate python -m services.ingestion.embed
 Downloaded files alone do not enter the database. Unapproved manifest rows are skipped.
 Keep embeddings enabled consistently when building a dense index. Citation quality
 and answer correctness need separate real-corpus evaluation.
+
+### Index reviewed OCR text
+
+When native text is unusable, index a reviewed extraction report instead:
+
+1. Run a complete extraction (no `--pages`), for this corpus with `--ocr always`.
+2. Copy `data/processed/<file>.json` to `data/reviewed/<file>.json`. Later OCR runs
+   overwrite the processed copy; `data/reviewed/` is git-ignored.
+3. Compare every page with the PDF. Correct errors in `pages[].text` only;
+   `native_text` is never indexed.
+4. In the register row set `reviewed_text_file` (relative to `data/`, e.g.
+   `reviewed/<file>.json`) and `reviewed_text_sha256` (SHA-256 of that file, e.g.
+   `shasum -a 256`), then set `verification_status=verified`.
+
+Ingestion rejects the artifact if its bytes no longer match the pinned hash, its
+`sha256`/`filename` do not match the row's PDF, it is a partial preview, or it does
+not list every PDF page exactly once. The reviewer's attestation covers the pinned
+bytes, so page warnings inside it do not block indexing. Editing the file requires a
+new review and hash; a new hash re-indexes the document with new chunk IDs. Rows
+without these columns use native extraction as before.
+
+`data/` is not committed, and OCR output differs between Tesseract installations, so
+a register row is only usable where the same reviewed file exists. Share reviewed
+artifacts together with their PDFs. Apply migration `0002` (`npm run db:migrate`, or
+the Docker `migrate` service) before indexing.

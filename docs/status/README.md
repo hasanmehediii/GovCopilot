@@ -148,6 +148,22 @@ delivery does not advance `main`. The duplicate `main` was removed and the origi
 `main`, which is now the GitHub default branch; no separate `master` is retained.
 See `git log --graph --oneline --all` for actual commit IDs.
 
+## Reviewed OCR ingestion
+
+Branch: `feat/reviewed-ocr-ingestion` (2026-11-02). Register rows may pin a reviewed
+extraction report with `reviewed_text_file` and `reviewed_text_sha256` (also added to
+the collector's candidate columns). The indexer then reads that report's `pages[].text`
+after checking the file hash, the PDF's SHA-256 and filename, a non-partial report and
+pages 1..N of the actual PDF. Migration `0002` adds `documents.text_sha256`, so a corrected
+artifact re-indexes with new chunk IDs; native rows keep their previous chunk IDs.
+
+Checks on macOS: `pytest` 59 passed, 1 skipped (PostgreSQL); Ruff passed; migration
+0002 downgraded and upgraded with indexed rows on SQLite. A smoke run on CAB-008's
+**unreviewed** OCR report, through a scratch register and temporary SQLite database,
+indexed 10 chunks, reported `unchanged` on rerun and returned page 2 for a Bengali
+query. PostgreSQL and the Docker `test` profile were not run. No real artifact has
+been human-reviewed, so `data/source_register.csv` still has only its header.
+
 ## Remaining
 
 See [the ordered backlog](roadmap.md). In particular, real-corpus Bengali quality,

@@ -1,1 +1,1 @@
-source_id,agency,title,source_page_url,official_pdf_url,document_number,published_on,effective_on,edition_group,edition_label,downloaded_on,license_status,verification_status,local_filename,sha256,notes
+source_id,agency,title,source_page_url,official_pdf_url,document_number,published_on,effective_on,edition_group,edition_label,downloaded_on,license_status,verification_status,local_filename,sha256,notes,reviewed_text_file,reviewed_text_sha256

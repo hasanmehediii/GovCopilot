@@ -50,6 +50,19 @@ def read_manifest(path: Path) -> list[dict]:
                 raise ValueError(f"Row {number}: PDF path must stay inside data/raw.")
             if not file.is_file():
                 raise ValueError(f"Row {number}: source PDF does not exist.")
+            text_file = row.get("reviewed_text_file", "")
+            text_sha256 = row.get("reviewed_text_sha256", "")
+            if bool(text_file) != bool(text_sha256):
+                raise ValueError(f"Row {number}: reviewed text needs both its file and SHA-256.")
+            if text_file:
+                if not re.fullmatch(r"[a-fA-F0-9]{64}", text_sha256):
+                    raise ValueError(f"Row {number}: invalid reviewed text SHA-256.")
+                data = (ROOT / "data").resolve()
+                artifact = (data / text_file).resolve()
+                if not artifact.is_relative_to(data) or artifact.suffix.lower() != ".json":
+                    raise ValueError(f"Row {number}: reviewed text must be a JSON file in data/.")
+                if not artifact.is_file():
+                    raise ValueError(f"Row {number}: reviewed text file does not exist.")
             ids.add(row["source_id"])
             rows.append(row)
     return rows
