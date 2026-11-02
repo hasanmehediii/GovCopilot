@@ -17,6 +17,8 @@ class Document(Base):
     sha256: Mapped[str] = mapped_column(String(64))
     local_filename: Mapped[str] = mapped_column(Text)
     embedding_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # SHA-256 of the reviewed text artifact the chunks came from; None for native PDF text.
+    text_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class Chunk(Base):

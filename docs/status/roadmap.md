@@ -7,7 +7,7 @@ Updated: 2026-11-02. Tasks advance from pending to implemented to verified with 
 | P0 | Source collector/extraction foundation | Publisher-linked download; safe failure boundaries; page exports; pending approval; Docker tests | Verified: 37 tests passed, lint/build/config passed; live downloads succeeded |
 | P0 | Real source verification | At least 6 manually inspected official PDFs, accurate metadata and SHA-256; readable Bengali text | Pending |
 | P0 | Bengali PDF quality/OCR | Local ben/eng OCR, page provenance and review reports; inspect actual text | OCR implemented: 45 Cabinet + 2 MoPA pages processed; 45 tests passed; human quality review remains |
-| P0 | Reviewed OCR ingestion | Consume a complete reviewed OCR artifact only when its source hash/pages match; reject previews/stale/unreviewed output | Pending; indexer currently reads native PDF text |
+| P0 | Reviewed OCR ingestion | Consume a complete reviewed OCR artifact only when its source hash/pages match; reject previews/stale/unreviewed output | Implemented on `feat/reviewed-ocr-ingestion`: hash-pinned register columns, migration 0002, 14 tests; no human-reviewed real artifact yet |
 | P0 | Retrieval evaluation | 20 answerable + 10 unanswerable questions with actual source/page labels and recorded metrics | Pending |
 | P0 | End-to-end Docker Q&A | Approved PDF -> index -> actual MCP call -> local model -> verified page citation; dependency failures visible | Baseline code exists; real-corpus verification pending |
 | P1 | Evidence viewer and summaries | Click-to-page evidence and Bangla/English drafts with claim/source checks | Pending |

@@ -13,6 +13,7 @@ from services.common.models import Chunk, Document
 from services.ingestion.legal_chunker import chunk_pages
 from services.ingestion.manifest import read_manifest
 from services.ingestion.ocr_pipeline import extract_pages
+from services.ingestion.reviewed_text import load_reviewed_pages
 from services.rag.embeddings import embed
 
 
@@ -25,14 +26,24 @@ async def ingest_row(row: dict) -> dict:
     embedding_model = settings.embedding_model if settings.enable_embeddings else None
     if settings.enable_embeddings and settings.embedding_dimensions != 1024:
         raise ValueError("This schema uses 1024-dimensional BGE-M3 embeddings.")
+    text_sha256 = (row.get("reviewed_text_sha256") or "").lower() or None
     with Session(get_engine()) as session:
         existing = session.get(Document, row["source_id"])
         if existing and existing.sha256 != checksum:
             raise ValueError("Source ID already has different content. Give each edition a new ID.")
-        if existing and existing.embedding_model == embedding_model:
+        if (
+            existing
+            and existing.embedding_model == embedding_model
+            and existing.text_sha256 == text_sha256
+        ):
             return {"source_id": row["source_id"], "status": "unchanged"}
-    language = "bn" if any("\u0980" <= char <= "\u09ff" for char in row["title"]) else None
-    passages = list(chunk_pages(extract_pages(path, expected_language=language)))
+    if text_sha256:
+        artifact = (ROOT / "data" / row["reviewed_text_file"]).resolve()
+        pages = load_reviewed_pages(artifact, path, checksum, text_sha256)
+    else:
+        language = "bn" if any("\u0980" <= char <= "\u09ff" for char in row["title"]) else None
+        pages = extract_pages(path, expected_language=language)
+    passages = list(chunk_pages(pages))
     vectors = []
     if settings.enable_embeddings:
         for offset in range(0, len(passages), 8):
@@ -42,6 +53,7 @@ async def ingest_row(row: dict) -> dict:
         if existing:
             session.execute(delete(Chunk).where(Chunk.document_id == existing.id))
             existing.embedding_model = embedding_model
+            existing.text_sha256 = text_sha256
         else:
             session.add(
                 Document(
@@ -52,11 +64,15 @@ async def ingest_row(row: dict) -> dict:
                     sha256=checksum,
                     local_filename=row["local_filename"],
                     embedding_model=embedding_model,
+                    text_sha256=text_sha256,
                 )
             )
         session.flush()
         for index, (page, text) in enumerate(passages):
             key = f"{row['source_id']}:{checksum}:{page}:{index}"
+            if text_sha256:
+                # Corrected review text gets new chunk IDs; native-text IDs stay as before.
+                key += f":{text_sha256}"
             session.add(
                 Chunk(
                     id=hashlib.sha256(key.encode()).hexdigest(),
