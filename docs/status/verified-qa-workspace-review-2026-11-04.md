@@ -4,6 +4,9 @@ Date: 2026-11-04 (Asia/Dhaka). Branch: `feat/verified-qa-workspace`, based on `d
 Status: code implemented and engineering checks verified; real-corpus acceptance pending.
 No release merge, deployment, source approval or runtime database migration was performed.
 
+Subsequent integration: committed as `7aa4f74`, merged into `dev` as `76674fc` and
+pushed to origin on 2026-11-04. The original implementation verification below is retained.
+
 ## Delivered behaviour
 
 - Optional document selection reaches the API, LangGraph, MCP and retriever.

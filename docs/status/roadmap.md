@@ -1,9 +1,10 @@
 # Ordered implementation backlog
 
-Updated: 2026-11-03. Tasks advance from pending to implemented to verified with evidence.
+Updated: 2026-11-04. Tasks advance from pending to implemented to verified with evidence.
 
 | Priority | Work | Acceptance criteria | Status |
 | --- | --- | --- | --- |
+| P1 | Background acquisition queue | Durable discover/download jobs, source restrictions, deduplication, restart recovery, status UI and human-review boundary | Implemented on `feat/acquisition-jobs`; Docker 101 passed, 2 font tests skipped; see [review](acquisition-jobs-review-2026-11-04.md) |
 | P0 | Verified Q&A workspace | Document-scoped Q&A, MCP page/metadata tools, source-version checks, visible citations/trace, readiness CLI and version-pinned evaluation runner | Implemented on `feat/verified-qa-workspace`; Docker 84 passed, 2 font tests skipped; frontend/browser checks passed. Real-corpus acceptance pending; see [review](verified-qa-workspace-review-2026-11-04.md) |
 | P0 | Review and release PRs #1-#5 | Inspect combined changes, fix review findings, verify Docker/OCR/PostgreSQL migrations and frontend; integrate through `dev` into `main`; remove only merged `fix/*` branches | Code verified: 71 passed, 2 macOS-font tests skipped; lint/typecheck/build/config passed; see [release review](release-review-2026-11-03.md) for evidence and scope |
 | P0 | Source collector/extraction foundation | Publisher-linked download; safe failure boundaries; page exports; pending approval; Docker tests | Verified: 37 tests passed, lint/build/config passed; live downloads succeeded |

@@ -35,7 +35,7 @@ The baseline exposes only implemented tools. RTI approval graphs, summarization,
 legal heading alignment and production authorization remain future work. Optional
 local OCR exports run in the tools container; complete reviewed artifacts can be
 indexed when their pinned hashes and PDF page coverage match. Human review remains required.
-Redis is reachable but not required by a background worker yet.
+Redis is optional; the acquisition worker uses a durable SQL queue and a shared data lock.
 
 The independent Docker `tools` profile runs bounded official-source collection and
 page-text extraction without starting the application or models. It saves publisher
@@ -49,3 +49,9 @@ source-page viewer and action timings. The evaluation CLI drives the same API/MC
 path and locks source/review hashes, embedding models and page coverage. It reports
 retrieval/citation/abstention metrics, not automatic semantic/legal correctness.
 See the [verified Q&A runbook](guideline/verified-qa.md).
+
+Opt-in acquisition requests go API → MCP → SQL queue. A separate collector worker
+performs network/extraction/OCR work outside request handlers and records job stages.
+The supported collector CLI and worker share an OS lock to serialize candidate CSV
+writes. Output stays pending human review; indexing is still an explicit operator step.
+See the [acquisition runbook](guideline/acquisition-jobs.md).

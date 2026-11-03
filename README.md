@@ -9,6 +9,8 @@ A runnable local development baseline for the architecture in
 [the system design](docs/GovCopilot_System_Design.md).
 For document review, source viewing and measurable Q&A, follow the
 [verified Q&A runbook (বাংলা)](docs/guideline/verified-qa.md).
+For queued official-source discovery/download and optional OCR, see the
+[background collection runbook (বাংলা)](docs/guideline/acquisition-jobs.md).
 
 ## Start on Windows
 
@@ -106,6 +108,8 @@ Re-ingesting unchanged content is idempotent. Source PDFs and local data are ign
 - Read-only corpus readiness and version-pinned API evaluation commands:
   `npm run corpus:status`, `npm run eval:snapshot`, `npm run eval:retrieval`,
   `npm run eval:answers`. Real-corpus quality still requires reviewed labels and runs.
+- Default-off durable source-acquisition jobs, a Bengali `/sources` workspace,
+  bounded retries/recovery, queued cancellation and optional OCR through a separate worker.
 - FastAPI with validated contracts, CORS allowlist, request trace IDs, error
   envelopes, liveness/readiness endpoints, and OpenAPI.
 - Official MCP SDK 2.3.0 server and client over Streamable HTTP, plus stdio mode.
@@ -121,7 +125,7 @@ Re-ingesting unchanged content is idempotent. Source PDFs and local data are ign
 
 JWT/RBAC, complete RTI intake/approvals/deadline rules, legal compliance verdicts,
 summarization, legal heading alignment, Bijoy conversion, scheduled crawlers,
-PDF redaction, production PII recognition, durable agent checkpoints, workers,
+PDF redaction, production PII recognition, durable agent checkpoints, additional background workflows,
 and production deployment hardening remain future work. Their requirements are
 retained in the design documents; empty implementation placeholders were removed.
 
@@ -130,7 +134,8 @@ candidates. It does not establish NID validity or detect all names/addresses.
 The development audit chain has no external trust anchor. These local services
 bind to localhost and are intended for synthetic/public development inputs.
 
-Redis is optional for this baseline; no background worker is claimed.
+Redis is optional. The opt-in acquisition worker uses the shared SQL database and data
+volume; it never approves or indexes downloaded sources. Run migration `0003` before enabling it.
 Cross-encoder reranking and Presidio are optional:
 `uv sync --locked --extra ml`. This can download large dependencies and models;
 the baseline does not enable them automatically.

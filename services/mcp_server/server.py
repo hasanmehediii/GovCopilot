@@ -3,6 +3,12 @@ import argparse
 from mcp.server import MCPServer
 
 from services.common.config import get_settings
+from services.mcp_server.tools.acquisition_tools import (
+    cancel_source_acquisition,
+    get_source_acquisition,
+    list_source_acquisitions,
+    request_source_acquisition,
+)
 from services.mcp_server.tools.audit_tools import verify_audit_chain
 from services.mcp_server.tools.law_tools import (
     get_document_metadata,
@@ -25,6 +31,10 @@ for tool in [
     detect_pii,
     redact_text,
     verify_audit_chain,
+    request_source_acquisition,
+    list_source_acquisitions,
+    get_source_acquisition,
+    cancel_source_acquisition,
 ]:
     mcp.tool()(tool)
 
