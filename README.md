@@ -7,6 +7,8 @@ stacks; the implementation guide records the current choices.
 
 A runnable local development baseline for the architecture in
 [the system design](docs/GovCopilot_System_Design.md).
+For document review, source viewing and measurable Q&A, follow the
+[verified Q&A runbook (বাংলা)](docs/guideline/verified-qa.md).
 
 ## Start on Windows
 
@@ -99,6 +101,11 @@ Re-ingesting unchanged content is idempotent. Source PDFs and local data are ign
   component setup, and locally packaged Noto Sans Bengali.
 - All planned frontend routes, live dependency cards, Q&A with source excerpts,
   a regex PII preview, and audit-chain verification.
+- Document-scoped Q&A, validated citation cards, retrieval/answer timings and a
+  PDF page viewer that verifies the stored source hash before serving it.
+- Read-only corpus readiness and version-pinned API evaluation commands:
+  `npm run corpus:status`, `npm run eval:snapshot`, `npm run eval:retrieval`,
+  `npm run eval:answers`. Real-corpus quality still requires reviewed labels and runs.
 - FastAPI with validated contracts, CORS allowlist, request trace IDs, error
   envelopes, liveness/readiness endpoints, and OpenAPI.
 - Official MCP SDK 2.3.0 server and client over Streamable HTTP, plus stdio mode.
@@ -113,7 +120,7 @@ Re-ingesting unchanged content is idempotent. Source PDFs and local data are ign
 ## Scope still to implement
 
 JWT/RBAC, complete RTI intake/approvals/deadline rules, legal compliance verdicts,
-summarization, legal heading alignment, reviewed OCR ingestion/Bijoy conversion, scheduled crawlers,
+summarization, legal heading alignment, Bijoy conversion, scheduled crawlers,
 PDF redaction, production PII recognition, durable agent checkpoints, workers,
 and production deployment hardening remain future work. Their requirements are
 retained in the design documents; empty implementation placeholders were removed.

@@ -67,10 +67,13 @@ def test_postgres_fulltext_vector_and_audit(postgres):
                 embedding=vector,
             )
         )
-    for query in ["checklist", "সেবা"]:
+    for query in ["checklist", "সেবা", "please find the checklist requirements"]:
         result = retrieve(query, 5, None, vector)
         assert result[0].chunk_id == "PG-C1"
         assert set(result[0].retrieval_methods) == {"lexical", "dense"}
+    # Additional question words must not remove a matching keyword passage.
+    assert retrieve("please find the checklist requirements", 5, None, None)[0].chunk_id == "PG-C1"
+    assert retrieve("checklist", 5, "missing", None) == []
     log_event("synthetic_test", {"count": 1})
     assert verify_chain()["valid"]
 

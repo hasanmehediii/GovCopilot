@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Evidence(BaseModel):
@@ -25,6 +25,14 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     language: Literal["bn", "en"] = "bn"
     top_k: int = Field(default=5, ge=1, le=10)
+    document_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$")
+
+    @field_validator("question")
+    @classmethod
+    def nonempty_question(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Question must not be blank.")
+        return value.strip()
 
 
 class Citation(BaseModel):
@@ -35,6 +43,39 @@ class Citation(BaseModel):
     official_url: str
 
 
+class TraceStep(BaseModel):
+    action: Literal["retrieve_via_mcp", "answer_with_citations"]
+    duration_ms: int = Field(ge=0)
+    result_count: int = Field(ge=0)
+    status: str
+
+
+class DocumentSummary(BaseModel):
+    id: str
+    title: str
+    agency: str
+    official_url: str
+    pdf_sha256: str
+    reviewed_text_sha256: str | None = None
+    embedding_model: str | None = None
+    indexed_pages: list[int]
+
+
+class DocumentMetadata(DocumentSummary):
+    local_filename: str
+
+
+class PagePassage(BaseModel):
+    chunk_id: str
+    text: str
+
+
+class DocumentPage(BaseModel):
+    document: DocumentSummary
+    page: int = Field(ge=1)
+    passages: list[PagePassage]
+
+
 class AskResponse(BaseModel):
     answer: str
     status: Literal["grounded", "not_found", "model_unavailable", "invalid_citations"]
@@ -43,3 +84,4 @@ class AskResponse(BaseModel):
     evidence: list[Evidence] = []
     warnings: list[str] = []
     trace_id: str = ""
+    trace: list[TraceStep] = Field(default_factory=list)
