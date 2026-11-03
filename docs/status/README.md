@@ -1,5 +1,12 @@
 # Project status
 
+Latest development milestone: **2026-11-04 verified Q&A workspace**, implemented on
+`feat/verified-qa-workspace`. See the [implementation plan](verified-qa-workspace-plan.md),
+[verification report](verified-qa-workspace-review-2026-11-04.md) and
+[Bangla operator runbook](../guideline/verified-qa.md). Docker checks: 84 passed,
+2 macOS-font tests skipped; source approvals and real-corpus evaluation remain pending.
+The release milestone below retains its original context.
+
 Updated: 2026-11-03 (Asia/Dhaka). Milestone: PRs #1-#5 release integration.
 Integration branch: `dev`. Release branch: `main`.
 See the [release review and verification](release-review-2026-11-03.md) for the

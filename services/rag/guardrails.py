@@ -1,3 +1,5 @@
+import unicodedata
+
 from pydantic import BaseModel, Field
 
 from services.common.contracts import Citation, Evidence
@@ -13,6 +15,11 @@ class GroundedOutput(BaseModel):
     citations: list[ModelCitation]
 
 
+def normalize_quote(value: str) -> str:
+    """Permit Unicode canonical/whitespace differences, never paraphrases or new facts."""
+    return " ".join(unicodedata.normalize("NFC", value).split())
+
+
 def validate_citations(output: GroundedOutput, evidence: list[Evidence]) -> list[Citation]:
     by_id = {item.chunk_id: item for item in evidence}
     if not output.citations:
@@ -23,7 +30,7 @@ def validate_citations(output: GroundedOutput, evidence: list[Evidence]) -> list
         if (
             source is None
             or not citation.quote.strip()
-            or citation.quote.strip() not in source.text
+            or normalize_quote(citation.quote) not in normalize_quote(source.text)
         ):
             raise ValueError("Unknown citation or quote absent from retrieved source.")
         result.append(

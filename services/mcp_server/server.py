@@ -5,6 +5,8 @@ from mcp.server import MCPServer
 from services.common.config import get_settings
 from services.mcp_server.tools.audit_tools import verify_audit_chain
 from services.mcp_server.tools.law_tools import (
+    get_document_metadata,
+    get_document_page,
     get_passage,
     list_documents,
     search_laws,
@@ -17,6 +19,8 @@ for tool in [
     system_status,
     search_laws,
     get_passage,
+    get_document_metadata,
+    get_document_page,
     list_documents,
     detect_pii,
     redact_text,

@@ -2,7 +2,7 @@ import asyncio
 
 import httpx
 import structlog
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -10,8 +10,16 @@ from sqlalchemy import text
 from app.agents.compliance_graph import question_graph
 from app.services.mcp_client import call_tool, list_tools
 from services.common.config import get_settings
-from services.common.contracts import AskRequest, AskResponse, SearchResult
+from services.common.contracts import (
+    AskRequest,
+    AskResponse,
+    DocumentMetadata,
+    DocumentPage,
+    DocumentSummary,
+    SearchResult,
+)
 from services.common.database import get_engine
+from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -123,11 +131,51 @@ async def documents():
     return {"documents": await mcp_call("list_documents")}
 
 
+async def indexed_document(document_id: str) -> DocumentMetadata:
+    result = await mcp_call("get_document_metadata", {"document_id": document_id})
+    if result["document"] is None:
+        raise HTTPException(404, "Indexed document not found.")
+    return DocumentMetadata.model_validate(result["document"])
+
+
+@router.get("/documents/{document_id}", response_model=DocumentSummary)
+async def document_metadata(document_id: str):
+    return await indexed_document(document_id)
+
+
+@router.get("/documents/{document_id}/pages/{page}", response_model=DocumentPage)
+async def document_page(document_id: str, page: int = Path(ge=1, le=1000)):
+    result = await mcp_call("get_document_page", {"document_id": document_id, "page": page})
+    if result["page"] is None:
+        raise HTTPException(404, "Indexed source page not found.")
+    return result["page"]
+
+
+@router.get("/documents/{document_id}/pdf")
+async def source_pdf(document_id: str):
+    document = await indexed_document(document_id)
+    try:
+        content = await asyncio.to_thread(source_pdf_bytes, document)
+    except SourceSnapshotUnavailable as error:
+        raise HTTPException(409, str(error)) from error
+    return Response(
+        content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'inline; filename="source.pdf"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @router.get("/search", response_model=SearchResult)
 async def search(
-    q: str = Query(min_length=1, max_length=4000), top_k: int = Query(default=5, ge=1, le=10)
+    q: str = Query(min_length=1, max_length=4000),
+    top_k: int = Query(default=5, ge=1, le=10),
+    document_id: str | None = Query(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$"),
 ):
-    return await mcp_call("search_laws", {"query": q, "top_k": top_k})
+    return await mcp_call("search_laws", {"query": q, "top_k": top_k, "document_id": document_id})
 
 
 @router.post("/ask", response_model=AskResponse)

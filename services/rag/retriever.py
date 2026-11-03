@@ -35,11 +35,22 @@ def retrieve(query: str, top_k: int, document_id: str | None, vector) -> list[Ev
         if document_id:
             base = base.where(Document.id == document_id)
         if engine.dialect.name == "postgresql":
-            rank = func.ts_rank_cd(
-                func.to_tsvector(literal_column("'simple'"), Chunk.text),
-                func.plainto_tsquery(literal_column("'simple'"), query),
+            terms = list(dict.fromkeys(tokens(query)))[:64]
+            if not terms:
+                return []
+            document_vector = func.to_tsvector(literal_column("'simple'"), Chunk.text)
+            # Quoted tokenizer output is data, not user-supplied tsquery syntax.
+            search_query = func.to_tsquery(
+                literal_column("'simple'"), " | ".join(f"'{term}'" for term in terms)
             )
-            lexical = list(session.execute(base.where(rank > 0).order_by(rank.desc()).limit(30)))
+            rank = func.ts_rank_cd(document_vector, search_query)
+            lexical = list(
+                session.execute(
+                    base.where(document_vector.bool_op("@@")(search_query))
+                    .order_by(rank.desc(), Chunk.id)
+                    .limit(30)
+                )
+            )
             dense = []
             if vector is not None:
                 distance = Chunk.embedding.cast(Vector(1024)).cosine_distance(vector)
