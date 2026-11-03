@@ -13,6 +13,8 @@ x-python: &python
     OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
     EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
     ENABLE_EMBEDDINGS: ${ENABLE_EMBEDDINGS:-false}
+    ENABLE_ACQUISITION_JOBS: ${ENABLE_ACQUISITION_JOBS:-false}
+    ACQUISITION_MAX_PENDING: ${ACQUISITION_MAX_PENDING:-100}
     REDIS_URL: redis://redis:6379/0
   volumes:
     - ./data:/app/data
@@ -63,7 +65,7 @@ services:
     volumes: ["ollama:/root/.ollama"]
   migrate:
     <<: *python
-    profiles: ["app"]
+    profiles: ["app", "acquisition"]
     command: ["python", "-m", "alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"]
     depends_on:
       db: { condition: service_healthy }
@@ -72,6 +74,16 @@ services:
     profiles: ["app"]
     command: ["python", "-m", "services.mcp_server.server"]
     ports: ["127.0.0.1:3001:3001"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  acquisition-worker:
+    <<: *python
+    profiles: ["acquisition"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: ocr
+    command: ["python", "-m", "services.ingestion.worker"]
     depends_on:
       migrate: { condition: service_completed_successfully }
   api:

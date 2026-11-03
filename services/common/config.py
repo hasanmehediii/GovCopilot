@@ -2,7 +2,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(os.environ.get("GOVCOPILOT_ROOT", Path(__file__).resolve().parents[2])).resolve()
@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     enable_embeddings: bool = False
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     redis_url: str = "redis://127.0.0.1:6379/0"
+    enable_acquisition_jobs: bool = False
+    acquisition_max_pending: int = Field(default=100, ge=1, le=1000)
 
     @field_validator("database_url")
     @classmethod

@@ -20,6 +20,7 @@ from services.common.contracts import (
 )
 from services.common.database import get_engine
 from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
+from services.ingestion.job_contracts import AcquisitionRequest
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -129,6 +130,42 @@ async def tools():
 @router.get("/documents")
 async def documents():
     return {"documents": await mcp_call("list_documents")}
+
+
+async def acquisition_call(name: str, arguments: dict) -> dict:
+    result = await mcp_call(name, arguments)
+    if not result["ok"]:
+        code = result["code"]
+        status = {
+            "job_not_found": 404,
+            "acquisition_disabled": 503,
+            "queue_full": 429,
+            "invalid_limit": 422,
+        }.get(code, 409)
+        raise HTTPException(status, code)
+    return result
+
+
+@router.get("/acquisition/jobs")
+async def acquisition_jobs(limit: int = Query(default=20, ge=1, le=100)):
+    return await acquisition_call("list_source_acquisitions", {"limit": limit})
+
+
+@router.post("/acquisition/jobs")
+async def request_acquisition(body: AcquisitionRequest, response: Response):
+    result = await acquisition_call("request_source_acquisition", {"request": body.model_dump()})
+    response.status_code = 201 if result["created"] else 200
+    return result
+
+
+@router.get("/acquisition/jobs/{job_id}")
+async def acquisition_job(job_id: str):
+    return await acquisition_call("get_source_acquisition", {"job_id": job_id})
+
+
+@router.post("/acquisition/jobs/{job_id}/cancel")
+async def cancel_acquisition(job_id: str):
+    return await acquisition_call("cancel_source_acquisition", {"job_id": job_id})
 
 
 async def indexed_document(document_id: str) -> DocumentMetadata:

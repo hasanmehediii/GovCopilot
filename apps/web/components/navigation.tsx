@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, BookOpenText, FileCheck2, Languages, ShieldCheck, Settings2 } from "lucide-react";
+import { LayoutDashboard, BookOpenText, FileCheck2, Languages, ShieldCheck, Settings2, FolderDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/ask", label: "Ask the Law", icon: BookOpenText },
+  { href: "/sources", label: "Source collection", icon: FolderDown },
   { href: "/rti", label: "RTI workspace", icon: FileCheck2 },
   { href: "/simplify", label: "Simplify", icon: Languages },
   { href: "/audit", label: "Audit trail", icon: ShieldCheck },

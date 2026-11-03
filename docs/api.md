@@ -17,6 +17,10 @@ http://127.0.0.1:8000/docs. The frontend proxies `/api/*` to this gateway.
 | POST | /api/ask | LangGraph -> MCP retrieval -> Ollama -> citation validation |
 | POST | /api/pii/redact | Synthetic-text development regex preview |
 | GET | /api/audit/verify | Verify the persisted development hash chain |
+| GET | /api/acquisition/jobs?limit=20 | Feature state, recent jobs and active count |
+| POST | /api/acquisition/jobs | Queue bounded discovery/download; no network work in this handler |
+| GET | /api/acquisition/jobs/{id} | Durable stage, attempts, sanitized error and result |
+| POST | /api/acquisition/jobs/{id}/cancel | Cancel queued jobs only |
 
 Ask body: `{"question":"...","language":"bn","top_k":5,"document_id":null}`.
 `document_id` is optional; an ID scopes retrieval throughout API/graph/MCP.
@@ -43,6 +47,10 @@ Tools: `system_status`, `search_laws`, `get_passage`, `list_documents`,
 `get_document_metadata`, `get_document_page`, `detect_pii`, `redact_text`,
 `verify_audit_chain`. New metadata/page tools return `{"document":null}` or
 `{"page":null}` for absent records; local paths/URLs are never tool inputs.
+Operator acquisition tools are `request_source_acquisition`, `list_source_acquisitions`,
+`get_source_acquisition` and `cancel_source_acquisition`. They are gated by
+`ENABLE_ACQUISITION_JOBS` and are not added to the Q&A graph. Supported official URLs
+are explicit acquisition inputs; arbitrary local paths and general URL fetching are unsupported.
 Resource: `passage://{chunk_id}`. Prompt: `legal_answer`.
 Stdio: `node scripts/python.mjs -m services.mcp_server.server --stdio`.
 
@@ -51,3 +59,5 @@ with both structured output and JSON text result support.
 
 See the [verified Q&A runbook](guideline/verified-qa.md) for corpus readiness and
 version-pinned API evaluation commands.
+See the [acquisition runbook](guideline/acquisition-jobs.md) for job contracts, error
+codes, worker setup and the default-off operator boundary.

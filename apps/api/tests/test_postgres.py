@@ -88,3 +88,38 @@ def test_postgres_fulltext_vector_and_audit(postgres):
         assert session.get(Document, "SYNTHETIC-PG").text_sha256 is None
         assert session.get(Chunk, "PG-C1").page == 1
     assert verify_chain()["valid"]
+
+
+def test_postgres_acquisition_queue_concurrent_idempotency(postgres, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from services.ingestion import jobs
+    from services.ingestion.job_contracts import AcquisitionRequest
+
+    monkeypatch.setenv("ENABLE_ACQUISITION_JOBS", "true")
+    get_settings.cache_clear()
+
+    def submit(number):
+        return jobs.enqueue(
+            AcquisitionRequest(
+                kind="discover",
+                site="cabinet",
+                idempotency_key=f"pg-request-{number}",
+            )
+        )
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(submit, range(4)))
+    assert sum(result["created"] for result in results) == 1
+    assert len({result["job"]["id"] for result in results}) == 1
+    identifier = results[0]["job"]["id"]
+    assert jobs.cancel_job(identifier)["status"] == "cancelled"
+    assert submit(3)["job"]["status"] == "cancelled"
+
+    # Queue migration round-trip drops only queue state, not the document/audit schema.
+    config = Config(str(ROOT / "apps/api/alembic.ini"))
+    command.downgrade(config, "0002")
+    assert not inspect(postgres).has_table("acquisition_jobs")
+    assert inspect(postgres).has_table("documents")
+    command.upgrade(config, "head")
+    assert jobs.list_jobs()["jobs"] == []

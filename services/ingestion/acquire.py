@@ -16,6 +16,7 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from services.common.config import ROOT
+from services.ingestion.collector_lock import collector_lock
 from services.ingestion.ocr_pipeline import MAX_PDF_BYTES, write_extraction
 from services.ingestion.source_policy import (
     SITES,
@@ -327,13 +328,15 @@ def discover(http: SourceHTTP, site: SourceSite, output: Path, max_pages=3):
     return result
 
 
-def download(http, site, page_url, pdf_url, source_id, root=ROOT):
+def download(http, site, page_url, pdf_url, source_id, root=ROOT, *, progress=None):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", source_id):
         raise ValueError("Invalid source ID; use letters, numbers, underscores or hyphens.")
     output = root / "data/processed"
     page_url, parsed, page_hash = read_page(http, page_url, site, output)
     if pdf_url not in pdf_links(parsed, page_url):
         raise ValueError("PDF must be linked by the selected official source page.")
+    if progress:
+        progress("downloading_pdf")
     resolved, headers, data = http.fetch(
         pdf_url, lambda target: attachment_url(target, page_url), MAX_PDF_BYTES
     )
@@ -367,6 +370,8 @@ def download(http, site, page_url, pdf_url, source_id, root=ROOT):
         else ""
     )
     language = "bn" if any("\u0980" <= char <= "\u09ff" for char in title) else None
+    if progress:
+        progress("extracting_text")
     report = write_extraction(file, output, expected_language=language)
     now = datetime.now(timezone.utc)
     row = dict.fromkeys(FIELDS, "")
@@ -427,16 +432,21 @@ def main() -> None:
     acquire.add_argument("--source-id", required=True)
     args = parser.parse_args()
     try:
-        with httpx.Client(
-            timeout=30, follow_redirects=False, transport=httpx.HTTPTransport(retries=2)
-        ) as client:
-            http = SourceHTTP(client)
-            if args.command == "discover":
-                result = discover(http, SITES[args.site], ROOT / "data/processed", args.max_pages)
-            else:
-                result = download(
-                    http, SITES[args.site], args.page_url, args.pdf_url, args.source_id
-                )
+        with collector_lock(ROOT) as acquired:
+            if not acquired:
+                raise RuntimeError("Collector busy; another CLI/worker holds the shared data lock.")
+            with httpx.Client(
+                timeout=30, follow_redirects=False, transport=httpx.HTTPTransport(retries=2)
+            ) as client:
+                http = SourceHTTP(client)
+                if args.command == "discover":
+                    result = discover(
+                        http, SITES[args.site], ROOT / "data/processed", args.max_pages
+                    )
+                else:
+                    result = download(
+                        http, SITES[args.site], args.page_url, args.pdf_url, args.source_id
+                    )
     except (ValueError, OSError, RuntimeError, httpx.HTTPError) as error:
         parser.exit(1, f"Acquisition failed: {error}\n")
     print(json.dumps(result, ensure_ascii=False, indent=2))

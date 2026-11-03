@@ -1,5 +1,12 @@
 # Project status
 
+Latest development milestone: **2026-11-04 background acquisition queue** on
+`feat/acquisition-jobs`. See the [plan](acquisition-jobs-plan.md),
+[verification report](acquisition-jobs-review-2026-11-04.md) and
+[Bangla operator runbook](../guideline/acquisition-jobs.md). Docker: 101 passed,
+2 macOS-font tests skipped. The prior verified Q&A feature is integrated into remote
+`dev` by merge `76674fc`; `main` has not been released with these new milestones.
+
 Latest development milestone: **2026-11-04 verified Q&A workspace**, implemented on
 `feat/verified-qa-workspace`. See the [implementation plan](verified-qa-workspace-plan.md),
 [verification report](verified-qa-workspace-review-2026-11-04.md) and
