@@ -204,7 +204,7 @@ Limitations: no real corpus or model output was exercised. The answer-language s
 starts from the interface language but does not follow a later toggle. Bangla text can
 encode the same visible character in two Unicode forms; exact-quote matching (backend
 guardrail and UI highlight) does not normalize them, so check this in the first
-real-model evaluation.
+real-model evaluation. (Both now normalize; see the quote highlight section below.)
 
 ### Integration with `dev` (2026-11-05)
 
@@ -229,6 +229,24 @@ in this check.
 Limitation: dev's `source-viewer.tsx`, `acquisition-workspace.tsx` and `/sources` page
 still contain only Bangla text, so they stay in Bangla in English mode. Moving that
 text into the dictionary is a follow-up frontend task.
+
+### Quote highlight follows the guardrail's normalization
+
+dev's guardrail now accepts a quote after NFC and whitespace normalization
+(`normalize_quote`). The UI highlight still required an exact match, so a quote
+could be marked "Quotes verified" with nothing highlighted, for example a
+precomposed `ো` against a decomposed `ে` + `া`, or a line break against a space.
+`findQuote` in `apps/web/lib/citations.ts` now tries an exact match first. If that
+fails, it applies the same normalization one word at a time and maps the match
+back to the original text. When NFC changes a word's length, the highlight widens
+to the whole word. Its whitespace set is the same as Python's `str.split()`.
+
+Checks: a scratch `node:test` (not committed, because the web app has no test
+runner), 8 passed. It covers exact matches, whitespace differences, o-kar and
+nukta forms in both directions, a match starting inside a changed word, absent
+quotes and overlapping quotes. It also checks parity with `normalize_quote`
+output, including `\x1c`, `\x85`, `　` and `﻿`. Web lint, typecheck and
+build passed.
 
 ## Remaining
 
