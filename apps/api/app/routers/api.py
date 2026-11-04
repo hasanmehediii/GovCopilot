@@ -2,7 +2,7 @@ import asyncio
 
 import httpx
 import structlog
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -10,8 +10,17 @@ from sqlalchemy import text
 from app.agents.compliance_graph import question_graph
 from app.services.mcp_client import call_tool, list_tools
 from services.common.config import get_settings
-from services.common.contracts import AskRequest, AskResponse, SearchResult
+from services.common.contracts import (
+    AskRequest,
+    AskResponse,
+    DocumentMetadata,
+    DocumentPage,
+    DocumentSummary,
+    SearchResult,
+)
 from services.common.database import get_engine
+from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
+from services.ingestion.job_contracts import AcquisitionRequest
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -123,11 +132,87 @@ async def documents():
     return {"documents": await mcp_call("list_documents")}
 
 
+async def acquisition_call(name: str, arguments: dict) -> dict:
+    result = await mcp_call(name, arguments)
+    if not result["ok"]:
+        code = result["code"]
+        status = {
+            "job_not_found": 404,
+            "acquisition_disabled": 503,
+            "queue_full": 429,
+            "invalid_limit": 422,
+        }.get(code, 409)
+        raise HTTPException(status, code)
+    return result
+
+
+@router.get("/acquisition/jobs")
+async def acquisition_jobs(limit: int = Query(default=20, ge=1, le=100)):
+    return await acquisition_call("list_source_acquisitions", {"limit": limit})
+
+
+@router.post("/acquisition/jobs")
+async def request_acquisition(body: AcquisitionRequest, response: Response):
+    result = await acquisition_call("request_source_acquisition", {"request": body.model_dump()})
+    response.status_code = 201 if result["created"] else 200
+    return result
+
+
+@router.get("/acquisition/jobs/{job_id}")
+async def acquisition_job(job_id: str):
+    return await acquisition_call("get_source_acquisition", {"job_id": job_id})
+
+
+@router.post("/acquisition/jobs/{job_id}/cancel")
+async def cancel_acquisition(job_id: str):
+    return await acquisition_call("cancel_source_acquisition", {"job_id": job_id})
+
+
+async def indexed_document(document_id: str) -> DocumentMetadata:
+    result = await mcp_call("get_document_metadata", {"document_id": document_id})
+    if result["document"] is None:
+        raise HTTPException(404, "Indexed document not found.")
+    return DocumentMetadata.model_validate(result["document"])
+
+
+@router.get("/documents/{document_id}", response_model=DocumentSummary)
+async def document_metadata(document_id: str):
+    return await indexed_document(document_id)
+
+
+@router.get("/documents/{document_id}/pages/{page}", response_model=DocumentPage)
+async def document_page(document_id: str, page: int = Path(ge=1, le=1000)):
+    result = await mcp_call("get_document_page", {"document_id": document_id, "page": page})
+    if result["page"] is None:
+        raise HTTPException(404, "Indexed source page not found.")
+    return result["page"]
+
+
+@router.get("/documents/{document_id}/pdf")
+async def source_pdf(document_id: str):
+    document = await indexed_document(document_id)
+    try:
+        content = await asyncio.to_thread(source_pdf_bytes, document)
+    except SourceSnapshotUnavailable as error:
+        raise HTTPException(409, str(error)) from error
+    return Response(
+        content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'inline; filename="source.pdf"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @router.get("/search", response_model=SearchResult)
 async def search(
-    q: str = Query(min_length=1, max_length=4000), top_k: int = Query(default=5, ge=1, le=10)
+    q: str = Query(min_length=1, max_length=4000),
+    top_k: int = Query(default=5, ge=1, le=10),
+    document_id: str | None = Query(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$"),
 ):
-    return await mcp_call("search_laws", {"query": q, "top_k": top_k})
+    return await mcp_call("search_laws", {"query": q, "top_k": top_k, "document_id": document_id})
 
 
 @router.post("/ask", response_model=AskResponse)

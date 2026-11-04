@@ -15,7 +15,7 @@ const en = {
     footerLine1: "Independent development prototype.", footerLine2: "Not an official government service.",
     workspace: "WORKSPACE", environment: "Local development", apiDocs: "API docs",
   },
-  nav: { label: "Main navigation", dashboard: "Overview", ask: "Ask the Law", rti: "RTI workspace", simplify: "Simplify", audit: "Audit trail", admin: "Configuration" },
+  nav: { label: "Main navigation", dashboard: "Overview", ask: "Ask the Law", sources: "Source collection", rti: "RTI workspace", simplify: "Simplify", audit: "Audit trail", admin: "Configuration" },
   dashboard: {
     eyebrow: "Your evidence workspace", title: "Clarity for public service.",
     intro: "Find the source, understand the context, and keep people in control. Your local GovCopilot development environment starts here.",
@@ -40,6 +40,10 @@ const en = {
   ask: {
     eyebrow: "Evidence-grounded assistance", title: "Ask the Law",
     intro: "Bangla or English. Every answer starts with retrieval through MCP. Review the original document before using an answer.",
+    documentLabel: "Which document should be searched?", allDocuments: "All indexed documents",
+    refreshDocuments: "Refresh the document list", documentsLoading: "Loading the document list…",
+    documentsFailed: "Could not load the document list.", documentsRetry: "Start the services and refresh the list.",
+    noDocuments: "No documents are indexed yet. Cited Q&A becomes available once verified documents are added.",
     question: "What would you like to understand?", placeholder: "Ask a question about your indexed documents…",
     answerLanguage: "Answer language", submit: "Ask with sources", pending: "Finding evidence…", failed: "Request failed.",
     statuses: {
@@ -49,10 +53,14 @@ const en = {
       invalid_citations: { label: "Answer withheld", detail: "The generated quotes did not match the sources, so the answer is not shown. Review the retrieved passages." },
     } as Record<string, Notice>,
     sources: "Sources and quotes", page: (page: string) => `Page ${page}`, showInSource: "Show in source",
-    matches: "Matches the source word for word", trace: "Trace", evidenceTitle: "Source evidence",
+    notFoundHint: "Try rewording the question or choosing another document. This result covers only the indexed documents, not every government publication.",
+    traceTitle: "How this answer was produced",
+    traceSteps: { retrieve_via_mcp: "Document search", answer_with_citations: "Answer and quote check" } as Record<string, string>,
+    seconds: (value: string) => `${value} s`, passages: (count: string) => `${count} passages`, quotes: (count: string) => `${count} quotes`,
+    matches: "Matches the source word for word", requestId: "Request ID", evidenceTitle: "Source evidence",
     emptyTitle: "Your source passages will appear here.",
     emptyText: "Start by ingesting verified documents. An empty collection returns an honest “not found”.",
-    cited: (numbers: string) => `Cited ${numbers}`, original: "Original source",
+    cited: (numbers: string) => `Cited ${numbers}`, viewPage: "View the original page",
   },
   rti: {
     eyebrow: "Human review at every step", title: "RTI workspace",
@@ -101,7 +109,7 @@ const bn: Messages = {
     footerLine1: "স্বতন্ত্র ডেভেলপমেন্ট প্রোটোটাইপ।", footerLine2: "এটি কোনো অফিসিয়াল সরকারি সেবা নয়।",
     workspace: "কর্মক্ষেত্র", environment: "লোকাল ডেভেলপমেন্ট", apiDocs: "API ডক",
   },
-  nav: { label: "প্রধান মেনু", dashboard: "ড্যাশবোর্ড", ask: "আইন জিজ্ঞাসা", rti: "তথ্য অধিকার (RTI)", simplify: "সহজ ভাষা", audit: "অডিট ট্রেইল", admin: "কনফিগারেশন" },
+  nav: { label: "প্রধান মেনু", dashboard: "ড্যাশবোর্ড", ask: "আইন জিজ্ঞাসা", sources: "উৎস সংগ্রহ", rti: "তথ্য অধিকার (RTI)", simplify: "সহজ ভাষা", audit: "অডিট ট্রেইল", admin: "কনফিগারেশন" },
   dashboard: {
     eyebrow: "আপনার প্রমাণভিত্তিক কর্মক্ষেত্র", title: "জনসেবায় স্পষ্টতা।",
     intro: "উৎস খুঁজুন, প্রেক্ষাপট বুঝুন, সিদ্ধান্ত রাখুন মানুষের হাতে। আপনার লোকাল GovCopilot ডেভেলপমেন্ট পরিবেশ এখান থেকেই শুরু।",
@@ -126,6 +134,10 @@ const bn: Messages = {
   ask: {
     eyebrow: "প্রমাণভিত্তিক সহায়তা", title: "আইন জিজ্ঞাসা",
     intro: "বাংলা বা ইংরেজিতে প্রশ্ন করুন। প্রতিটি উত্তর শুরু হয় MCP দিয়ে উৎস খোঁজার মাধ্যমে। উত্তর ব্যবহারের আগে মূল ডকুমেন্ট দেখে নিন।",
+    documentLabel: "কোন ডকুমেন্টে খুঁজবেন?", allDocuments: "সব ইনডেক্স করা ডকুমেন্ট",
+    refreshDocuments: "ডকুমেন্টের তালিকা রিফ্রেশ করুন", documentsLoading: "ডকুমেন্টের তালিকা আনা হচ্ছে…",
+    documentsFailed: "ডকুমেন্টের তালিকা পাওয়া যায়নি।", documentsRetry: "সার্ভিস চালু করে তালিকা রিফ্রেশ করুন।",
+    noDocuments: "এখনো কোনো ডকুমেন্ট ইনডেক্স করা হয়নি। যাচাই করা ডকুমেন্ট যোগ হলে উৎসসহ প্রশ্নোত্তর ব্যবহার করা যাবে।",
     question: "আপনি কী জানতে চান?", placeholder: "ইনডেক্স করা ডকুমেন্ট নিয়ে প্রশ্ন লিখুন…",
     answerLanguage: "উত্তরের ভাষা", submit: "উৎসসহ জিজ্ঞেস করুন", pending: "প্রমাণ খোঁজা হচ্ছে…", failed: "অনুরোধ ব্যর্থ হয়েছে।",
     statuses: {
@@ -135,10 +147,14 @@ const bn: Messages = {
       invalid_citations: { label: "উত্তর আটকে রাখা হয়েছে", detail: "তৈরি হওয়া উদ্ধৃতি উৎসের সাথে মেলেনি, তাই উত্তরটি দেখানো হচ্ছে না। খুঁজে পাওয়া অংশগুলো দেখে নিন।" },
     },
     sources: "উৎস ও উদ্ধৃতি", page: (page) => `পৃষ্ঠা ${page}`, showInSource: "উৎসে দেখুন",
-    matches: "উৎসের সাথে হুবহু মিলেছে", trace: "ট্রেস", evidenceTitle: "উৎসের প্রমাণ",
+    notFoundHint: "প্রশ্নের শব্দ বদলে বা অন্য ডকুমেন্ট বেছে আবার খুঁজতে পারেন। এই ফল শুধু ইনডেক্স করা ডকুমেন্টের, সব সরকারি প্রকাশনার নয়।",
+    traceTitle: "উত্তরটি কীভাবে পাওয়া গেল",
+    traceSteps: { retrieve_via_mcp: "ডকুমেন্টে অনুসন্ধান", answer_with_citations: "উত্তর ও উদ্ধৃতি যাচাই" },
+    seconds: (value) => `${value} সেকেন্ড`, passages: (count) => `${count}টি অংশ`, quotes: (count) => `${count}টি উদ্ধৃতি`,
+    matches: "উৎসের সাথে হুবহু মিলেছে", requestId: "অনুরোধ আইডি", evidenceTitle: "উৎসের প্রমাণ",
     emptyTitle: "উৎসের অংশগুলো এখানে দেখাবে।",
     emptyText: "শুরুতে যাচাই করা ডকুমেন্ট ইনডেক্স করুন। সংগ্রহ খালি থাকলে সিস্টেম সৎভাবে “পাওয়া যায়নি” বলবে।",
-    cited: (numbers) => `উদ্ধৃতি ${numbers}`, original: "মূল উৎস",
+    cited: (numbers) => `উদ্ধৃতি ${numbers}`, viewPage: "মূল পৃষ্ঠা দেখুন",
   },
   rti: {
     eyebrow: "প্রতিটি ধাপে মানুষের পর্যালোচনা", title: "তথ্য অধিকার (RTI) কর্মক্ষেত্র",

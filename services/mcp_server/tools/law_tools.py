@@ -4,6 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from services.common.config import get_settings
+from services.common.contracts import DocumentMetadata, DocumentPage, PagePassage
 from services.common.database import get_engine
 from services.common.models import Chunk, Document
 from services.mcp_server.audit import log_event
@@ -42,17 +43,85 @@ def get_passage(chunk_id: str) -> dict:
         }
 
 
+def document_metadata(
+    session: Session,
+    doc: Document,
+    pages: list[int] | None = None,
+) -> DocumentMetadata:
+    if pages is None:
+        pages = list(
+            session.scalars(
+                select(Chunk.page)
+                .where(Chunk.document_id == doc.id)
+                .distinct()
+                .order_by(Chunk.page)
+            )
+        )
+    return DocumentMetadata(
+        id=doc.id,
+        title=doc.title,
+        agency=doc.agency,
+        official_url=doc.official_url,
+        pdf_sha256=doc.sha256,
+        reviewed_text_sha256=doc.text_sha256,
+        embedding_model=doc.embedding_model,
+        indexed_pages=pages,
+        local_filename=doc.local_filename,
+    )
+
+
+def get_document_metadata(document_id: str) -> dict:
+    """Read indexed source hashes and page coverage. Does not fetch or approve sources."""
+    with Session(get_engine()) as session:
+        doc = session.get(Document, document_id)
+        metadata = document_metadata(session, doc).model_dump() if doc else None
+    log_event("get_document_metadata", {"found": metadata is not None})
+    return {"document": metadata}
+
+
+def get_document_page(document_id: str, page: int) -> dict:
+    """Read indexed excerpts on one PDF page; not a complete ordered page transcription."""
+    if not 1 <= page <= 1000:
+        raise ValueError("Page must be between 1 and 1000.")
+    with Session(get_engine()) as session:
+        doc = session.get(Document, document_id)
+        chunks = (
+            list(
+                session.scalars(
+                    select(Chunk)
+                    .where(Chunk.document_id == document_id, Chunk.page == page)
+                    .order_by(Chunk.id)
+                )
+            )
+            if doc
+            else []
+        )
+        result = (
+            DocumentPage(
+                document=document_metadata(session, doc),
+                page=page,
+                passages=[PagePassage(chunk_id=chunk.id, text=chunk.text) for chunk in chunks],
+            ).model_dump(exclude={"document": {"local_filename"}})
+            if chunks
+            else None
+        )
+    log_event("get_document_page", {"page": page, "passage_count": len(chunks)})
+    return {"page": result}
+
+
 def list_documents() -> list[dict]:
     """List manually verified, indexed source documents."""
     with Session(get_engine()) as session:
+        pages: dict[str, list[int]] = {}
+        for document_id, page in session.execute(
+            select(Chunk.document_id, Chunk.page).distinct().order_by(Chunk.page)
+        ):
+            pages.setdefault(document_id, []).append(page)
         return [
-            {
-                "id": doc.id,
-                "title": doc.title,
-                "agency": doc.agency,
-                "official_url": doc.official_url,
-            }
-            for doc in session.scalars(select(Document))
+            document_metadata(session, doc, pages.get(doc.id, [])).model_dump(
+                exclude={"local_filename"}
+            )
+            for doc in session.scalars(select(Document).order_by(Document.title, Document.id))
         ]
 
 
@@ -66,4 +135,10 @@ def system_status() -> dict:
         "documents": documents,
         "chunks": chunks,
         "retrieval": "hybrid" if get_settings().enable_embeddings else "lexical",
+        "configuration": {
+            "answer_model": get_settings().ollama_model,
+            "embedding_model": get_settings().embedding_model,
+            "embeddings_enabled": get_settings().enable_embeddings,
+            "embedding_dimensions": get_settings().embedding_dimensions,
+        },
     }

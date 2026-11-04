@@ -1,5 +1,19 @@
 # Project status
 
+Latest development milestone: **2026-11-04 background acquisition queue** on
+`feat/acquisition-jobs`. See the [plan](acquisition-jobs-plan.md),
+[verification report](acquisition-jobs-review-2026-11-04.md) and
+[Bangla operator runbook](../guideline/acquisition-jobs.md). Docker: 101 passed,
+2 macOS-font tests skipped. The prior verified Q&A feature is integrated into remote
+`dev` by merge `76674fc`; `main` has not been released with these new milestones.
+
+Latest development milestone: **2026-11-04 verified Q&A workspace**, implemented on
+`feat/verified-qa-workspace`. See the [implementation plan](verified-qa-workspace-plan.md),
+[verification report](verified-qa-workspace-review-2026-11-04.md) and
+[Bangla operator runbook](../guideline/verified-qa.md). Docker checks: 84 passed,
+2 macOS-font tests skipped; source approvals and real-corpus evaluation remain pending.
+The release milestone below retains its original context.
+
 Updated: 2026-11-03 (Asia/Dhaka). Milestone: PRs #1-#5 release integration.
 Integration branch: `dev`. Release branch: `main`.
 See the [release review and verification](release-review-2026-11-03.md) for the
@@ -191,6 +205,30 @@ starts from the interface language but does not follow a later toggle. Bangla te
 encode the same visible character in two Unicode forms; exact-quote matching (backend
 guardrail and UI highlight) does not normalize them, so check this in the first
 real-model evaluation.
+
+### Integration with `dev` (2026-11-05)
+
+`dev` (verified Q&A workspace, acquisition queue) was merged into this branch. Two
+files conflicted, and both now combine the two sides:
+
+- `ask-workspace.tsx` keeps dev's document filter, question echo, not-found hint,
+  trace and source viewer, together with this branch's status notices, numbered
+  citations, quote highlighting and dictionary text. Each citation is shown once.
+  Answers stay hidden for `invalid_citations` and `model_unavailable`. The "View
+  the original page" button opens dev's checksum-verified source viewer instead of
+  linking straight to the publisher URL. The hardcoded `lang="bn"` wrapper was
+  removed, because the layout sets `<html lang>`.
+- `navigation.tsx` keeps the dictionary keys and adds the `/sources` link.
+
+Checks on macOS: web lint, typecheck and production build passed; `pytest` 99 passed,
+4 skipped; Ruff passed. `next start` with the locale cookie rendered `/ask` in Bangla
+and in English, with the matching `<html lang>`, and `/sources` returned 200.
+Answer rendering (citations, trace, source viewer) was not exercised against an API
+in this check.
+
+Limitation: dev's `source-viewer.tsx`, `acquisition-workspace.tsx` and `/sources` page
+still contain only Bangla text, so they stay in Bangla in English mode. Moving that
+text into the dictionary is a follow-up frontend task.
 
 ## Remaining
 

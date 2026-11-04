@@ -18,6 +18,14 @@ export type Answer = {
   answer: string; status: string; language: string; trace_id: string;
   citations: { chunk_id: string; title: string; page: number; quote: string; official_url: string }[];
   evidence: Evidence[]; warnings: string[];
+  trace: { action: "retrieve_via_mcp" | "answer_with_citations"; duration_ms: number; result_count: number; status: string }[];
+};
+export type SourceDocument = {
+  id: string; title: string; agency: string; official_url: string;
+  pdf_sha256: string; reviewed_text_sha256: string | null; indexed_pages: number[];
+};
+export type DocumentPage = {
+  document: SourceDocument; page: number; passages: { chunk_id: string; text: string }[];
 };
 export type Health = {
   status: string; service: string; version: string;

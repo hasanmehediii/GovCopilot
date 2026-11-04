@@ -23,7 +23,9 @@ flowchart LR
 The development fallback uses SQLite, lexical token overlap, and optional cosine
 similarity for small corpora. PostgreSQL uses indexed full-text search and pgvector;
 RRF combines dense and lexical rankings. Queries do not bypass MCP. The gateway
-only touches the database for health checks. Ingestion is an offline CLI.
+only touches the database for health checks. Indexed document/page metadata comes
+through MCP; the API verifies a shared local PDF against that indexed hash before
+serving it. Ingestion is an offline CLI.
 
 `services/common` owns shared settings, contracts, database connections, and
 models so API, MCP, and ingestion load the same environment and schema.
@@ -31,9 +33,9 @@ Alembic migrations live in `apps/api/alembic`. No startup code recreates tables.
 
 The baseline exposes only implemented tools. RTI approval graphs, summarization,
 legal heading alignment and production authorization remain future work. Optional
-local OCR exports run in the tools container; ingesting reviewed OCR artifacts is
-still a separate pending task.
-Redis is reachable but not required by a background worker yet.
+local OCR exports run in the tools container; complete reviewed artifacts can be
+indexed when their pinned hashes and PDF page coverage match. Human review remains required.
+Redis is optional; the acquisition worker uses a durable SQL queue and a shared data lock.
 
 The independent Docker `tools` profile runs bounded official-source collection and
 page-text extraction without starting the application or models. It saves publisher
@@ -41,3 +43,15 @@ HTML/text snapshots, PDFs, extraction diagnostics and a separate pending-review 
 Only explicitly reviewed rows in `data/source_register.csv` are eligible for indexing.
 The `test` profile runs backend checks against isolated synthetic fixtures.
 See the [collection runbook](guideline/source-pipeline.md).
+
+The Q&A workspace supports document-scoped questions, explicit citations, a local
+source-page viewer and action timings. The evaluation CLI drives the same API/MCP
+path and locks source/review hashes, embedding models and page coverage. It reports
+retrieval/citation/abstention metrics, not automatic semantic/legal correctness.
+See the [verified Q&A runbook](guideline/verified-qa.md).
+
+Opt-in acquisition requests go API → MCP → SQL queue. A separate collector worker
+performs network/extraction/OCR work outside request handlers and records job stages.
+The supported collector CLI and worker share an OS lock to serialize candidate CSV
+writes. Output stays pending human review; indexing is still an explicit operator step.
+See the [acquisition runbook](guideline/acquisition-jobs.md).
