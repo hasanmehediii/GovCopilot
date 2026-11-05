@@ -63,8 +63,11 @@ Docker-এর PostgreSQL আর host-এর SQLite আলাদা database। �
 - [ ] Feature চালু: `.env`-এ `ENABLE_ACQUISITION_JOBS=true`, তারপর API/MCP restart।
       বন্ধ থাকলে `/api/acquisition/jobs` POST → 503 `acquisition_disabled`।
 - [ ] **একটি runtime বেছে নাও** ([#11](https://github.com/hasanmehediii/GovCopilot/issues/11)):
-      Windows native worker/collector আর Docker worker একসঙ্গে চালিও না। দুই runtime-এর
-      lock একে অপরকে আটকায় না, তাই দুজনেই একই CSV-তে লিখতে পারে।
+      প্রথম collector `data/local/acquisition.runtime/`-এ runtime ownership রাখে;
+      অন্য runtime এখন error দিয়ে থামে। Windows native worker/collector আর Docker
+      worker একসঙ্গে চালিও না। Runtime বদলাতে সব collector/worker বন্ধ করে শুধু runtime
+      directory reset করো; [runbook](acquisition-jobs.md#worker-recovery-ও-collector-serialization)
+      দেখো। Upgrade-এর আগেও সব পুরোনো worker বন্ধ করো।
 - [ ] Native: আলাদা terminal-এ `npm.cmd run acquisition:worker`
       (একটি job চালিয়ে থামতে `npm.cmd run acquisition:once`)।
 - [ ] Docker: `docker compose --profile app --profile acquisition up --build -d`

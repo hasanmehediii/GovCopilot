@@ -80,14 +80,28 @@ failure-এ bounded backoff হয়; source-policy, changed edition বা proces
 
 ## Worker recovery ও collector serialization
 
-সব supported CLI/worker source writer shared `data/local/acquisition.lock` ধরে কাজ করে।
-এটি OS lock; process বন্ধ হলে ছাড়ে। Replacement worker lock নেওয়ার পর পুরোনো running
+সব supported CLI/worker source writer প্রথমে shared `data/local/acquisition.runtime/`
+directory-তে runtime ownership যাচাই করে, তারপর `data/local/acquisition.lock` ধরে কাজ করে।
+Runtime fence একবারের exclusive directory creation দিয়ে `windows` বা `posix` owner
+রাখে। Windows এবং Docker Desktop-এর OS locks একে অন্যকে না দেখলেও directory creation
+দুই পাশেই একই owner নির্ধারণ করে; অন্য runtime কাজ শুরুর আগেই স্পষ্ট error দিয়ে থামে।
+অসম্পূর্ণ/অজানা ownership-ও fail closed করে। Timeout দিয়ে ownership বদলায় না, তাই দীর্ঘ
+OCR চলাকালে অন্য runtime ঢুকতে পারে না ([#11](https://github.com/hasanmehediii/GovCopilot/issues/11))।
+
+OS lock process বন্ধ হলে ছাড়ে; runtime ownership থেকে যায়। Replacement worker lock
+নেওয়ার পর পুরোনো running
 job recover করে। Network বা OCR চলার সময় database transaction lock ধরে রাখা হয় না।
 Queue admission/transition SQLite-তে brief write transaction, PostgreSQL-এ advisory
 transaction lock দিয়ে serialize হয়।
 
-একই data filesystem-এ OS locking সমর্থন থাকতে হবে। Collectors/workers একই runtime
-environment-এ চালাও; Windows native collector ও Linux Docker worker একসঙ্গে চালিও না।
+একই data filesystem-এ exclusive directory creation ও OS locking সমর্থন থাকতে হবে।
+প্রথম upgrade-এর আগে সব পুরোনো CLI/worker বন্ধ করো; পুরোনো code runtime fence মানে না।
+Collectors/workers একই runtime environment-এ চালাও। Windows native থেকে Docker বা উল্টো
+দিকে বদলাতে **সব native ও Docker collectors/workers বন্ধ আছে নিশ্চিত করে** শুধু
+`data/local/acquisition.runtime/` directory মুছে পছন্দের runtime চালাও। চলমান collector
+থাকলে directory মুছবে না; `acquisition.lock` কখনো মুছবে না। Runtime conflict-এ service
+worker diagnostic দিয়ে exit 0 করে (Docker restart loop হয় না), `--once` exit 2 করে।
+Runtime owner তৈরি হওয়ার মাঝে crash হলে অসম্পূর্ণ directory-ও একইভাবে offline reset করতে হয়।
 ভিন্ন filesystem-এ একই database-এর worker replicas চালালে এই serialization guarantee
 প্রযোজ্য নয়। Direct Python collector function calls lock নেয় না; supported CLI/worker ব্যবহার করো।
 
