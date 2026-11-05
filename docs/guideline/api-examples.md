@@ -40,9 +40,13 @@ AI (Sojib) and frontend (Farhan) agree on updated examples here first.
   }
   ```
 
-- **Exception:** `GET /api/ready` returns 503 with the whole health object in
-  `error.message` (an object, not a string). `lib/api.ts` then shows its generic message.
-  Use `/api/health` for the dashboard instead.
+- `GET /api/ready` 503 also keeps a string `message`, naming what isn't ready, and adds
+  the full health object as `error.health` (fixed in #17; before that, `message` was
+  the object itself):
+
+  ```json
+  {"error": {"message": "Not ready: ollama.", "trace_id": "fe60f609-…", "health": {"status": "degraded", "...": "same as /api/health"}}}
+  ```
 - Acquisition job timestamps (`created_at`, `updated_at`, `run_after`, `started_at`,
   `finished_at`) are **Unix seconds as floats**. Use `new Date(value * 1000)`.
 
@@ -52,7 +56,7 @@ AI (Sojib) and frontend (Farhan) agree on updated examples here first.
 | --- | --- | --- |
 | `GET /health` | 200 | none (process liveness only) |
 | `GET /api/health` | 200 even when degraded | none |
-| `GET /api/ready` | 200 | 503 (see exception above) |
+| `GET /api/ready` | 200 | 503 with `error.health` |
 | `GET /api/documents` | 200 | 503 MCP down |
 | `GET /api/documents/{id}` | 200 | 404, 503 |
 | `GET /api/documents/{id}/pages/{page}` | 200 | 404, 422 (page outside 1–1000), 503 |

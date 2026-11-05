@@ -5,6 +5,7 @@ from pathlib import Path as FilePath
 import httpx
 import structlog
 from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -26,6 +27,8 @@ from services.ingestion.job_contracts import AcquisitionRequest
 
 router = APIRouter()
 logger = structlog.get_logger()
+# Readiness requires these; Redis is optional in this baseline.
+REQUIRED_DEPENDENCIES = ["database", "mcp", "ollama"]
 
 
 def error_origin(error: BaseException) -> dict:
@@ -126,7 +129,7 @@ async def health():
     dependencies = await dependency_status()
     return {
         "status": "ready"
-        if all(dependencies[key]["status"] == "ready" for key in ["database", "mcp", "ollama"])
+        if all(dependencies[key]["status"] == "ready" for key in REQUIRED_DEPENDENCIES)
         else "degraded",
         "service": "GovCopilot API",
         "version": "0.1.0",
@@ -135,10 +138,25 @@ async def health():
 
 
 @router.get("/ready", status_code=200)
-async def ready():
+async def ready(request: Request):
     health_result = await health()
     if health_result["status"] != "ready":
-        raise HTTPException(503, detail=health_result)
+        # Keep the shared envelope: message is always a string; details go in "health".
+        waiting = [
+            name
+            for name in REQUIRED_DEPENDENCIES
+            if health_result["dependencies"][name]["status"] != "ready"
+        ]
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": {
+                    "message": f"Not ready: {', '.join(waiting)}.",
+                    "trace_id": request.state.trace_id,
+                    "health": health_result,
+                }
+            },
+        )
     return health_result
 
 

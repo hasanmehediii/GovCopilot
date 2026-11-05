@@ -195,6 +195,35 @@ def test_health_tells_unreachable_mcp_from_failed_database_query(mcp_http, datab
         assert "database" in mcp["detail"] and "Start the MCP server" not in mcp["detail"]
 
 
+def test_readiness_error_keeps_string_message(database, monkeypatch):
+    import app.routers.api as routes
+
+    async def dependencies():
+        ready = {"status": "ready"}
+        return {
+            "database": ready,
+            "mcp": {"status": "unavailable", "reachable": False, "detail": "Start MCP."},
+            "ollama": {"status": "missing_models", "missing": ["qwen2.5:3b"]},
+            "redis": {"status": "unavailable", "required": False},
+        }
+
+    monkeypatch.setattr(routes, "dependency_status", dependencies)
+    with TestClient(app) as client:
+        result = client.get("/api/ready")
+    error = result.json()["error"]
+    assert result.status_code == 503
+    assert error["message"] == "Not ready: mcp, ollama."
+    assert error["trace_id"] == result.headers["X-Trace-Id"]
+    assert error["health"]["dependencies"]["mcp"]["reachable"] is False
+
+    async def all_ready():
+        return {name: {"status": "ready"} for name in ["database", "mcp", "ollama", "redis"]}
+
+    monkeypatch.setattr(routes, "dependency_status", all_ready)
+    with TestClient(app) as client:
+        assert client.get("/api/ready").json()["status"] == "ready"
+
+
 def test_health_reports_unreachable_mcp(database, monkeypatch):
     from services.common.config import get_settings
 
