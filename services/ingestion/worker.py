@@ -145,7 +145,11 @@ def main() -> int:
                 return 1 if result.get("job", {}).get("status") == "failed" else 0
             time.sleep(args.interval)
     except jobs.QueueError as error:
-        parser.exit(2, f"Worker unavailable: {error.code}. Enable acquisition jobs explicitly.\n")
+        message = f"Worker unavailable: {error.code}. Enable acquisition jobs explicitly.\n"
+        # A disabled feature leaves the service nothing to do: stop cleanly so the Compose
+        # restart policy does not loop. --once and any other queue error still fail.
+        disabled = error.code == "acquisition_disabled"
+        parser.exit(0 if disabled and not args.once else 2, message)
     except KeyboardInterrupt:
         return 0
 

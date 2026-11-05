@@ -318,3 +318,22 @@ def test_worker_does_not_hide_non_outage_database_errors(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["worker"])
     with pytest.raises(IntegrityError):
         worker.main()
+
+
+@pytest.mark.parametrize(
+    ("argv", "code", "expected"),
+    [
+        (["worker"], "acquisition_disabled", 0),
+        (["worker", "--once"], "acquisition_disabled", 2),
+        (["worker"], "job_not_running", 2),
+    ],
+)
+def test_worker_exit_codes_suit_restart_policy(monkeypatch, argv, code, expected):
+    def stopped():
+        raise jobs.QueueError(code)
+
+    monkeypatch.setattr(worker, "run_once", stopped)
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit) as exit_info:
+        worker.main()
+    assert exit_info.value.code == expected
