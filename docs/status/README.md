@@ -198,6 +198,16 @@ Desktop). Isolated Compose project with PostgreSQL, migrate, MCP, API and worker
   ([#7](https://github.com/hasanmehediii/GovCopilot/issues/7)). Fixed: the loop now
   waits and retries on connection errors; repeated outage test kept it running and it
   processed a job afterwards. Integrity/programming errors still stop the worker.
+- Follow-up fixes on the same branch: worker container restart policy without a
+  disabled-feature loop ([#12](https://github.com/hasanmehediii/GovCopilot/issues/12)),
+  health detail for a running MCP with a failed database query
+  ([#13](https://github.com/hasanmehediii/GovCopilot/issues/13)), failure type and
+  location in API logs without request text
+  ([#14](https://github.com/hasanmehediii/GovCopilot/issues/14)), no stored aliases for
+  keyless acquisition requests ([#15](https://github.com/hasanmehediii/GovCopilot/issues/15)),
+  and the audit `checked` count with ID gaps
+  ([#16](https://github.com/hasanmehediii/GovCopilot/issues/16)). The Windows/Docker lock
+  gap is open for a design decision ([#11](https://github.com/hasanmehediii/GovCopilot/issues/11)).
 
 Checks: native Windows `pytest` 98 passed, 7 skipped; Docker suite with disposable
 pgvector PostgreSQL **103 passed, 2 skipped** (macOS font); Ruff, Compose config and
