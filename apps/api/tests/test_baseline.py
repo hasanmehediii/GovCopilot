@@ -98,6 +98,14 @@ def test_audit_tampering_detected(database):
     assert not verify_chain()["valid"]
 
 
+def test_audit_failure_counts_verified_events_despite_id_gaps(database):
+    ids = [log_event("test", {"count": count})["id"] for count in range(4)]
+    with Session(database) as session, session.begin():
+        session.delete(session.get(AuditEvent, ids[1]))
+    # Only the first event verifies; the next one no longer links to its predecessor.
+    assert verify_chain() == {"valid": False, "checked": 1, "failed_event": ids[2]}
+
+
 def test_pii_english_bangla_and_no_leakage():
     output = redact("Synthetic: 01712345678, ০১৭১২৩৪৫৬৭৮, test@example.test")
     assert "01712345678" not in output["text"]
