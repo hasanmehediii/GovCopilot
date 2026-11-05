@@ -61,3 +61,6 @@ See the [verified Q&A runbook](guideline/verified-qa.md) for corpus readiness an
 version-pinned API evaluation commands.
 See the [acquisition runbook](guideline/acquisition-jobs.md) for job contracts, error
 codes, worker setup and the default-off operator boundary.
+See [API examples](guideline/api-examples.md) for real request, response and error bodies
+for every endpoint, and the [backend setup checklist](guideline/backend-setup-checklist.md)
+for setup, migration, worker and verification steps.
