@@ -90,6 +90,34 @@ def test_citation_integrity():
             validate_citations(GroundedOutput(answer="Summary", citations=citations), evidence)
 
 
+def test_citation_rejects_trivially_short_quotes():
+    evidence = [
+        Evidence(
+            chunk_id="C1",
+            document_id="D1",
+            title="Policy",
+            agency="Cabinet Division",
+            page=1,
+            text="The policy is a clear excerpt with ক and সেবা সহজীকরণ।",
+            official_url="https://example.test/file.pdf",
+            score=1,
+            retrieval_methods=["lexical"],
+        )
+    ]
+    for short_quote in ["a", "The", "is", "ক", "   a   ", "  is  "]:
+        with pytest.raises(ValueError):
+            validate_citations(
+                GroundedOutput(
+                    answer="Summary",
+                    citations=[{"chunk_id": "C1", "quote": short_quote}],
+                ),
+                evidence,
+            )
+
+    valid = GroundedOutput(answer="Summary", citations=[{"chunk_id": "C1", "quote": "policy"}])
+    assert validate_citations(valid, evidence)[0].chunk_id == "C1"
+
+
 def test_audit_tampering_detected(database):
     log_event("test", {"count": 1})
     log_event("test", {"count": 2})

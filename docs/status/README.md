@@ -280,6 +280,19 @@ Checks: native Windows `pytest` 98 passed, 7 skipped; Docker suite with disposab
 pgvector PostgreSQL **103 passed, 2 skipped** (macOS font); Ruff, Compose config and
 `git diff --check` passed. No government site was contacted and no source was approved.
 
+## Citation quote length validation
+
+Branch: `fix/citation-quote-length` (2026-11-06). Fixed:
+
+- The citation guardrail previously accepted one-character or trivially short quotes
+  ([#9](https://github.com/hasanmehediii/GovCopilot/issues/9)).
+- `MIN_QUOTE_LENGTH = 5` is now enforced both in Pydantic's `ModelCitation.quote`
+  and in `validate_citations` after Unicode/whitespace normalization (`normalize_quote`).
+- Quotes shorter than 5 characters (such as "the", "a", "is", single letters or padded spaces)
+  are rejected even if the text appears in the retrieved source.
+
+Checks: `pytest` 112 passed, 4 skipped; Ruff passed.
+
 ## Remaining
 
 See [the ordered backlog](roadmap.md) and the

@@ -4,10 +4,12 @@ from pydantic import BaseModel, Field
 
 from services.common.contracts import Citation, Evidence
 
+MIN_QUOTE_LENGTH = 5
+
 
 class ModelCitation(BaseModel):
     chunk_id: str
-    quote: str = Field(min_length=1)
+    quote: str = Field(min_length=MIN_QUOTE_LENGTH)
 
 
 class GroundedOutput(BaseModel):
@@ -27,10 +29,16 @@ def validate_citations(output: GroundedOutput, evidence: list[Evidence]) -> list
     result = []
     for citation in output.citations:
         source = by_id.get(citation.chunk_id)
+        normalized = normalize_quote(citation.quote)
+        if len(normalized) < MIN_QUOTE_LENGTH:
+            raise ValueError(
+                f"Citation quote is too short to serve as evidence "
+                f"(minimum {MIN_QUOTE_LENGTH} characters)."
+            )
         if (
             source is None
             or not citation.quote.strip()
-            or normalize_quote(citation.quote) not in normalize_quote(source.text)
+            or normalized not in normalize_quote(source.text)
         ):
             raise ValueError("Unknown citation or quote absent from retrieved source.")
         result.append(
