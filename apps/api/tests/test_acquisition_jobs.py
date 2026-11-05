@@ -12,6 +12,7 @@ from app.main import app
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from services.common.config import get_settings
@@ -268,3 +269,39 @@ def test_non_retryable_source_failure_is_terminal(enabled_queue, monkeypatch):
     assert result["status"] == "failed" and result["attempts"] == 1
     assert result["error_code"] == "source_validation_failed"
     assert jobs.list_jobs()["active_count"] == 0
+
+
+def test_worker_loop_survives_database_outage(monkeypatch):
+    outage = OperationalError("SELECT 1", {}, Exception("connection refused"))
+    calls, waits = [], []
+
+    def run_once():
+        calls.append(None)
+        if len(calls) <= 3:
+            raise outage
+        if len(calls) == 4:
+            return {"state": "idle"}
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(worker, "run_once", run_once)
+    monkeypatch.setattr(worker.time, "sleep", waits.append)
+    monkeypatch.setattr(sys, "argv", ["worker", "--interval", "2"])
+    assert worker.main() == 0
+    # Capped exponential backoff while down, then the normal interval once it recovers.
+    assert waits == [4, 8, 16, 2]
+
+    monkeypatch.setattr(worker, "run_once", lambda: (_ for _ in ()).throw(outage))
+    monkeypatch.setattr(sys, "argv", ["worker", "--once"])
+    with pytest.raises(SystemExit) as stopped:
+        worker.main()
+    assert stopped.value.code == 1
+
+
+def test_worker_does_not_hide_non_outage_database_errors(monkeypatch):
+    def broken():
+        raise IntegrityError("INSERT", {}, Exception("duplicate key"))
+
+    monkeypatch.setattr(worker, "run_once", broken)
+    monkeypatch.setattr(sys, "argv", ["worker"])
+    with pytest.raises(IntegrityError):
+        worker.main()

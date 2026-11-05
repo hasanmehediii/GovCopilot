@@ -181,6 +181,28 @@ indexed 10 chunks, reported `unchanged` on rerun and returned page 2 for a Benga
 query. PostgreSQL and the Docker `test` profile were not run. No real artifact has
 been human-reviewed, so `data/source_register.csv` still has only its header.
 
+## Acquisition runtime review
+
+Branch: `fix/acquisition-review` from `dev` `d9390de` (2026-11-05, Windows 11 + Docker
+Desktop). Isolated Compose project with PostgreSQL, migrate, MCP, API and worker:
+
+- One database and data volume: API, MCP and worker saw the same `acquisition_jobs` rows;
+  `data/local/acquisition.lock` was the same file on the host and in every container.
+- API contract: new job 201, duplicate 200, same payload under a new key reused the job,
+  key conflict 409, outside-policy download 422, unknown job 404, repeated cancel 200.
+- Recovery: a job left `running` with exhausted attempts became `failed` /
+  `worker_interrupted` and released its active key.
+- Collector lock: blocks between two containers, but **not** between the Windows host
+  and a container. Do not run host and Docker collectors at the same time.
+- Database outage: the worker exited and stayed down after PostgreSQL returned
+  ([#7](https://github.com/hasanmehediii/GovCopilot/issues/7)). Fixed: the loop now
+  waits and retries on connection errors; repeated outage test kept it running and it
+  processed a job afterwards. Integrity/programming errors still stop the worker.
+
+Checks: native Windows `pytest` 98 passed, 7 skipped; Docker suite with disposable
+pgvector PostgreSQL **103 passed, 2 skipped** (macOS font); Ruff, Compose config and
+`git diff --check` passed. No government site was contacted and no source was approved.
+
 ## Remaining
 
 See [the ordered backlog](roadmap.md) and the

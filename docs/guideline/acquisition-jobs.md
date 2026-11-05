@@ -52,7 +52,10 @@ docker compose --profile acquisition logs -f acquisition-worker
 
 Worker OCR tools image ব্যবহার করে; model download-এর প্রয়োজন collection-এর জন্য নেই।
 `migrate` service queue schema প্রয়োগের পরে worker শুরু করে। Worker চালু না থাকলে
-jobs queue-তে থাকবে। Database outage-এর মতো fatal সমস্যা হলে worker restart করতে হবে।
+jobs queue-তে থাকবে। Database সাময়িকভাবে বন্ধ হলে loop mode-এর worker বন্ধ হয় না:
+সর্বোচ্চ ৩০ সেকেন্ড পর্যন্ত অপেক্ষা করে আবার চেষ্টা করে, database ফিরলে নিজে থেকেই কাজ
+শুরু করে। সেই সময়ে চলমান job পরের claim-এ recover হয়। `--once` mode database না পেলে
+exit code 1 দেয়। অন্য অপ্রত্যাশিত crash হলে worker এখনও হাতে restart করতে হবে।
 
 ## State ও অগ্রগতি
 
