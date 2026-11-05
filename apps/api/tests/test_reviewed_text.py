@@ -180,3 +180,64 @@ async def test_text_hash_migration_downgrades_and_upgrades_with_data(database, r
     assert "text_sha256" in {
         column["name"] for column in inspect(database).get_columns("documents")
     }
+
+
+@pytest.mark.asyncio
+async def test_metadata_update_applies_without_reindexing(database, reviewed):
+    row, _, _, _ = reviewed
+    assert (await ingest.ingest_row(row))["status"] == "indexed"
+    first_chunks = chunk_texts(database)
+
+    # Correct title, agency and official URL in the manifest row
+    row["title"] = "সংশোধিত শিরোনাম"
+    row["agency"] = "Cabinet Division"
+    row["official_pdf_url"] = "https://cabinet.gov.bd/updated.pdf"
+
+    result = await ingest.ingest_row(row)
+    assert result["status"] == "metadata_updated"
+
+    # Chunks should be preserved identically
+    assert chunk_texts(database) == first_chunks
+
+    # Document table must reflect the corrected metadata
+    with Session(database) as session:
+        doc = session.get(Document, row["source_id"])
+        assert doc.title == "সংশোধিত শিরোনাম"
+        assert doc.agency == "Cabinet Division"
+        assert doc.official_url == "https://cabinet.gov.bd/updated.pdf"
+
+    # Rerun with no changes returns unchanged
+    assert (await ingest.ingest_row(row))["status"] == "unchanged"
+
+
+@pytest.mark.asyncio
+async def test_deapproved_sources_purged_on_reconciliation(database, reviewed, tmp_path):
+    row, _, _, _ = reviewed
+    row["source_page_url"] = "https://cabinet.gov.bd/pages/policies/synthetic"
+    row["official_pdf_url"] = "https://cabinet.gov.bd/synthetic.pdf"
+    row["verification_status"] = "verified"
+
+    register = tmp_path / "register.csv"
+    with register.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+
+    run_result = await ingest.run(register)
+    assert run_result["ingested"][0]["status"] == "indexed"
+    assert len(chunk_texts(database)) == 2
+
+    # Now de-approve the source (change status to 'rejected')
+    row["verification_status"] = "rejected"
+    with register.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+
+    reconcile = await ingest.run(register)
+    assert row["source_id"] in reconcile["purged"]
+
+    # Both Document and its Chunks should be purged from database
+    with Session(database) as session:
+        assert session.get(Document, row["source_id"]) is None
+    assert len(chunk_texts(database)) == 0

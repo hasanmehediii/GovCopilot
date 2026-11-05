@@ -293,6 +293,19 @@ Branch: `fix/citation-quote-length` (2026-11-06). Fixed:
 
 Checks: `pytest` 112 passed, 4 skipped; Ruff passed.
 
+## Ingestion manifest reconciliation and metadata updates
+
+Branch: `fix/ingestion-deapproved-and-metadata` (2026-11-06). Fixed:
+
+- De-approved or withdrawn sources in `data/source_register.csv` are now purged from the
+  database (`documents` and `chunks` tables) during ingestion reconciliation
+  ([#8](https://github.com/hasanmehediii/GovCopilot/issues/8)).
+- Corrected metadata (`title`, `agency`, `official_pdf_url`, `local_filename`) is now applied
+  to existing documents in the database without requiring expensive re-extraction or re-embedding.
+- Re-indexing with changed text or embeddings also updates all document metadata.
+
+Checks: `pytest` 114 passed, 4 skipped; Ruff passed.
+
 ## Remaining
 
 See [the ordered backlog](roadmap.md) and the
