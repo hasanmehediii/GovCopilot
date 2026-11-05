@@ -1,4 +1,6 @@
 import asyncio
+import traceback
+from pathlib import Path as FilePath
 
 import httpx
 import structlog
@@ -24,6 +26,21 @@ from services.ingestion.job_contracts import AcquisitionRequest
 
 router = APIRouter()
 logger = structlog.get_logger()
+
+
+def error_origin(error: BaseException) -> dict:
+    """Exception type and raise location only: messages can contain request text or PII."""
+    # The MCP client raises anyio task-group exception groups; report the first real cause.
+    frames = traceback.extract_tb(error.__traceback__)
+    while isinstance(error, BaseExceptionGroup) and error.exceptions:
+        error = error.exceptions[0]
+        frames = traceback.extract_tb(error.__traceback__) or frames
+    where = (
+        f"{FilePath(frames[-1].filename).name}:{frames[-1].lineno} in {frames[-1].name}"
+        if frames
+        else None
+    )
+    return {"error_type": type(error).__name__, "error_at": where}
 
 
 async def dependency_status() -> dict:
@@ -128,8 +145,8 @@ async def ready():
 async def mcp_call(name: str, args: dict | None = None):
     try:
         return await call_tool(name, args)
-    except Exception:
-        logger.warning("mcp_unavailable", tool=name)
+    except Exception as error:
+        logger.warning("mcp_unavailable", tool=name, **error_origin(error))
         raise HTTPException(503, "MCP service unavailable. Start MCP and run database migrations.")
 
 
@@ -236,8 +253,8 @@ async def ask(body: AskRequest, request: Request):
         response = result["response"]
         response.trace_id = request.state.trace_id
         return response
-    except Exception:
-        logger.warning("question_failed", trace_id=request.state.trace_id)
+    except Exception as error:
+        logger.warning("question_failed", trace_id=request.state.trace_id, **error_origin(error))
         raise HTTPException(503, "Question workflow unavailable. Check MCP and database readiness.")
 
 

@@ -1,4 +1,5 @@
 import hashlib
+from types import SimpleNamespace
 
 import pytest
 from app.main import app
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 from mcp import Client
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from structlog.testing import capture_logs
 
 from services.common.contracts import Evidence, SearchResult
 from services.common.models import AuditEvent, Chunk, Document
@@ -155,6 +157,32 @@ def test_api_mcp_unavailable_is_explicit(database, monkeypatch):
         result = client.post("/api/ask", json={"question": "hello"})
         assert result.status_code == 503
         assert result.json()["error"]["trace_id"]
+
+
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_ask_failure_logs_cause_without_request_text(database, monkeypatch, wrapped):
+    import app.routers.api as routes
+
+    secret = "সংবেদনশীল প্রশ্ন secret-question-text"
+
+    async def failing(state):
+        try:
+            raise KeyError(state["question"])
+        except KeyError as cause:
+            # Like anyio: the cause was raised (has a traceback) before being grouped.
+            if wrapped:
+                raise ExceptionGroup("task group", [cause]) from None
+            raise
+
+    monkeypatch.setattr(routes, "question_graph", SimpleNamespace(ainvoke=failing))
+    with capture_logs() as logs, TestClient(app) as client:
+        result = client.post("/api/ask", json={"question": secret})
+    assert result.status_code == 503
+    entry = next(log for log in logs if log["event"] == "question_failed")
+    assert entry["error_type"] == "KeyError"
+    assert entry["error_at"].startswith("test_baseline.py:") and "failing" in entry["error_at"]
+    assert entry["trace_id"] == result.json()["error"]["trace_id"]
+    assert "secret-question-text" not in str(logs)
 
 
 def test_health_tells_unreachable_mcp_from_failed_database_query(mcp_http, database):
