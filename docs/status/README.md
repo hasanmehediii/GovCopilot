@@ -306,6 +306,17 @@ Branch: `fix/ingestion-deapproved-and-metadata` (2026-11-06). Fixed:
 
 Checks: `pytest` 114 passed, 4 skipped; Ruff passed.
 
+## Evaluation golden question benchmark (30 cases)
+
+Branch: `feat/eval-golden-qa` (2026-11-06). Implemented:
+
+- Prepared `eval/golden_qa.jsonl` containing 30 version-pinned questions:
+  - 20 answerable questions with exact `document_id`, `expected_pages`, and factually verified `expected_points` derived from reviewed policies (`MOPA-001`, `MOPA-003`, `MOPA-004`, `MOPA-005`, `CAB-008`).
+  - 10 unanswerable/out-of-domain questions with empty `expected_pages` to evaluate cite-or-abstain guardrails.
+- Added test in `apps/api/tests/test_evaluation.py` enforcing that `eval/golden_qa.jsonl` strictly satisfies `GoldenCase` validation, case uniqueness, and the minimum 20/10 distribution.
+
+Checks: `pytest` 115 passed, 4 skipped; Ruff passed.
+
 ## Remaining
 
 See [the ordered backlog](roadmap.md) and the
