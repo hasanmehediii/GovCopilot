@@ -1,8 +1,11 @@
 import asyncio
+import traceback
+from pathlib import Path as FilePath
 
 import httpx
 import structlog
 from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -24,6 +27,23 @@ from services.ingestion.job_contracts import AcquisitionRequest
 
 router = APIRouter()
 logger = structlog.get_logger()
+# Readiness requires these; Redis is optional in this baseline.
+REQUIRED_DEPENDENCIES = ["database", "mcp", "ollama"]
+
+
+def error_origin(error: BaseException) -> dict:
+    """Exception type and raise location only: messages can contain request text or PII."""
+    # The MCP client raises anyio task-group exception groups; report the first real cause.
+    frames = traceback.extract_tb(error.__traceback__)
+    while isinstance(error, BaseExceptionGroup) and error.exceptions:
+        error = error.exceptions[0]
+        frames = traceback.extract_tb(error.__traceback__) or frames
+    where = (
+        f"{FilePath(frames[-1].filename).name}:{frames[-1].lineno} in {frames[-1].name}"
+        if frames
+        else None
+    )
+    return {"error_type": type(error).__name__, "error_at": where}
 
 
 async def dependency_status() -> dict:
@@ -46,7 +66,21 @@ async def dependency_status() -> dict:
             result = await call_tool("system_status")
             return {"status": "ready", **result}
         except Exception:
-            return {"status": "unavailable", "detail": "Start the MCP server on port 3001."}
+            pass
+        # system_status also queries the database; tell a down server from a failed query.
+        try:
+            await list_tools()
+        except Exception:
+            return {
+                "status": "unavailable",
+                "reachable": False,
+                "detail": "Start the MCP server on port 3001.",
+            }
+        return {
+            "status": "unavailable",
+            "reachable": True,
+            "detail": "MCP server is running, but its database query failed. Check the database.",
+        }
 
     async def ollama():
         try:
@@ -95,7 +129,7 @@ async def health():
     dependencies = await dependency_status()
     return {
         "status": "ready"
-        if all(dependencies[key]["status"] == "ready" for key in ["database", "mcp", "ollama"])
+        if all(dependencies[key]["status"] == "ready" for key in REQUIRED_DEPENDENCIES)
         else "degraded",
         "service": "GovCopilot API",
         "version": "0.1.0",
@@ -104,18 +138,33 @@ async def health():
 
 
 @router.get("/ready", status_code=200)
-async def ready():
+async def ready(request: Request):
     health_result = await health()
     if health_result["status"] != "ready":
-        raise HTTPException(503, detail=health_result)
+        # Keep the shared envelope: message is always a string; details go in "health".
+        waiting = [
+            name
+            for name in REQUIRED_DEPENDENCIES
+            if health_result["dependencies"][name]["status"] != "ready"
+        ]
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": {
+                    "message": f"Not ready: {', '.join(waiting)}.",
+                    "trace_id": request.state.trace_id,
+                    "health": health_result,
+                }
+            },
+        )
     return health_result
 
 
 async def mcp_call(name: str, args: dict | None = None):
     try:
         return await call_tool(name, args)
-    except Exception:
-        logger.warning("mcp_unavailable", tool=name)
+    except Exception as error:
+        logger.warning("mcp_unavailable", tool=name, **error_origin(error))
         raise HTTPException(503, "MCP service unavailable. Start MCP and run database migrations.")
 
 
@@ -222,8 +271,8 @@ async def ask(body: AskRequest, request: Request):
         response = result["response"]
         response.trace_id = request.state.trace_id
         return response
-    except Exception:
-        logger.warning("question_failed", trace_id=request.state.trace_id)
+    except Exception as error:
+        logger.warning("question_failed", trace_id=request.state.trace_id, **error_origin(error))
         raise HTTPException(503, "Question workflow unavailable. Check MCP and database readiness.")
 
 

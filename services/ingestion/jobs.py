@@ -66,9 +66,10 @@ def enqueue(request: AcquisitionRequest) -> dict:
     require_enabled()
     payload = request.model_dump(exclude={"idempotency_key"})
     fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
-    key = request.idempotency_key or str(uuid4())
+    # Only client-supplied keys are stored; a keyless request could never replay an alias.
+    key = request.idempotency_key
     with transaction() as session:
-        alias = session.get(AcquisitionRequestKey, key)
+        alias = session.get(AcquisitionRequestKey, key) if key else None
         if alias:
             if alias.fingerprint != fingerprint:
                 raise QueueError("idempotency_conflict")
@@ -77,7 +78,10 @@ def enqueue(request: AcquisitionRequest) -> dict:
             select(AcquisitionJob).where(AcquisitionJob.active_key == fingerprint)
         )
         if existing is not None:
-            session.add(AcquisitionRequestKey(key=key, fingerprint=fingerprint, job_id=existing.id))
+            if key:
+                session.add(
+                    AcquisitionRequestKey(key=key, fingerprint=fingerprint, job_id=existing.id)
+                )
             return {"created": False, "job": public_job(existing)}
         count = session.scalar(
             select(func.count())
@@ -105,7 +109,8 @@ def enqueue(request: AcquisitionRequest) -> dict:
         )
         session.add(job)
         session.flush()
-        session.add(AcquisitionRequestKey(key=key, fingerprint=fingerprint, job_id=job.id))
+        if key:
+            session.add(AcquisitionRequestKey(key=key, fingerprint=fingerprint, job_id=job.id))
         return {"created": True, "job": public_job(job)}
 
 

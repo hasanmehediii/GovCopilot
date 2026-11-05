@@ -42,9 +42,10 @@ def verify_chain() -> dict:
     with Session(get_engine()) as session:
         events = session.scalars(select(AuditEvent).order_by(AuditEvent.id)).all()
         previous = "0" * 64
-        for event in events:
+        # IDs can have gaps (sequence skips, deleted rows), so count verified events directly.
+        for verified, event in enumerate(events):
             expected = event_digest(previous, event.created_at, event.action, event.payload)
             if event.previous_hash != previous or event.event_hash != expected:
-                return {"valid": False, "checked": event.id - 1, "failed_event": event.id}
+                return {"valid": False, "checked": verified, "failed_event": event.id}
             previous = event.event_hash
         return {"valid": True, "checked": len(events), "head": previous}

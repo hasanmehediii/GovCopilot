@@ -84,6 +84,8 @@ services:
       dockerfile: apps/api/Dockerfile
       target: ocr
     command: ["python", "-m", "services.ingestion.worker"]
+    # Restart after crashes (e.g. OOM during OCR); a disabled feature exits 0 and stays down.
+    restart: on-failure
     depends_on:
       migrate: { condition: service_completed_successfully }
   api:

@@ -1,4 +1,5 @@
 import hashlib
+from types import SimpleNamespace
 
 import pytest
 from app.main import app
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 from mcp import Client
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from structlog.testing import capture_logs
 
 from services.common.contracts import Evidence, SearchResult
 from services.common.models import AuditEvent, Chunk, Document
@@ -98,6 +100,14 @@ def test_audit_tampering_detected(database):
     assert not verify_chain()["valid"]
 
 
+def test_audit_failure_counts_verified_events_despite_id_gaps(database):
+    ids = [log_event("test", {"count": count})["id"] for count in range(4)]
+    with Session(database) as session, session.begin():
+        session.delete(session.get(AuditEvent, ids[1]))
+    # Only the first event verifies; the next one no longer links to its predecessor.
+    assert verify_chain() == {"valid": False, "checked": 1, "failed_event": ids[2]}
+
+
 def test_pii_english_bangla_and_no_leakage():
     output = redact("Synthetic: 01712345678, ০১৭১২৩৪৫৬৭৮, test@example.test")
     assert "01712345678" not in output["text"]
@@ -147,6 +157,85 @@ def test_api_mcp_unavailable_is_explicit(database, monkeypatch):
         result = client.post("/api/ask", json={"question": "hello"})
         assert result.status_code == 503
         assert result.json()["error"]["trace_id"]
+
+
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_ask_failure_logs_cause_without_request_text(database, monkeypatch, wrapped):
+    import app.routers.api as routes
+
+    secret = "সংবেদনশীল প্রশ্ন secret-question-text"
+
+    async def failing(state):
+        try:
+            raise KeyError(state["question"])
+        except KeyError as cause:
+            # Like anyio: the cause was raised (has a traceback) before being grouped.
+            if wrapped:
+                raise ExceptionGroup("task group", [cause]) from None
+            raise
+
+    monkeypatch.setattr(routes, "question_graph", SimpleNamespace(ainvoke=failing))
+    with capture_logs() as logs, TestClient(app) as client:
+        result = client.post("/api/ask", json={"question": secret})
+    assert result.status_code == 503
+    entry = next(log for log in logs if log["event"] == "question_failed")
+    assert entry["error_type"] == "KeyError"
+    assert entry["error_at"].startswith("test_baseline.py:") and "failing" in entry["error_at"]
+    assert entry["trace_id"] == result.json()["error"]["trace_id"]
+    assert "secret-question-text" not in str(logs)
+
+
+def test_health_tells_unreachable_mcp_from_failed_database_query(mcp_http, database):
+    with TestClient(app) as client:
+        assert client.get("/api/health").json()["dependencies"]["mcp"]["status"] == "ready"
+        with database.begin() as connection:
+            connection.exec_driver_sql("ALTER TABLE documents RENAME TO documents_offline")
+        mcp = client.get("/api/health").json()["dependencies"]["mcp"]
+        assert mcp["status"] == "unavailable" and mcp["reachable"] is True
+        assert "database" in mcp["detail"] and "Start the MCP server" not in mcp["detail"]
+
+
+def test_readiness_error_keeps_string_message(database, monkeypatch):
+    import app.routers.api as routes
+
+    async def dependencies():
+        ready = {"status": "ready"}
+        return {
+            "database": ready,
+            "mcp": {"status": "unavailable", "reachable": False, "detail": "Start MCP."},
+            "ollama": {"status": "missing_models", "missing": ["qwen2.5:3b"]},
+            "redis": {"status": "unavailable", "required": False},
+        }
+
+    monkeypatch.setattr(routes, "dependency_status", dependencies)
+    with TestClient(app) as client:
+        result = client.get("/api/ready")
+    error = result.json()["error"]
+    assert result.status_code == 503
+    assert error["message"] == "Not ready: mcp, ollama."
+    assert error["trace_id"] == result.headers["X-Trace-Id"]
+    assert error["health"]["dependencies"]["mcp"]["reachable"] is False
+
+    async def all_ready():
+        return {name: {"status": "ready"} for name in ["database", "mcp", "ollama", "redis"]}
+
+    monkeypatch.setattr(routes, "dependency_status", all_ready)
+    with TestClient(app) as client:
+        assert client.get("/api/ready").json()["status"] == "ready"
+
+
+def test_health_reports_unreachable_mcp(database, monkeypatch):
+    from services.common.config import get_settings
+
+    monkeypatch.setenv("MCP_URL", "http://127.0.0.1:1/mcp")
+    get_settings.cache_clear()
+    with TestClient(app) as client:
+        mcp = client.get("/api/health").json()["dependencies"]["mcp"]
+    assert mcp == {
+        "status": "unavailable",
+        "reachable": False,
+        "detail": "Start the MCP server on port 3001.",
+    }
 
 
 def test_manifest_rejects_escape_and_unauthorized_sources(tmp_path, monkeypatch):

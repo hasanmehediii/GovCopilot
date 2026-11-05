@@ -7,6 +7,7 @@ import time
 
 import httpx
 import structlog
+from sqlalchemy.exc import InterfaceError, OperationalError
 
 from services.common.config import ROOT
 from services.ingestion import acquire, jobs
@@ -16,6 +17,10 @@ from services.ingestion.ocr_pipeline import write_extraction
 from services.ingestion.source_policy import SITES
 
 logger = structlog.get_logger()
+# Connection-level database failures are outages, not bugs; integrity/programming errors
+# still stop the worker. An attempt interrupted by an outage is recovered on the next claim.
+DATABASE_UNAVAILABLE = (OperationalError, InterfaceError)
+MAX_OUTAGE_WAIT = 30
 
 
 def process(job: dict) -> dict:
@@ -110,9 +115,27 @@ def main() -> int:
     args = parser.parse_args()
     if not 0.1 <= args.interval <= 30:
         parser.error("Interval must be between 0.1 and 30 seconds.")
+    outages = 0
     try:
         while True:
-            result = run_once()
+            try:
+                result = run_once()
+            except DATABASE_UNAVAILABLE as error:
+                if args.once:
+                    parser.exit(1, "Worker unavailable: database_unavailable.\n")
+                outages += 1
+                wait = min(MAX_OUTAGE_WAIT, args.interval * 2 ** min(outages, 5))
+                logger.warning(
+                    "acquisition_database_unavailable",
+                    error_type=type(error).__name__,
+                    consecutive_failures=outages,
+                    retry_in_seconds=wait,
+                )
+                time.sleep(wait)
+                continue
+            if outages:
+                logger.info("acquisition_database_recovered", consecutive_failures=outages)
+                outages = 0
             if result["state"] == "processed":
                 print(
                     json.dumps({"job_id": result["job"]["id"], "status": result["job"]["status"]}),
@@ -122,7 +145,11 @@ def main() -> int:
                 return 1 if result.get("job", {}).get("status") == "failed" else 0
             time.sleep(args.interval)
     except jobs.QueueError as error:
-        parser.exit(2, f"Worker unavailable: {error.code}. Enable acquisition jobs explicitly.\n")
+        message = f"Worker unavailable: {error.code}. Enable acquisition jobs explicitly.\n"
+        # A disabled feature leaves the service nothing to do: stop cleanly so the Compose
+        # restart policy does not loop. --once and any other queue error still fail.
+        disabled = error.code == "acquisition_disabled"
+        parser.exit(0 if disabled and not args.once else 2, message)
     except KeyboardInterrupt:
         return 0
 
