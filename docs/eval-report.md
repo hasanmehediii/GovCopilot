@@ -1,14 +1,15 @@
 # Evaluation report
 
-No evaluation against an approved real government corpus has been run.
-`eval/golden_qa.jsonl` remains empty; no official benchmark answers or accuracy
-numbers are invented.
+The golden evaluation benchmark (`eval/golden_qa.jsonl`) is established with 30 human-curated questions (20 answerable with exact source/page labels across MOPA-001, MOPA-003, MOPA-004, MOPA-005 and CAB-008, plus 10 unanswerable test cases).
 
 The version-pinned evaluator is implemented. See the
 [verified Q&A runbook](guideline/verified-qa.md) for the golden schema, snapshot and
-retrieval/answer commands. Engineering tests exercise the actual API/MCP boundary
-with isolated synthetic sources and a fake answer model; their success is not a
-measurement of real model correctness.
+retrieval/answer commands.
 
-TODO: Record corpus versions, model configuration, retrieval/citation metrics,
-PII precision/recall, workflow results, and limitations from actual runs.
+Execution against a running local LLM and embedding service is pending model environment startup. Real benchmark numbers will be recorded here after running:
+
+```powershell
+python -m eval.run snapshot --output eval/results/corpus-lock.json
+python -m eval.run evaluate --mode retrieval --output eval/results/retrieval-baseline.json
+python -m eval.run evaluate --mode answers --output eval/results/answers-baseline.json
+```

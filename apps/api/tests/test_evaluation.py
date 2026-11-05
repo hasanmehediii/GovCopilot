@@ -87,3 +87,15 @@ async def test_grounded_without_valid_citations_is_a_failure():
         result = await evaluate_case(client, case, "answers")
     assert result["error"] == "citation_integrity_failed"
     assert summarize([result], "answers")["grounded_citation_integrity_rate"] == 0
+
+
+def test_production_golden_set_is_valid():
+    from services.common.config import ROOT
+
+    golden_path = ROOT / "eval/golden_qa.jsonl"
+    cases = load_cases(golden_path)
+    assert len(cases) >= 30
+    answerable = [c for c in cases if c.answerable]
+    unanswerable = [c for c in cases if not c.answerable]
+    assert len(answerable) >= 20
+    assert len(unanswerable) >= 10
