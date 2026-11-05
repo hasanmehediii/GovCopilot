@@ -157,6 +157,30 @@ def test_api_mcp_unavailable_is_explicit(database, monkeypatch):
         assert result.json()["error"]["trace_id"]
 
 
+def test_health_tells_unreachable_mcp_from_failed_database_query(mcp_http, database):
+    with TestClient(app) as client:
+        assert client.get("/api/health").json()["dependencies"]["mcp"]["status"] == "ready"
+        with database.begin() as connection:
+            connection.exec_driver_sql("ALTER TABLE documents RENAME TO documents_offline")
+        mcp = client.get("/api/health").json()["dependencies"]["mcp"]
+        assert mcp["status"] == "unavailable" and mcp["reachable"] is True
+        assert "database" in mcp["detail"] and "Start the MCP server" not in mcp["detail"]
+
+
+def test_health_reports_unreachable_mcp(database, monkeypatch):
+    from services.common.config import get_settings
+
+    monkeypatch.setenv("MCP_URL", "http://127.0.0.1:1/mcp")
+    get_settings.cache_clear()
+    with TestClient(app) as client:
+        mcp = client.get("/api/health").json()["dependencies"]["mcp"]
+    assert mcp == {
+        "status": "unavailable",
+        "reachable": False,
+        "detail": "Start the MCP server on port 3001.",
+    }
+
+
 def test_manifest_rejects_escape_and_unauthorized_sources(tmp_path, monkeypatch):
     import csv
 

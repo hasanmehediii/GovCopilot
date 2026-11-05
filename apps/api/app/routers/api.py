@@ -46,7 +46,21 @@ async def dependency_status() -> dict:
             result = await call_tool("system_status")
             return {"status": "ready", **result}
         except Exception:
-            return {"status": "unavailable", "detail": "Start the MCP server on port 3001."}
+            pass
+        # system_status also queries the database; tell a down server from a failed query.
+        try:
+            await list_tools()
+        except Exception:
+            return {
+                "status": "unavailable",
+                "reachable": False,
+                "detail": "Start the MCP server on port 3001.",
+            }
+        return {
+            "status": "unavailable",
+            "reachable": True,
+            "detail": "MCP server is running, but its database query failed. Check the database.",
+        }
 
     async def ollama():
         try:
