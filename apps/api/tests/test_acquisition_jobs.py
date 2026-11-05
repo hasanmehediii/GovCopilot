@@ -120,6 +120,19 @@ def test_idempotency_aliases_survive_completion_and_conflicts(enabled_queue, dat
         assert session.scalar(select(func.count()).select_from(AcquisitionRequestKey)) == 3
 
 
+def test_keyless_requests_deduplicate_without_storing_aliases(enabled_queue, database):
+    first = jobs.enqueue(discovery())
+    duplicate = jobs.enqueue(discovery())
+    assert first["created"] and not duplicate["created"]
+    assert first["job"]["id"] == duplicate["job"]["id"]
+    with Session(database) as session:
+        assert session.scalar(select(func.count()).select_from(AcquisitionRequestKey)) == 0
+    # A client key joining the same active job is still stored and replayable.
+    assert jobs.enqueue(discovery(idempotency_key="client-key"))["job"]["id"] == first["job"]["id"]
+    with Session(database) as session:
+        assert session.scalar(select(func.count()).select_from(AcquisitionRequestKey)) == 1
+
+
 def test_concurrent_duplicates_and_queue_limit(enabled_queue, database, monkeypatch):
     def submit(number):
         return jobs.enqueue(discovery(idempotency_key=f"parallel-{number}"))
