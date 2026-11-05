@@ -274,7 +274,8 @@ Desktop). Isolated Compose project with PostgreSQL, migrate, MCP, API and worker
   keyless acquisition requests ([#15](https://github.com/hasanmehediii/GovCopilot/issues/15)),
   and the audit `checked` count with ID gaps
   ([#16](https://github.com/hasanmehediii/GovCopilot/issues/16)). The Windows/Docker lock
-  gap is open for a design decision ([#11](https://github.com/hasanmehediii/GovCopilot/issues/11)).
+  gap was subsequently fixed with persistent runtime fencing; see the
+  [issue #11 review](issue-11-runtime-review-2026-11-06.md).
 
 Checks: native Windows `pytest` 98 passed, 7 skipped; Docker suite with disposable
 pgvector PostgreSQL **103 passed, 2 skipped** (macOS font); Ruff, Compose config and
@@ -316,6 +317,17 @@ Branch: `feat/eval-golden-qa` (2026-11-06). Implemented:
 - Added test in `apps/api/tests/test_evaluation.py` enforcing that `eval/golden_qa.jsonl` strictly satisfies `GoldenCase` validation, case uniqueness, and the minimum 20/10 distribution.
 
 Checks: `pytest` 115 passed, 4 skipped; Ruff passed.
+
+## Collector runtime fencing (issue #11)
+
+Branch: `fix/issue-11` (2026-11-06). A persistent, exclusively created runtime directory
+now prevents Windows native and Linux Docker collectors from writing the same data
+directory, even though their OS locks do not interoperate. Same-runtime locks still
+release on process exit; switching runtime requires stopping every collector before
+resetting ownership. CLI and worker reject conflicts before HTTP calls or job claims.
+
+See the [review and branch/PR audit](issue-11-runtime-review-2026-11-06.md) for exact
+verification commands, results, upgrade instructions and the integration snapshot.
 
 ## Remaining
 

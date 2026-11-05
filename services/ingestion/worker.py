@@ -11,7 +11,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 
 from services.common.config import ROOT
 from services.ingestion import acquire, jobs
-from services.ingestion.collector_lock import collector_lock
+from services.ingestion.collector_lock import CollectorRuntimeError, collector_lock
 from services.ingestion.job_contracts import AcquisitionRequest
 from services.ingestion.ocr_pipeline import write_extraction
 from services.ingestion.source_policy import SITES
@@ -144,6 +144,9 @@ def main() -> int:
             if args.once:
                 return 1 if result.get("job", {}).get("status") == "failed" else 0
             time.sleep(args.interval)
+    except CollectorRuntimeError as error:
+        # A runtime conflict needs an operator decision, not a Docker restart loop.
+        parser.exit(2 if args.once else 0, f"Worker unavailable: {error}\n")
     except jobs.QueueError as error:
         message = f"Worker unavailable: {error.code}. Enable acquisition jobs explicitly.\n"
         # A disabled feature leaves the service nothing to do: stop cleanly so the Compose

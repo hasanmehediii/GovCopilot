@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from services.common.config import get_settings
 from services.common.models import AcquisitionJob, AcquisitionRequestKey, Document
 from services.ingestion import acquire, jobs, worker
-from services.ingestion.collector_lock import collector_lock
+from services.ingestion.collector_lock import CollectorRuntimeError, collector_lock
 from services.ingestion.job_contracts import AcquisitionRequest
 
 PAGE = "https://cabinet.gov.bd/pages/policies/synthetic"
@@ -337,3 +337,24 @@ def test_worker_exit_codes_suit_restart_policy(monkeypatch, argv, code, expected
     with pytest.raises(SystemExit) as exit_info:
         worker.main()
     assert exit_info.value.code == expected
+
+
+@pytest.mark.parametrize("once,expected", [(False, 0), (True, 2)])
+def test_worker_runtime_conflict_does_not_claim_or_process_jobs(
+    enabled_queue, monkeypatch, capsys, once, expected
+):
+    from services.ingestion import collector_lock as locks
+
+    job = jobs.enqueue(discovery())["job"]
+    fence = enabled_queue / "data/local/acquisition.runtime"
+    fence.mkdir(parents=True)
+    (fence / ("posix" if locks.RUNTIME == "windows" else "windows")).mkdir()
+    with pytest.raises(CollectorRuntimeError):
+        worker.run_once()
+    monkeypatch.setattr(sys, "argv", ["worker"] + (["--once"] if once else []))
+    with pytest.raises(SystemExit) as stopped:
+        worker.main()
+    assert stopped.value.code == expected
+    assert "Collector runtime conflict" in capsys.readouterr().err
+    unchanged = jobs.get_job(job["id"])
+    assert unchanged["status"] == "queued" and unchanged["attempts"] == 0

@@ -1,14 +1,44 @@
-"""Cross-process collector lock on the shared data volume; released by the OS on exit."""
+"""Fence incompatible runtimes, then serialize collectors with an OS process lock."""
 
 import os
 from contextlib import contextmanager
 from pathlib import Path
 
 
+class CollectorRuntimeError(RuntimeError):
+    """The data directory belongs to an incompatible or incomplete runtime fence."""
+
+
+RUNTIME = "windows" if os.name == "nt" else "posix"
+
+
+def _ensure_runtime(local: Path) -> None:
+    # mkdir is exclusive across the Windows/Docker bind mount; their OS locks are not.
+    # Keep this ownership after exit/crash. Never use a timeout: OCR can run for hours.
+    fence = local / "acquisition.runtime"
+    try:
+        fence.mkdir()
+    except FileExistsError:
+        pass
+    else:
+        (fence / RUNTIME).mkdir()
+    if (
+        not fence.is_dir()
+        or sorted(entry.name for entry in fence.iterdir()) != [RUNTIME]
+        or not (fence / RUNTIME).is_dir()
+    ):
+        raise CollectorRuntimeError(
+            f"Collector runtime conflict ({RUNTIME}): {fence} belongs to another runtime "
+            "or is incomplete. Stop ALL native and Docker collectors/workers before "
+            "removing this directory to switch runtime; then start only the chosen runtime."
+        )
+
+
 @contextmanager
 def collector_lock(root: Path):
     path = root / "data/local/acquisition.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
+    _ensure_runtime(path.parent)
     with path.open("a+b") as stream:
         stream.seek(0, os.SEEK_END)
         if stream.tell() == 0:
