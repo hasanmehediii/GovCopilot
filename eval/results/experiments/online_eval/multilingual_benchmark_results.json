@@ -1,0 +1,41 @@
+{
+  "bangla_pure": {
+    "title": "Pure Bangla (Cabinet Division Ministerial Protocol Order)",
+    "language_mode": "ben+eng",
+    "latency_seconds": 3.984,
+    "mean_confidence": 90.23,
+    "word_count": 352,
+    "char_accuracy": 97.27,
+    "cer": 0.0273,
+    "wer": 0.0745,
+    "bow_f1": 0.9586,
+    "numbers_exact_pct": 100.0,
+    "extra_numbers": 1
+  },
+  "english_pure": {
+    "title": "Pure English (Ministry of Public Admin Foreign Leave GO)",
+    "language_mode": "ben+eng",
+    "latency_seconds": 2.053,
+    "mean_confidence": 92.8,
+    "word_count": 312,
+    "char_accuracy": 86.32,
+    "cer": 0.1368,
+    "wer": 0.1655,
+    "bow_f1": 0.9003,
+    "numbers_exact_pct": 76.2,
+    "extra_numbers": 19
+  },
+  "bangla_english_mixed": {
+    "title": "Bangla-English Mixed (Cabinet Division CCDS Standard Specification)",
+    "language_mode": "ben+eng",
+    "latency_seconds": 1.744,
+    "mean_confidence": 87.0,
+    "word_count": 176,
+    "char_accuracy": 71.1,
+    "cer": 0.289,
+    "wer": 0.4967,
+    "bow_f1": 0.7462,
+    "numbers_exact_pct": 88.9,
+    "extra_numbers": 7
+  }
+}
