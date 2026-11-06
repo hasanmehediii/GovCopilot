@@ -7,6 +7,8 @@ stacks; the implementation guide records the current choices.
 
 A runnable local development baseline for the architecture in
 [the system design](docs/GovCopilot_System_Design.md).
+For the first officer pilot, use the [Bangla scope and acceptance checklist](docs/product/pilot-scope-bn.md),
+[demo runbook](docs/demo-script.md), and `npm.cmd run demo:check` before rehearsal.
 For document review, source viewing and measurable Q&A, follow the
 [verified Q&A runbook (বাংলা)](docs/guideline/verified-qa.md).
 For queued official-source discovery/download and optional OCR, see the

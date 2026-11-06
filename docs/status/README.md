@@ -1,5 +1,12 @@
 # Project status
 
+Latest product handoff: **2026-11-07 Mehedi pilot package**. The
+[Bangla pilot scope/acceptance checklist](../product/pilot-scope-bn.md),
+[user-validation form](../product/user-validation-bn.md), expanded
+[demo runbook](../demo-script.md) and `npm run demo:check` are implemented.
+See the [delivery record](mehedi-delivery-2026-11-07.md) for actual checks, owner handoffs
+and remaining interviews/human acceptance. Historical records below retain their original context.
+
 Latest local verification: **2026-11-06 issues #35/#36**, collector resource limits,
 PDF deduplication, spreadsheet-safe CSV and expanded PII formats on
 `fix/issues-35-36`. Backend: **245 passed, 10 skipped**; Ruff, Compose configuration

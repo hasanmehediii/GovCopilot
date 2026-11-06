@@ -2,6 +2,14 @@
 
 তারিখ: ৪ নভেম্বর ২০২৬ · সদস্য: Mehedi, Akram, Sojib, Farhan ও Nafisha
 
+**Mehedi delivery update — ৭ নভেম্বর ২০২৬:** প্রথম পাইলটের
+[scope/source priorities ও acceptance checklist](docs/product/pilot-scope-bn.md),
+[সাক্ষাৎকার ও user-test form](docs/product/user-validation-bn.md),
+[বাস্তব ডেমো runbook](docs/demo-script.md) এবং `npm.cmd run demo:check` প্রস্তুত।
+[কাজের evidence ও বাকি মানবীয় ধাপ](docs/status/mehedi-delivery-2026-11-07.md)
+আলাদা রাখা হয়েছে। সাক্ষাৎকার, কর্মকর্তা acceptance ও domain review সম্পন্ন নয়।
+নিচের assignment মূল দায়িত্বের রেকর্ড; তার সব pending statement বর্তমান status নয়।
+
 ## আমাদের পরবর্তী লক্ষ্য
 
 একজন কর্মকর্তা যাচাইকৃত সরকারি নথি নির্বাচন করে প্রশ্ন করবেন, সূত্রসহ উত্তর
