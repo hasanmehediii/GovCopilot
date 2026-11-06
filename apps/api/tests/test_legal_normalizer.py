@@ -36,6 +36,21 @@ def test_normalize_legal_clauses_and_subbullets():
     assert "(খ) দ্বিতীয় শর্ত" in normalize_bengali_legal_text("খ) দ্বিতীয় শর্ত")
 
 
+def test_words_ending_in_bracket_not_corrupted_issue_47():
+    """Verify issue #47: words ending in ')' must not have their last consonant bracketed."""
+    cases = [
+        "সর্বোচ্চ ০৮ (আট) বছর",
+        "(উপসচিব), উপপরিচালক",
+        "অভ্যন্তরীণ (ইন-হাউজ) প্রশিক্ষণ",
+        "০১ (এক) বছর",
+        "পেশাগত প্রশিক্ষণ) গ্রহণ",
+    ]
+    for case in cases:
+        normalized = normalize_bengali_legal_text(case)
+        assert normalized == case, f"Expected {case!r}, got {normalized!r}"
+
+
+
 def test_normalize_administrative_list_numbers():
     raw_list = """S| প্রথম ব্যক্তি
 ২। দ্বিতীয় ব্যক্তি

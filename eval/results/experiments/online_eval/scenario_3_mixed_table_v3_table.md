@@ -1,4 +1,6 @@
-(ক) আবশ্যকীয় উপাত্ত (mandatory fields):
+(ক) আবশ্যকীয় উপাত্ত (mandatory fields):  
+ 
+ ্য্ত্ত
 
 |  |  | আবশ্যকীয় উপাত্ত | এচ্ছিক উপাত্ত |
 | --- | --- | --- | --- |
@@ -14,4 +16,4 @@
 |  |  |  |  |
 |  | ৯। নাগরিকের ধর্ম | ao তত fret হতে ধর্ম C a বছে নিতে |  |
 
-CCDS Release 1.1, 270 September, 2012 | Page 6 of 66
+CCDS  Release 1.1, 27th September, 2012 | Page 6 of 66

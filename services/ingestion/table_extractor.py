@@ -101,6 +101,15 @@ def extract_tables_from_page(
     """Detect and extract structured tables from a page using PyMuPDF and cell-level OCR."""
     tables_found = page.find_tables()
     if not tables_found or not tables_found.tables:
+        # Fallback: attempt borderless whitespace gutter table detection
+        try:
+            tables_found = page.find_tables(
+                vertical_strategy="text", horizontal_strategy="text"
+            )
+        except Exception:
+            tables_found = None
+
+    if not tables_found or not tables_found.tables:
         return []
 
     # Check overall page native text health

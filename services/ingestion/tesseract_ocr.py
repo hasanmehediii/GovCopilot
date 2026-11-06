@@ -12,6 +12,10 @@ import pymupdf
 
 from services.common.config import ROOT
 from services.ingestion.legal_normalizer import normalize_bengali_legal_text
+from services.ingestion.quality_assessment import (
+    assess_image_quality,
+    preprocess_image_adaptive,
+)
 
 TSV_FIELDS = {"block_num", "par_num", "line_num", "conf", "text"}
 
@@ -221,47 +225,85 @@ def two_pass_voting_ocr(
     dpi: int = 300,
     confidence_threshold: float = 80.0,
     detailed: bool = False,
+    quality_aware: bool = True,
 ) -> dict:
-    """Perform selective two-pass OCR voting using PSM 3 and PSM 6 for low-confidence blocks."""
+    """Perform selective two-pass OCR voting and adaptive quality preprocessing."""
+    qa = assess_image_quality(image, dpi=dpi) if quality_aware else None
     pass1 = recognize_image(image, language=language, dpi=dpi, psm=3, detailed=True)
     p1_conf = pass1.get("mean_confidence", 0)
 
-    # Fast path: if Pass 1 exceeds confidence threshold, return immediately without extra latency
-    if p1_conf >= confidence_threshold:
-        if not detailed:
-            pass1.pop("tokens", None)
-        return {**pass1, "voting_applied": False, "selected_pass": 1}
+    best_result = pass1
+    selected_pass = 1
+    voting_applied = False
+    preproc_applied = False
+    preproc_meta = None
 
-    # Pass 2: Assume a single uniform block of text (PSM 6)
-    try:
-        pass2 = recognize_image(image, language=language, dpi=dpi, psm=6, detailed=True)
-        p2_conf = pass2.get("mean_confidence", 0)
-    except Exception:
-        if not detailed:
-            pass1.pop("tokens", None)
-        return {**pass1, "voting_applied": False, "selected_pass": 1}
+    # Step A: Adaptive Preprocessing Hypothesis Comparison
+    if quality_aware and qa and qa.recommended_strategy != "standard":
+        try:
+            preproc_bytes, preproc_meta = preprocess_image_adaptive(image, quality=qa)
+            if preproc_meta.get("modified"):
+                pass_preproc = recognize_image(
+                    preproc_bytes, language=language, dpi=dpi, psm=3, detailed=True
+                )
+                preproc_conf = pass_preproc.get("mean_confidence", 0)
+                # If preprocessed candidate has higher confidence, adopt it
+                if preproc_conf > p1_conf:
+                    best_result = pass_preproc
+                    selected_pass = "adaptive_preproc"
+                    voting_applied = True
+                    preproc_applied = True
+        except Exception:
+            pass
 
-    # If Pass 2 has noticeably higher confidence, adopt it
-    if p2_conf > p1_conf + 3.0:
+    curr_conf = best_result.get("mean_confidence", 0)
+
+    # Fast path: if current best exceeds confidence threshold, return immediately
+    if curr_conf >= confidence_threshold:
         if not detailed:
-            pass2.pop("tokens", None)
-        return {
-            **pass2,
-            "voting_applied": True,
-            "selected_pass": 2,
-            "pass1_confidence": p1_conf,
-            "pass2_confidence": p2_conf,
+            best_result.pop("tokens", None)
+        out = {
+            **best_result,
+            "voting_applied": voting_applied,
+            "selected_pass": selected_pass,
+            "preproc_applied": preproc_applied,
         }
+        if qa:
+            out["quality_assessment"] = qa.to_dict()
+        if preproc_meta:
+            out["preprocessing_metadata"] = preproc_meta
+        return out
+
+    # Step B: Pass 2 - Single uniform block (PSM 6)
+    target_bytes = preproc_bytes if (preproc_applied and "preproc_bytes" in locals()) else image
+    p2_conf = None
+    try:
+        pass2 = recognize_image(target_bytes, language=language, dpi=dpi, psm=6, detailed=True)
+        p2_conf = pass2.get("mean_confidence", 0)
+        if p2_conf > curr_conf + 3.0:
+            best_result = pass2
+            selected_pass = 2
+            voting_applied = True
+    except Exception:
+        pass
 
     if not detailed:
-        pass1.pop("tokens", None)
-    return {
-        **pass1,
-        "voting_applied": True,
-        "selected_pass": 1,
+        best_result.pop("tokens", None)
+
+    out = {
+        **best_result,
+        "voting_applied": voting_applied,
+        "selected_pass": selected_pass,
+        "preproc_applied": preproc_applied,
         "pass1_confidence": p1_conf,
-        "pass2_confidence": p2_conf,
     }
+    if p2_conf is not None:
+        out["pass2_confidence"] = p2_conf
+    if qa:
+        out["quality_assessment"] = qa.to_dict()
+    if preproc_meta:
+        out["preprocessing_metadata"] = preproc_meta
+    return out
 
 
 def recognize_page(
@@ -270,8 +312,11 @@ def recognize_page(
     dpi: int = 300,
     psm: int = 3,
     two_pass: bool = False,
+    quality_aware: bool = True,
 ) -> dict:
     image = render_page(page, dpi)
     if two_pass:
-        return two_pass_voting_ocr(image, language=language, dpi=dpi)
+        return two_pass_voting_ocr(
+            image, language=language, dpi=dpi, quality_aware=quality_aware
+        )
     return recognize_image(image, language=language, dpi=dpi, psm=psm)
