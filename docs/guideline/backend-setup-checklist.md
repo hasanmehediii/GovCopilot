@@ -49,6 +49,21 @@ Revision ইতিহাস: `0001` documents/chunks/audit, `0002` reviewed text
 - [ ] Docker Desktop চালু, নিচে বাঁদিকে **Engine running**।
 - [ ] যাচাই: `docker version` ও `docker compose version` কাজ করে। Install-এর পরে
       `docker` না পেলে নতুন terminal খোলো।
+- [ ] `.env`-এ `POSTGRES_PASSWORD` ও `REDIS_PASSWORD` আছে কি না দেখো। না থাকলে বা খালি থাকলে
+      `npm.cmd run setup` চালাও; এটি random password বানায়, আগের মান বদলায় না
+      ([#30](https://github.com/hasanmehediii/GovCopilot/issues/30))। Password ছাড়া `db` ও `redis` চালু হবে না।
+      এই দুটো `.env` থেকে কোথাও commit বা share করো না।
+- [ ] **আগের Docker database volume থাকলে** (#30-এর আগের setup) সেটিতে পুরোনো password
+      `govcopilot_local` থেকে যায়, তাই `migrate` "password authentication failed" দেয়।
+      Volume না মুছে `.env`-এর নতুন password বসাও (PowerShell, repository root থেকে):
+
+      ```powershell
+      docker compose up -d db
+      $pw = (Select-String -Path .env -Pattern '^POSTGRES_PASSWORD=(.+)$').Matches[0].Groups[1].Value
+      "ALTER USER govcopilot PASSWORD '$pw';" | docker compose exec -T db psql -U govcopilot -d govcopilot
+      ```
+
+      যাচাই: `ALTER ROLE` দেখাবে, তারপর `docker compose run --rm --no-deps migrate` exit 0।
 - [ ] Local dev process বন্ধ করো, নাহলে port 3000/3001/8000 আটকে থাকবে।
 - [ ] চালাও: `docker compose --profile app up --build -d`
 - [ ] যাচাই: `docker compose --profile app ps -a` → `db` healthy, `migrate` Exited (0),
@@ -60,6 +75,11 @@ Revision ইতিহাস: `0001` documents/chunks/audit, `0002` reviewed text
       `data/local/audit-anchor.json` মুছে দাও ([#26](https://github.com/hasanmehediii/GovCopilot/issues/26))।
 
 Docker-এর PostgreSQL আর host-এর SQLite আলাদা database। একটিতে ingest করলে অন্যটিতে আসে না।
+
+API, MCP, worker ও tools container এখন root নয়, `app` (UID 1000) user হিসেবে চলে (#30)।
+Windows/Docker Desktop-এ কিছু করতে হয় না। Linux host-এ `./data`-তে লিখতে না পারলে (আগে root
+container-এর বানানো file থাকলে) একবার `sudo chown -R 1000:1000 data` চালাও। Host থেকে Docker-এর
+Redis ব্যবহার করলে `.env`-এ `REDIS_URL=redis://:<REDIS_PASSWORD>@127.0.0.1:6379/0` দাও (Redis optional)।
 
 ## ৪. Acquisition worker
 
