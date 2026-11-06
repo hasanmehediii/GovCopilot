@@ -21,7 +21,7 @@ def normalize_bengali_ocr(text: str) -> str:
     return normalize_bengali_legal_text(text)
 
 
-def parse_tsv_detailed(value: str) -> dict:
+def parse_tsv_detailed(value: str, language: str = "ben+eng") -> dict:
     """Parse Tesseract TSV output into lines, word confidences, and bounding boxes."""
     reader = csv.DictReader(io.StringIO(value), delimiter="\t", quoting=csv.QUOTE_NONE)
     if not TSV_FIELDS.issubset(reader.fieldnames or []):
@@ -50,18 +50,24 @@ def parse_tsv_detailed(value: str) -> dict:
             }
         )
     raw_text = "\n".join(" ".join(words) for words in lines.values())
+    is_bengali = "ben" in language or any("\u0980" <= c <= "\u09ff" for c in raw_text)
+    normalized_text = normalize_bengali_ocr(raw_text) if is_bengali else raw_text
     return {
-        "text": normalize_bengali_ocr(raw_text),
+        "text": normalized_text,
+        "raw_text": raw_text,
+        "normalized_text": normalized_text,
         "mean_confidence": round(sum(confidence) / len(confidence), 2) if confidence else 0,
         "word_count": len(confidence),
         "tokens": tokens,
     }
 
 
-def parse_tsv(value: str) -> dict:
-    detailed = parse_tsv_detailed(value)
+def parse_tsv(value: str, language: str = "ben+eng") -> dict:
+    detailed = parse_tsv_detailed(value, language=language)
     return {
         "text": detailed["text"],
+        "raw_text": detailed["raw_text"],
+        "normalized_text": detailed["normalized_text"],
         "mean_confidence": detailed["mean_confidence"],
         "word_count": detailed["word_count"],
     }
@@ -172,7 +178,11 @@ def recognize_image(
     if result.returncode or "Failed loading language" in stderr:
         raise RuntimeError("Tesseract failed: " + stderr[:400])
     raw_tsv = result.stdout.decode("utf-8")
-    parsed = parse_tsv_detailed(raw_tsv) if detailed else parse_tsv(raw_tsv)
+    parsed = (
+        parse_tsv_detailed(raw_tsv, language=language)
+        if detailed
+        else parse_tsv(raw_tsv, language=language)
+    )
     return {**parsed, "language": language, "dpi": dpi, "psm": psm}
 
 

@@ -61,7 +61,7 @@ next-env.d.ts
 Thumbs.db
 .idea/
 .vscode/
-/*.pdf
+*.[pP][dD][fF]
 .cache/
 .python/
 /data/local/

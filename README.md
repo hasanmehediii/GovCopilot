@@ -131,8 +131,10 @@ PDF redaction, production PII recognition, durable agent checkpoints, additional
 and production deployment hardening remain future work. Their requirements are
 retained in the design documents; empty implementation placeholders were removed.
 
-The redaction preview recognizes only email, BD mobile numbers, and numeric NID
-candidates. It does not establish NID validity or detect all names/addresses.
+The redaction preview recognizes email, BD mobile numbers, and NID/TIN/passport
+candidates, including spaced/hyphenated numbers, Bangla/fullwidth digits and embedded
+zero-width characters. Spans refer to the original text. It does not establish ID
+validity or detect all names/addresses; human review is required.
 The development audit chain has no external trust anchor. These local services
 bind to localhost and are intended for synthetic/public development inputs.
 

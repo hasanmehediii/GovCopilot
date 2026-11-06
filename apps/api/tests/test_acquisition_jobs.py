@@ -284,6 +284,19 @@ def test_non_retryable_source_failure_is_terminal(enabled_queue, monkeypatch):
     assert jobs.list_jobs()["active_count"] == 0
 
 
+def test_extraction_timeout_is_terminal_and_worker_can_process_next_job(fake_source, monkeypatch):
+    from services.ingestion import pdf_sandbox
+
+    monkeypatch.setattr(pdf_sandbox, "EXTRACTION_TIMEOUT_SECONDS", 0.001)
+    jobs.enqueue(download_request())
+    result = worker.run_once()["job"]
+    assert result["status"] == "failed" and result["attempts"] == 1
+    assert result["error_code"] == "source_validation_failed"
+    assert jobs.list_jobs()["active_count"] == 0
+    jobs.enqueue(discovery())
+    assert worker.run_once()["job"]["status"] == "succeeded"
+
+
 def test_worker_loop_survives_database_outage(monkeypatch):
     outage = OperationalError("SELECT 1", {}, Exception("connection refused"))
     calls, waits = [], []

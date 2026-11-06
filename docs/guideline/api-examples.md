@@ -331,7 +331,12 @@ Errors: a blank question or an unsupported language gives 422 (see Conventions).
 }
 ```
 
-`spans` offsets refer to the original text. Entities: `EMAIL`, `BD_PHONE`, `BD_NID_CANDIDATE`.
+`spans` offsets refer to the original text (Python Unicode code-point indices).
+Entities: `EMAIL`, `BD_PHONE`, `BD_NID_CANDIDATE`, `BD_TIN_CANDIDATE`,
+`BD_PASSPORT_CANDIDATE`. Numeric candidates support horizontal spaces/hyphens,
+Bangla/fullwidth digits and embedded zero-width formatting characters. NID candidates
+have 10/13/17 digits, TIN candidates 12, and passport candidates 1–2 Latin letters plus
+7 digits. Format recognition does not establish validity; human review remains required.
 
 ## Audit chain
 

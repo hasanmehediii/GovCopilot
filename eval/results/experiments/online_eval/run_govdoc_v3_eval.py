@@ -9,7 +9,6 @@ import pymupdf
 from eval.results.experiments.ocr.score import score_page
 from services.ingestion.ocr_pipeline import inspect_pdf
 from services.ingestion.table_extractor import extract_page_with_table_awareness
-from services.ingestion.tesseract_ocr import recognize_page
 
 HERE = Path(__file__).parent
 
@@ -111,12 +110,18 @@ def run_benchmark():
 
         print(f"\n[{entry['title']}]")
         print(f"  * Detected Script: {entry['detected_script']} | Tables: {entry['table_count']}")
-        print(f"  * Stamp Detected: {entry['has_stamp']} | Signature Detected: {entry['has_signature']}")
+        print(
+            f"  * Stamp Detected: {entry['has_stamp']} | "
+            f"Signature Detected: {entry['has_signature']}"
+        )
         print(f"  * Latency: {entry['latency_seconds']}s")
         print(f"  * Character Accuracy: {entry['char_accuracy']}% (CER: {entry['cer']})")
         print(f"  * Word Error Rate: {entry['wer']*100:.2f}%")
         print(f"  * Retrieval Fidelity (BoW-F1): {entry['bow_f1']}")
-        print(f"  * Legal Numbers Exact Match: {entry['numbers_exact_pct']}% (Spurious: {entry['extra_numbers']})")
+        print(
+            f"  * Legal Numbers Exact Match: {entry['numbers_exact_pct']}% "
+            f"(Spurious: {entry['extra_numbers']})"
+        )
 
     out_file = HERE / "govdoc_v3_benchmark_results.json"
     out_file.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -24,6 +24,7 @@ from services.ingestion.tesseract_ocr import (
 MAX_PDF_BYTES = 20 * 1024 * 1024
 MAX_PAGES = 1000
 MAX_OCR_WORKERS = 16
+MAX_REPORT_BYTES = 64 * 1024 * 1024
 
 
 def _chars(first: int, last: int) -> frozenset[str]:
@@ -150,6 +151,8 @@ def apply_ocr(
         doc_page = document[entry["page"] - 1]
         stamp_sig = analyze_page_stamps_and_signatures(doc_page)
         detected_script = detect_page_script(recognized["text"])
+        raw_text = recognized.get("raw_text", recognized["text"])
+        normalized_text = recognized.get("normalized_text", recognized["text"])
         pages[index] = {
             "page": entry["page"],
             "extraction_method": "ocr",
@@ -164,6 +167,9 @@ def apply_ocr(
             "signatures": stamp_sig["signatures"],
             "ocr": {key: value for key, value in recognized.items() if key != "text"},
             "text": recognized["text"],
+            "raw_text": raw_text,
+            "raw_ocr_text": raw_text,
+            "normalized_text": normalized_text,
             **diagnostics,
         }
 
@@ -332,11 +338,12 @@ def write_extraction(
     path: Path, output_dir: Path, expected_language: str | None = None, **options
 ) -> dict:
     report = inspect_pdf(path, expected_language, **options)
+    serialized = json.dumps(report, ensure_ascii=False, indent=2)
+    if len(serialized.encode("utf-8")) > MAX_REPORT_BYTES:
+        raise ValueError("PDF extraction report exceeds the output limit.")
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = path.stem
-    (output_dir / f"{stem}.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    (output_dir / f"{stem}.json").write_text(serialized, encoding="utf-8")
     (output_dir / f"{stem}.pages.jsonl").write_text(
         "".join(json.dumps(page, ensure_ascii=False) + "\n" for page in report["pages"]),
         encoding="utf-8",
