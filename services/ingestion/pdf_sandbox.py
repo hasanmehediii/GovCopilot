@@ -87,7 +87,10 @@ def apply_limits(memory_bytes=EXTRACTION_MEMORY_BYTES, cpu_seconds=EXTRACTION_CP
     elif os.name == "posix":
         import resource
 
-        resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+        try:
+            resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+        except (ValueError, OSError):
+            pass
         resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
         resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_REPORT_BYTES, MAX_REPORT_BYTES))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))

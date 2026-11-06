@@ -9,6 +9,7 @@ from services.common.contracts import Evidence, SearchResult
 from services.rag import generator
 from services.rag.guardrails import (
     GroundedOutput,
+    check_claim_grounding,
     check_numbers_supported,
     trim_edge_marks,
     validate_citations,
@@ -122,5 +123,58 @@ async def test_unsupported_number_is_rejected(monkeypatch):
     )
     fake_chat(monkeypatch, content)
     answer = await generator.generate_answer("ভাতা?", "bn", SearchResult(evidence=[evidence()]))
+    assert answer.status == "invalid_citations"
+    assert not answer.citations
+
+
+def test_question_numbers_cannot_bypass_unsupported_facts():
+    # Question asks "Is the leave 90 days?" but quote has no 90
+    cited = validate_citations(output("মেয়াদ সর্বনিম্ন ৩ (তিন) মাস"), [evidence()])
+    with pytest.raises(ValueError, match="90"):
+        check_numbers_supported("ছুটি ৯০ দিন।", cited, "ছুটি কি ৯০ দিন?")
+
+
+def test_spelled_out_numbers_are_enforced():
+    cited = validate_citations(output("মেয়াদ সর্বনিম্ন ৩ (তিন) মাস"), [evidence()])
+    # Spelled-out 3 / তিন matches quote
+    check_numbers_supported("মেয়াদ তিন মাস।", cited, "মেয়াদ কত?")
+
+    # Spelled-out 90 / ninety absent from quote is rejected
+    with pytest.raises(ValueError, match="90"):
+        check_numbers_supported("মেয়াদ নব্বই দিন।", cited, "মেয়াদ কত?")
+    with pytest.raises(ValueError, match="90"):
+        check_numbers_supported("Leave is ninety days.", cited, "Leave duration?")
+
+
+def test_claim_grounding_rejects_hallucinated_and_contradictory_claims():
+    ev = evidence(
+        chunk_id="C1",
+        text="Officers may take earned leave subject to approval of the controlling officer.",
+    )
+    # The snippet "earned leave" is cited, but the claim contradicts the source
+    cited = validate_citations(
+        output(quote="earned leave", chunk_id="C1"),
+        [ev],
+    )
+    with pytest.raises(ValueError, match="unsupported modifier|not sufficiently grounded"):
+        check_claim_grounding(
+            "Officers are entitled to unlimited leave without any approval.", cited
+        )
+
+
+@pytest.mark.asyncio
+async def test_contradicting_answer_fails_guardrail_in_generator(monkeypatch):
+    ev = evidence(
+        chunk_id="C1",
+        text="Officers may take earned leave subject to approval of the controlling officer.",
+    )
+    content = json.dumps(
+        {
+            "answer": "Officers are entitled to unlimited leave without any approval.",
+            "citations": [{"chunk_id": "E1", "quote": "earned leave"}],
+        }
+    )
+    fake_chat(monkeypatch, content)
+    answer = await generator.generate_answer("Leave rules?", "en", SearchResult(evidence=[ev]))
     assert answer.status == "invalid_citations"
     assert not answer.citations

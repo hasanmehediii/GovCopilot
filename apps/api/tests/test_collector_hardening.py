@@ -234,6 +234,8 @@ def test_extraction_deadline_kills_child_and_leaves_no_exports(monkeypatch, tmp_
 
 @pytest.mark.parametrize("work", ["data = bytearray(256 * 1024 * 1024)", "while True: pass"])
 def test_real_subprocess_memory_and_cpu_limits(work, tmp_path):
+    if sys.platform == "darwin" and "bytearray" in work:
+        pytest.skip("macOS Darwin does not support process memory limits via RLIMIT_AS")
     ready = tmp_path / "limits-applied"
     code = (
         "from services.ingestion.pdf_sandbox import apply_limits\n"

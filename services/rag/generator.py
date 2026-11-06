@@ -5,7 +5,12 @@ from pydantic import ValidationError
 
 from services.common.config import get_settings
 from services.common.contracts import AskResponse, SearchResult
-from services.rag.guardrails import GroundedOutput, check_numbers_supported, validate_citations
+from services.rag.guardrails import (
+    GroundedOutput,
+    check_claim_grounding,
+    check_numbers_supported,
+    validate_citations,
+)
 
 NOT_FOUND_ANSWER = {
     "bn": "এই সংগ্রহে প্রাসঙ্গিক তথ্য পাওয়া যায়নি।",
@@ -82,6 +87,7 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
             citation.chunk_id = short_ids.get(citation.chunk_id.strip(), citation.chunk_id)
         citations = validate_citations(output, search.evidence)
         check_numbers_supported(output.answer, citations, question)
+        check_claim_grounding(output.answer, citations)
         return AskResponse(answer=output.answer, citations=citations, status="grounded", **base)
     except httpx.HTTPError:
         return AskResponse(
