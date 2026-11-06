@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -15,6 +16,26 @@ function run(command, args) {
   }
 }
 if (!existsSync(".env")) copyFileSync(".env.example", ".env");
+// Docker database/Redis passwords: generate any that are missing or empty; never overwrite.
+let env = readFileSync(".env", "utf8");
+const generated = [];
+for (const name of ["POSTGRES_PASSWORD", "REDIS_PASSWORD"]) {
+  const line = new RegExp(`^${name}=(.*)$`, "m");
+  if (line.exec(env)?.[1].trim()) continue;
+  const value = `${name}=${randomBytes(24).toString("base64url")}`;
+  env = line.test(env) ? env.replace(line, value) : `${env.replace(/\n?$/, "\n")}${value}\n`;
+  generated.push(name);
+}
+if (generated.length) {
+  writeFileSync(".env", env);
+  console.log(`Generated ${generated.join(" and ")} in .env.`);
+  if (generated.includes("POSTGRES_PASSWORD")) {
+    console.log(
+      "An existing Docker database volume keeps its old password. Update it with the steps in " +
+        "docs/guideline/backend-setup-checklist.md (Docker section).",
+    );
+  }
+}
 run("uv", ["sync", "--locked", "--python", "3.11"]);
 run(process.execPath, ["scripts/python.mjs", "-m", "alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"]);
 console.log("Setup complete. Run npm run dev. Optional infrastructure: npm run infra:up.");

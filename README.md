@@ -56,9 +56,11 @@ the Ollama container and run `ollama pull qwen2.5:3b` and `ollama pull bge-m3`.
 For the system-design database, set the following in the root `.env`:
 
 ```dotenv
-DATABASE_URL=postgresql+psycopg://govcopilot:govcopilot_local@127.0.0.1:5432/govcopilot
+DATABASE_URL=postgresql+psycopg://govcopilot:<POSTGRES_PASSWORD>@127.0.0.1:5432/govcopilot
 ENABLE_EMBEDDINGS=true
 ```
+
+Use the `POSTGRES_PASSWORD` value from the same `.env` (`npm run setup` generates it).
 
 Stop the development processes, run `npm run db:migrate`, and restart
 `npm run dev`. Re-run ingestion after enabling embeddings. The schema uses

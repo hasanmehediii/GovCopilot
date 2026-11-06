@@ -366,8 +366,14 @@ Evidence: native 168 passed, 10 skipped; Docker with PostgreSQL 173 passed, 5 sk
 clean. Live: unknown host → 400, cross-site → 403, MCP rebound host → 421 both natively and
 in the Docker stack (was 200 with `0.0.0.0`); web → API → MCP still works in both.
 
-Not changed: #30 (Docker non-root user, required DB/Redis passwords, digest-pinned base
-images) needs a coordinated change with setup notes. Reported to owners: #31 grounded check
+#30 followed on `fix/docker-hardening`: API/MCP/worker/tools images run as `app` (UID 1000);
+`python` and `uv` base images pinned by digest; PostgreSQL and Redis passwords come from `.env`
+(`npm run setup` generates missing ones, never overwrites); `db` and `redis` refuse to start
+without them; Redis requires auth. Existing volumes: documented `ALTER USER` step (tested).
+Evidence: non-root Docker test image with PostgreSQL 183 passed, 5 skipped; Compose app +
+acquisition stack healthy with generated passwords; `redis-cli ping` without auth → NOAUTH;
+non-root write to `./data` and Tesseract work; empty passwords → `db`/`redis` exit 1.
+`node:22-alpine` in `apps/web/Dockerfile` is the frontend's (reported on #34). Reported to owners: #31 grounded check
 and question numbers, #32 OCR normaliser keeps no raw text (Sojib); #33 CI permissions (Sojib);
 #34 web security headers and Host check (Farhan); #35 collector hardening, #36 PII formats
 (Mehedi).
