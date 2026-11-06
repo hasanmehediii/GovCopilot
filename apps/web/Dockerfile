@@ -15,4 +15,4 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 COPY --from=build --chown=node:node /app /app
 USER node
 EXPOSE 3000
-CMD ["npm", "run", "start", "--workspace", "@govcopilot/web"]
+CMD ["npm", "run", "start", "--workspace", "@govcopilot/web", "--", "--hostname", "0.0.0.0"]

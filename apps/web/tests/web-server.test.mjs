@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { readFileSync } from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+// Build and exercise real Next routing against an isolated,
+// synthetic upstream; no API, model, worker, database or official PDFs are used.
+const web = fileURLToPath(new URL("..", import.meta.url));
+const next = path.resolve(web, "../../node_modules/next/dist/bin/next");
+const delayMs = Number(process.env.WEB_TEST_DELAY_MS ?? 35_000);
+const mode = process.env.WEB_TEST_MODE ?? "production";
+assert.ok(["production", "development"].includes(mode), "Unsupported WEB_TEST_MODE");
+const development = mode === "development";
+assert.ok(Number.isFinite(delayMs) && delayMs >= 31_000 && delayMs <= 150_000,
+  "WEB_TEST_DELAY_MS must exceed the old cutoff and stay within the bounded test budget");
+const answer = { status: "not_found", answer: "", citations: [], evidence: [],
+  language: "bn", warnings: [], trace: [], trace_id: "synthetic-slow-answer" };
+
+function request(port, route, { host = `127.0.0.1:${port}`, method = "GET", body, headers = {} } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ hostname: "127.0.0.1", port, path: route, method,
+      headers: { Host: host, ...headers } }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => { text += chunk; });
+      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, text }));
+    });
+    req.setTimeout(delayMs + 30_000, () => req.destroy(new Error("Test request timed out")));
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
+test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
+  let upstreamCalls = 0;
+  const upstream = http.createServer(async (req, res) => {
+    upstreamCalls++;
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    if (req.url === "/api/ask") {
+      const parsed = JSON.parse(body);
+      assert.equal(parsed.question, "বাংলা পরীক্ষার প্রশ্ন");
+      const timer = setTimeout(() => {
+        res.writeHead(200, { "Content-Type": "application/json", "X-Trace-Id": answer.trace_id });
+        res.end(JSON.stringify(answer));
+      }, delayMs);
+      res.on("close", () => clearTimeout(timer));
+    } else {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ documents: [] }));
+    }
+  });
+  upstream.listen(0, "127.0.0.1");
+  await once(upstream, "listening");
+  t.after(async () => {
+    upstream.closeAllConnections();
+    await new Promise((resolve) => upstream.close(resolve));
+  });
+  // Next rewrites bake API_URL into the build, so a runtime-only override would
+  // test the wrong upstream. Build with the same isolated URL used at startup.
+  const env = { ...process.env, API_URL: `http://127.0.0.1:${upstream.address().port}` };
+  if (!development) {
+    const build = spawn(process.execPath, [next, "build"], { cwd: web, env, stdio: ["ignore", "pipe", "pipe"] });
+    let buildLog = "";
+    build.stdout.on("data", (data) => { buildLog += data; });
+    build.stderr.on("data", (data) => { buildLog += data; });
+    const [buildCode] = await once(build, "exit");
+    assert.equal(buildCode, 0, buildLog);
+  }
+  const reservation = http.createServer();
+  reservation.listen(0, "127.0.0.1");
+  await once(reservation, "listening");
+  const port = reservation.address().port;
+  await new Promise((resolve) => reservation.close(resolve));
+  let logs = "";
+  const scripts = JSON.parse(readFileSync(path.join(web, "package.json"), "utf8")).scripts;
+  const start = scripts[development ? "dev" : "start"].split(" ").slice(1);
+  const server = spawn(process.execPath, [next, ...start, "--port", String(port)], {
+    cwd: web, env,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  server.stdout.on("data", (data) => { logs += data; });
+  server.stderr.on("data", (data) => { logs += data; });
+  t.after(async () => {
+    if (server.exitCode === null) {
+      const stopped = once(server, "exit");
+      server.kill();
+      await stopped;
+    }
+  });
+  for (let attempt = 0; ; attempt++) {
+    try { await request(port, "/api/documents"); break; } catch {
+      assert.ok(attempt < 100 && server.exitCode === null, logs);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+
+  await t.test("#23: a silent upstream can answer after the old 30-second cutoff", async () => {
+    const started = Date.now();
+    const result = await request(port, "/api/ask", { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: "বাংলা পরীক্ষার প্রশ্ন", language: "bn", top_k: 5, document_id: "MOPA-003" }) });
+    assert.equal(result.status, 200, result.text);
+    assert.deepEqual(JSON.parse(result.text), answer);
+    assert.equal(result.headers["x-trace-id"], answer.trace_id);
+    assert.ok(Date.now() - started >= delayMs);
+  });
+
+  await t.test("#34: unknown Host cannot render pages or reach the upstream", async () => {
+    const before = upstreamCalls;
+    for (const route of ["/ask", "/sources", "/api/documents", "/api/ask", "/_next/static/test.js"]) {
+      const result = await request(port, route, { host: "attacker.example:3000",
+        headers: { "X-Forwarded-Host": "localhost:3000" } });
+      assert.equal(result.status, 400, route);
+    }
+    assert.equal(upstreamCalls, before, "Rejected hosts must never reach the API");
+    for (const host of ["localhost", `127.0.0.1:${port}`, "[::1]:3000"]) {
+      assert.equal((await request(port, "/api/documents", { host })).status, 200, host);
+    }
+  });
+
+  await t.test("#34: pages have nonce CSP, security headers and hydratable scripts", async () => {
+    let previousNonce;
+    for (const route of ["/ask", "/sources", "/ask"]) {
+      const result = await request(port, route, { headers: { "x-nonce": "untrusted-client-nonce" } });
+      assert.equal(result.status, 200);
+      assert.equal(result.headers["x-frame-options"], "DENY");
+      assert.equal(result.headers["referrer-policy"], "no-referrer");
+      assert.equal(result.headers["x-content-type-options"], "nosniff");
+      const csp = result.headers["content-security-policy"] ?? "";
+      assert.match(csp, /frame-ancestors 'none'/);
+      assert.match(csp, /frame-src 'self' blob:/);
+      assert.match(csp, /object-src 'none'/);
+      assert.equal(csp.includes("'unsafe-inline'"), development);
+      assert.equal(csp.includes("'unsafe-eval'"), development);
+      const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
+      assert.ok(nonce && nonce !== previousNonce && nonce !== "untrusted-client-nonce");
+      const scripts = [...result.text.matchAll(/<script\b[^>]*>/g)];
+      assert.ok(scripts.length > 0);
+      for (const [script] of scripts) assert.ok(script.includes(`nonce="${nonce}"`), script);
+      previousNonce = nonce;
+    }
+  });
+});
