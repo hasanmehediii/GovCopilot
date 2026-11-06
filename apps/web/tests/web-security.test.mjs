@@ -42,6 +42,10 @@ test("host-side startup is loopback-only while Docker explicitly overrides the b
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(pkg.scripts.start, "next start --hostname 127.0.0.1");
   const docker = fs.readFileSync(new URL("../Dockerfile", import.meta.url), "utf8");
+  const bases = [...docker.matchAll(/^FROM (\S+)/gm)].map((match) => match[1]);
+  assert.equal(bases.length, 2, "Check both build and runtime stages");
+  assert.match(bases[0], /^node:22-alpine@sha256:[a-f0-9]{64}$/);
+  assert.equal(bases[1], bases[0], "Both stages must use the same immutable Node image");
   const cmd = JSON.parse(docker.split("\n").find((line) => line.startsWith("CMD ")).slice(4));
   assert.deepEqual(cmd, ["npm", "run", "start", "--workspace", "@govcopilot/web", "--", "--hostname", "0.0.0.0"]);
 });
