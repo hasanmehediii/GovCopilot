@@ -137,9 +137,13 @@ def extract_tables_from_page(
                     )
                     cell_pix = page.get_pixmap(dpi=dpi, clip=clip)
                     lang = detect_cell_script(native_cell_text)
-                    ocr_res = recognize_image(cell_pix.tobytes("png"), language=lang, dpi=dpi)
-                    raw_text = ocr_res["text"].strip()
-                    conf = ocr_res["mean_confidence"]
+                    try:
+                        ocr_res = recognize_image(cell_pix.tobytes("png"), language=lang, dpi=dpi)
+                        raw_text = ocr_res["text"].strip()
+                        conf = ocr_res["mean_confidence"]
+                    except RuntimeError:
+                        raw_text = native_cell_text
+                        conf = 100.0 if raw_text else 0.0
                 else:
                     raw_text = native_cell_text
                     lang = detect_cell_script(raw_text)
@@ -184,7 +188,7 @@ def extract_page_with_table_awareness(
     page: pymupdf.Page,
     page_number: int = 1,
     dpi: int = 300,
-    force_cell_ocr: bool = True,
+    force_cell_ocr: bool = False,
     format_mode: str = "reading_order",
 ) -> dict:
     """Extract a complete page preserving table structures in reading order."""
@@ -192,18 +196,39 @@ def extract_page_with_table_awareness(
         page, page_number=page_number, dpi=dpi, force_cell_ocr=force_cell_ocr
     )
     if not tables:
-        # Fall back to standard recognition if no table is present
-        pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY, alpha=False)
-        res = recognize_image(pix.tobytes("pnm"), language="ben+eng", dpi=dpi)
-        return {
-            "page": page_number,
-            "has_tables": False,
-            "table_count": 0,
-            "tables": [],
-            "text": res["text"],
-            "mean_confidence": res["mean_confidence"],
-            "word_count": res["word_count"],
-        }
+        native_text = page.get_text("text", sort=True).strip()
+        if native_text and not force_cell_ocr:
+            return {
+                "page": page_number,
+                "has_tables": False,
+                "table_count": 0,
+                "tables": [],
+                "text": native_text,
+                "mean_confidence": 100.0,
+                "word_count": len(native_text.split()),
+            }
+        try:
+            pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY, alpha=False)
+            res = recognize_image(pix.tobytes("pnm"), language="ben+eng", dpi=dpi)
+            return {
+                "page": page_number,
+                "has_tables": False,
+                "table_count": 0,
+                "tables": [],
+                "text": res["text"],
+                "mean_confidence": res["mean_confidence"],
+                "word_count": res["word_count"],
+            }
+        except RuntimeError:
+            return {
+                "page": page_number,
+                "has_tables": False,
+                "table_count": 0,
+                "tables": [],
+                "text": native_text,
+                "mean_confidence": 100.0 if native_text else 0.0,
+                "word_count": len(native_text.split()),
+            }
 
     # If tables are present, extract non-table sections and insert table content
     page_segments = []
@@ -214,9 +239,18 @@ def extract_page_with_table_awareness(
         if t_y0 > current_y + 10:
             # Segment above table
             clip = pymupdf.Rect(0, current_y, page.rect.width, t_y0)
-            pix = page.get_pixmap(dpi=dpi, clip=clip, colorspace=pymupdf.csGRAY, alpha=False)
-            res = recognize_image(pix.tobytes("pnm"), language="ben+eng", dpi=dpi)
-            seg_text = res["text"].strip()
+            native_seg = page.get_text("text", clip=clip).strip()
+            if native_seg and not force_cell_ocr:
+                seg_text = native_seg
+            else:
+                try:
+                    pix = page.get_pixmap(
+                        dpi=dpi, clip=clip, colorspace=pymupdf.csGRAY, alpha=False
+                    )
+                    res = recognize_image(pix.tobytes("pnm"), language="ben+eng", dpi=dpi)
+                    seg_text = res["text"].strip()
+                except RuntimeError:
+                    seg_text = native_seg
             if seg_text:
                 page_segments.append(seg_text)
 
@@ -230,9 +264,16 @@ def extract_page_with_table_awareness(
     # Segment below last table
     if current_y + 10 < page.rect.height:
         clip = pymupdf.Rect(0, current_y, page.rect.width, page.rect.height)
-        pix = page.get_pixmap(dpi=dpi, clip=clip, colorspace=pymupdf.csGRAY, alpha=False)
-        res = recognize_image(pix.tobytes("pnm"), language="ben+eng", dpi=dpi)
-        seg_text = res["text"].strip()
+        native_seg = page.get_text("text", clip=clip).strip()
+        if native_seg and not force_cell_ocr:
+            seg_text = native_seg
+        else:
+            try:
+                pix = page.get_pixmap(dpi=dpi, clip=clip, colorspace=pymupdf.csGRAY, alpha=False)
+                res = recognize_image(pix.tobytes("pnm"), language="ben+eng", dpi=dpi)
+                seg_text = res["text"].strip()
+            except RuntimeError:
+                seg_text = native_seg
         if seg_text:
             page_segments.append(seg_text)
 

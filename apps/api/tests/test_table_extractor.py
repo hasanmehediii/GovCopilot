@@ -59,3 +59,19 @@ def test_page_without_tables_falls_back_cleanly(tmp_path):
         res = extract_page_with_table_awareness(doc[0], page_number=1)
         assert not res["has_tables"]
         assert res["table_count"] == 0
+        assert "Plain document without tables" in res["text"]
+
+
+def test_extract_page_when_tesseract_missing_falls_back_to_native(tmp_path, monkeypatch):
+    """Ensure CI runners without Tesseract never crash on page extraction."""
+    monkeypatch.setattr("services.ingestion.tesseract_ocr.shutil.which", lambda _: None)
+    path = tmp_path / "plain.pdf"
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((72, 100), "Plain document fallback text.")
+        doc.save(path)
+
+    with pymupdf.open(path) as doc:
+        res = extract_page_with_table_awareness(doc[0], page_number=1, force_cell_ocr=True)
+        assert not res["has_tables"]
+        assert "Plain document fallback text" in res["text"]
