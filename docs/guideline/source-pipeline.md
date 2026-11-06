@@ -103,6 +103,28 @@ docker compose --profile tools run --rm --no-deps tools python -m services.inges
 Extraction exits 0 for extracted text, 2 for OCR/review required, and 1 on failure.
 All source files and generated artifacts above are git-ignored. No PDF is committed.
 
+## Collector resource limits and safe retries
+
+The acquisition CLI and worker reject a new source ID when the same PDF SHA-256
+already exists in the candidate register, approved register or raw files. Reuse the
+original ID to retry: complete stored PDFs/exports are reused after checking the PDF
+hash. Changed bytes require a new edition ID. Candidate CSV cells are escaped for
+spreadsheet formula safety; provenance JSON retains the original title. Source IDs
+and filenames are decoded when reading the CSV for retries or approved ingestion.
+
+Each HTTP request has a 120-second monotonic deadline across redirects/retry waits,
+checked as bytes arrive. A blocked read retains at most a 30-second timeout;
+robots requests have their own budget. Public DNS checks run before every hop,
+including robots requests. Deployment egress restrictions remain necessary against
+DNS rebinding because the check does not pin the connection's address.
+
+Collector PDF extraction and worker OCR run in a child process: 180 seconds elapsed,
+120 seconds CPU and 1 GiB memory, with 64 MiB reports. Windows enforces aggregate
+CPU/memory via a Job Object; POSIX enforces per-process CPU/address-space limits.
+Failed/unsupported isolation is terminal and leaves existing exports untouched.
+These limits apply to acquisition, including queued OCR; the direct review CLI
+below and the indexer do not use this process wrapper.
+
 ## Repair scanned or garbled Bengali text with OCR
 
 The Docker tools/test images include Tesseract and `ben`/`eng` language data. API

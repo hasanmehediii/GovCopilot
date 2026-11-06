@@ -13,7 +13,7 @@ from services.common.config import ROOT
 from services.ingestion import acquire, jobs
 from services.ingestion.collector_lock import CollectorRuntimeError, collector_lock
 from services.ingestion.job_contracts import AcquisitionRequest
-from services.ingestion.ocr_pipeline import write_extraction
+from services.ingestion.pdf_sandbox import write_extraction
 from services.ingestion.source_policy import SITES
 
 logger = structlog.get_logger()

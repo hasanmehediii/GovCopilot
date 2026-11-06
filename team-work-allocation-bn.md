@@ -34,6 +34,11 @@
 | **Farhan** | Frontend, source/review experience ও UI verification | কর্মকর্তার ব্যবহারযোগ্য বাংলা interface এবং desktop/mobile flow |
 | **Nafisha** | Source preparation, OCR review, labelled questions ও documentation | যাচাইকৃত corpus package এবং source/page-সহ evaluation labels |
 
+**PII preview ownership (৬ নভেম্বর ২০২৬, issue #36):** `services/pii/`-এর
+implementation ও format regression tests-এর দায়িত্ব **Mehedi**; security review-এর
+দায়িত্ব **Akram**। RTI preview-তে মানব review প্রয়োজন। Secure vault, PDF redaction
+ও production PII recognition আলাদা ভবিষ্যৎ কাজ।
+
 ## Mehedi — Product ও টিম সমন্বয়
 
 ### এখনকার কাজ
