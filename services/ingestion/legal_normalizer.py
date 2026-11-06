@@ -22,6 +22,7 @@ CLAUSE_REPLACEMENTS = [
     (re.compile(r"\bচে\)"), "(চ)"),
     (re.compile(r"\b৬৩\)"), "(ঙ)"),
     (re.compile(r"(?<!\()([ক-হ])\)"), r"(\1)"),
+    (re.compile(r"^\s*S[\|।]\s+", re.MULTILINE), "১। "),
     (re.compile(r"^\s*ol\s+", re.MULTILINE), "৩। "),
     (re.compile(r"^\s*81\s+", re.MULTILINE), "৪। "),
     (re.compile(r"^\s*8\)\s*", re.MULTILINE), "৪) "),

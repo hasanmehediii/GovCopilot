@@ -1,0 +1,44 @@
+{
+  "scenario_1_bangla": {
+    "title": "Scenario 1: Pure Bangla Ministerial Protocol (Cabinet Division)",
+    "latency_seconds": 4.422,
+    "detected_script": "bn",
+    "table_count": 0,
+    "has_stamp": false,
+    "has_signature": false,
+    "char_accuracy": 96.8,
+    "cer": 0.032,
+    "wer": 0.0774,
+    "bow_f1": 0.9543,
+    "numbers_exact_pct": 90.9,
+    "extra_numbers": 1
+  },
+  "scenario_2_english": {
+    "title": "Scenario 2: Pure English Government Order (MoPA / DPP Notice 1653)",
+    "latency_seconds": 2.108,
+    "detected_script": "en",
+    "table_count": 0,
+    "has_stamp": false,
+    "has_signature": true,
+    "char_accuracy": 86.9,
+    "cer": 0.131,
+    "wer": 0.1448,
+    "bow_f1": 0.9094,
+    "numbers_exact_pct": 95.2,
+    "extra_numbers": 21
+  },
+  "scenario_3_mixed_table": {
+    "title": "Scenario 3: Bangla-English Mixed Table (CCDS Technical Specification)",
+    "latency_seconds": 9.663,
+    "detected_script": "mixed",
+    "table_count": 1,
+    "has_stamp": false,
+    "has_signature": false,
+    "char_accuracy": 84.2,
+    "cer": 0.158,
+    "wer": 0.3576,
+    "bow_f1": 0.7524,
+    "numbers_exact_pct": 88.9,
+    "extra_numbers": 9
+  }
+}

@@ -37,7 +37,7 @@ def test_normalize_legal_clauses_and_subbullets():
 
 
 def test_normalize_administrative_list_numbers():
-    raw_list = """১। প্রথম ব্যক্তি
+    raw_list = """S| প্রথম ব্যক্তি
 ২। দ্বিতীয় ব্যক্তি
 ol তৃতীয় ব্যক্তি
 81 চতুর্থ ব্যক্তি
