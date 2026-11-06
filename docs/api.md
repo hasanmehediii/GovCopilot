@@ -64,3 +64,5 @@ codes, worker setup and the default-off operator boundary.
 See [API examples](guideline/api-examples.md) for real request, response and error bodies
 for every endpoint, and the [backend setup checklist](guideline/backend-setup-checklist.md)
 for setup, migration, worker and verification steps.
+The [backend contract](guideline/backend-contract.md) lists the fields evaluation relies on
+and which MCP tools the Q&A workflow may call.

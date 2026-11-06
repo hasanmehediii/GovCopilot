@@ -56,6 +56,7 @@ using synthetic fixtures is engineering evidence, not evidence of legal accuracy
 - [Branching, commits and review](development-workflow.md)
 - [Backend setup, migration and worker checklist](backend-setup-checklist.md)
 - [API request, response and error examples](api-examples.md)
+- [Backend contract for retrieval, evaluation and Q&A tools](backend-contract.md) (draft, for Sojib to confirm)
 - [Collection/extraction Docker runbook](source-pipeline.md)
 - [Proposal: bounded agentic RAG](agent-design.md) (for review; not implemented)
 - [Current status and verification](../status/README.md)
