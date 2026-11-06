@@ -150,6 +150,8 @@ def apply_ocr(
         doc_page = document[entry["page"] - 1]
         stamp_sig = analyze_page_stamps_and_signatures(doc_page)
         detected_script = detect_page_script(recognized["text"])
+        raw_text = recognized.get("raw_text", recognized["text"])
+        normalized_text = recognized.get("normalized_text", recognized["text"])
         pages[index] = {
             "page": entry["page"],
             "extraction_method": "ocr",
@@ -164,6 +166,9 @@ def apply_ocr(
             "signatures": stamp_sig["signatures"],
             "ocr": {key: value for key, value in recognized.items() if key != "text"},
             "text": recognized["text"],
+            "raw_text": raw_text,
+            "raw_ocr_text": raw_text,
+            "normalized_text": normalized_text,
             **diagnostics,
         }
 

@@ -204,8 +204,20 @@ def test_tsv_parser_preserves_lines_and_bengali():
     header = "block_num\tpar_num\tline_num\tconf\ttext\n"
     result = parse_tsv(header + "1\t1\t1\t90\tবাংলা\n1\t1\t1\t80\tপরীক্ষা\n1\t1\t2\t70\tনথি\n")
     assert result["text"] == "বাংলা পরীক্ষা\nনথি"
+    assert result["raw_text"] == "বাংলা পরীক্ষা\nনথি"
+    assert result["normalized_text"] == "বাংলা পরীক্ষা\nনথি"
     assert result["mean_confidence"] == 80
     assert result["word_count"] == 3
+
+
+def test_tsv_parser_preserves_raw_text_and_skips_bengali_norm_for_english():
+    header = "block_num\tpar_num\tline_num\tconf\ttext\n"
+    tsv_content = header + "1\t1\t1\t95\tRosy\n1\t1\t1\t90\tat\n1\t1\t2\t85\t81\n"
+    result = parse_tsv(tsv_content, language="eng")
+    assert result["raw_text"] == "Rosy at\n81"
+    assert result["text"] == "Rosy at\n81"
+    assert "২০১৯" not in result["text"]
+    assert "৪।" not in result["text"]
 
 
 def test_tsv_parser_rejects_plain_text_output():

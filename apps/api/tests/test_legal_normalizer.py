@@ -66,3 +66,14 @@ def test_normalize_administrative_lexicon():
 
     assert "ক্ষুদ্র নৃ-গোষ্ঠী" in normalize_bengali_legal_text("RE TOMY কল্যাণ তহবিল")
     assert "০৯ আগস্ট" in normalize_bengali_legal_text("তারিখ: od TPG ২০২৩")
+
+
+def test_normalize_english_text_not_mutated():
+    # Pure English text containing words like Rosy, ol, 81 must NOT be rewritten
+    english_raw = "Rosy lives at 81 Main Street. She has an ol friend."
+    assert normalize_bengali_legal_text(english_raw) == english_raw
+
+    # English name inside mixed context without Bengali adjacency must not turn into 2019
+    mixed = "Official contact is Ms. Rosy Akter for the department."
+    assert "Rosy" in normalize_bengali_legal_text(mixed)
+    assert "২০১৯" not in normalize_bengali_legal_text(mixed)
