@@ -21,12 +21,13 @@ def normalize_bengali_ocr(text: str) -> str:
     return normalize_bengali_legal_text(text)
 
 
-def parse_tsv(value: str) -> dict:
+def parse_tsv_detailed(value: str) -> dict:
+    """Parse Tesseract TSV output into lines, word confidences, and bounding boxes."""
     reader = csv.DictReader(io.StringIO(value), delimiter="\t", quoting=csv.QUOTE_NONE)
-    # Without its tsv config Tesseract prints plain text, which would parse as empty.
     if not TSV_FIELDS.issubset(reader.fieldnames or []):
         raise RuntimeError("Tesseract did not return TSV output; check its tessdata configs.")
     lines = {}
+    tokens = []
     confidence = []
     for row in reader:
         text = (row.get("text") or "").strip()
@@ -37,11 +38,32 @@ def parse_tsv(value: str) -> dict:
         score = float(row["conf"])
         if score >= 0:
             confidence.append(score)
+        tokens.append(
+            {
+                "text": text,
+                "conf": score,
+                "left": int(row.get("left", 0)),
+                "top": int(row.get("top", 0)),
+                "width": int(row.get("width", 0)),
+                "height": int(row.get("height", 0)),
+                "line_key": key,
+            }
+        )
     raw_text = "\n".join(" ".join(words) for words in lines.values())
     return {
         "text": normalize_bengali_ocr(raw_text),
         "mean_confidence": round(sum(confidence) / len(confidence), 2) if confidence else 0,
         "word_count": len(confidence),
+        "tokens": tokens,
+    }
+
+
+def parse_tsv(value: str) -> dict:
+    detailed = parse_tsv_detailed(value)
+    return {
+        "text": detailed["text"],
+        "mean_confidence": detailed["mean_confidence"],
+        "word_count": detailed["word_count"],
     }
 
 
@@ -108,7 +130,14 @@ def render_page(page: pymupdf.Page, dpi: int = 300) -> bytes:
     return image.tobytes("pnm")
 
 
-def recognize_image(image: bytes, language: str = "ben+eng", dpi: int = 300) -> dict:
+def recognize_image(
+    image: bytes,
+    language: str = "ben+eng",
+    dpi: int = 300,
+    psm: int = 3,
+    oem: int = 1,
+    detailed: bool = False,
+) -> dict:
     binary = tesseract_binary()
     check_languages(language)
     tessdata = resolve_tessdata_dir()
@@ -126,9 +155,9 @@ def recognize_image(image: bytes, language: str = "ben+eng", dpi: int = 300) -> 
                 "--dpi",
                 str(dpi),
                 "--oem",
-                "1",
+                str(oem),
                 "--psm",
-                "3",
+                str(psm),
                 "tsv",
             ],
             input=image,
@@ -142,8 +171,68 @@ def recognize_image(image: bytes, language: str = "ben+eng", dpi: int = 300) -> 
     stderr = result.stderr.decode("utf-8", errors="replace")
     if result.returncode or "Failed loading language" in stderr:
         raise RuntimeError("Tesseract failed: " + stderr[:400])
-    return {**parse_tsv(result.stdout.decode("utf-8")), "language": language, "dpi": dpi}
+    raw_tsv = result.stdout.decode("utf-8")
+    parsed = parse_tsv_detailed(raw_tsv) if detailed else parse_tsv(raw_tsv)
+    return {**parsed, "language": language, "dpi": dpi, "psm": psm}
 
 
-def recognize_page(page: pymupdf.Page, language: str = "ben+eng", dpi: int = 300) -> dict:
-    return recognize_image(render_page(page, dpi), language, dpi)
+def two_pass_voting_ocr(
+    image: bytes,
+    language: str = "ben+eng",
+    dpi: int = 300,
+    confidence_threshold: float = 80.0,
+    detailed: bool = False,
+) -> dict:
+    """Perform selective two-pass OCR voting using PSM 3 and PSM 6 for low-confidence blocks."""
+    pass1 = recognize_image(image, language=language, dpi=dpi, psm=3, detailed=True)
+    p1_conf = pass1.get("mean_confidence", 0)
+
+    # Fast path: if Pass 1 exceeds confidence threshold, return immediately without extra latency
+    if p1_conf >= confidence_threshold:
+        if not detailed:
+            pass1.pop("tokens", None)
+        return {**pass1, "voting_applied": False, "selected_pass": 1}
+
+    # Pass 2: Assume a single uniform block of text (PSM 6)
+    try:
+        pass2 = recognize_image(image, language=language, dpi=dpi, psm=6, detailed=True)
+        p2_conf = pass2.get("mean_confidence", 0)
+    except Exception:
+        if not detailed:
+            pass1.pop("tokens", None)
+        return {**pass1, "voting_applied": False, "selected_pass": 1}
+
+    # If Pass 2 has noticeably higher confidence, adopt it
+    if p2_conf > p1_conf + 3.0:
+        if not detailed:
+            pass2.pop("tokens", None)
+        return {
+            **pass2,
+            "voting_applied": True,
+            "selected_pass": 2,
+            "pass1_confidence": p1_conf,
+            "pass2_confidence": p2_conf,
+        }
+
+    if not detailed:
+        pass1.pop("tokens", None)
+    return {
+        **pass1,
+        "voting_applied": True,
+        "selected_pass": 1,
+        "pass1_confidence": p1_conf,
+        "pass2_confidence": p2_conf,
+    }
+
+
+def recognize_page(
+    page: pymupdf.Page,
+    language: str = "ben+eng",
+    dpi: int = 300,
+    psm: int = 3,
+    two_pass: bool = False,
+) -> dict:
+    image = render_page(page, dpi)
+    if two_pass:
+        return two_pass_voting_ocr(image, language=language, dpi=dpi)
+    return recognize_image(image, language=language, dpi=dpi, psm=psm)

@@ -6,7 +6,6 @@ from dataclasses import asdict, dataclass
 import pymupdf
 
 from services.ingestion.legal_normalizer import normalize_bengali_legal_text
-from services.ingestion.ocr_pipeline import broken_bengali_sequences
 from services.ingestion.tesseract_ocr import recognize_image
 
 
@@ -105,6 +104,8 @@ def extract_tables_from_page(
         return []
 
     # Check overall page native text health
+    from services.ingestion.ocr_pipeline import broken_bengali_sequences
+
     page_native = page.get_text("text").strip()
     page_broken = broken_bengali_sequences(page_native)
     should_ocr_cells = force_cell_ocr or (not page_native) or (page_broken >= 2)
