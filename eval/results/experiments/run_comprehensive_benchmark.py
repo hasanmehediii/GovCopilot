@@ -12,9 +12,9 @@ import pymupdf
 
 from eval.results.experiments.ocr.score import score_page
 from services.ingestion.legal_normalizer import normalize_bengali_legal_text
-from services.ingestion.ocr_pipeline import detect_page_script, inspect_pdf
+from services.ingestion.ocr_pipeline import inspect_pdf
 from services.ingestion.table_extractor import extract_page_with_table_awareness
-from services.ingestion.tesseract_ocr import recognize_image, two_pass_voting_ocr
+from services.ingestion.tesseract_ocr import two_pass_voting_ocr
 
 ROOT = Path(__file__).resolve().parents[3]
 OCR_EXP = ROOT / "eval" / "results" / "experiments" / "ocr"
@@ -200,12 +200,18 @@ def run_new_evaluation_resources():
 
         print(f"\n[{entry['name']}]")
         print(f"  * Detected Script: {entry['detected_script']} | Tables: {entry['table_count']}")
-        print(f"  * Stamp Detected: {entry['has_stamp']} | Signature Detected: {entry['has_signature']}")
+        print(
+            f"  * Stamp Detected: {entry['has_stamp']} | "
+            f"Signature Detected: {entry['has_signature']}"
+        )
         print(f"  * Latency: {entry['latency_seconds']}s | Confidence: {entry['mean_confidence']}%")
         print(f"  * Character Accuracy: {entry['char_accuracy']}% (CER: {entry['cer']})")
         print(f"  * Word Error Rate: {entry['wer']*100:.2f}%")
         print(f"  * Retrieval Fidelity (BoW-F1): {entry['bow_f1']}")
-        print(f"  * Numbers Exact Match: {entry['numbers_exact']}% (Spurious: {entry['extra_numbers']})")
+        print(
+            f"  * Numbers Exact Match: {entry['numbers_exact']}% "
+            f"(Spurious: {entry['extra_numbers']})"
+        )
 
     summary_part_b = {
         "dataset": "new_unseen_scenarios",
@@ -225,7 +231,9 @@ def main():
         "part_b_new_scenarios": part_b,
     }
 
-    report_path = ROOT / "eval" / "results" / "experiments" / "comprehensive_statistical_results.json"
+    report_path = (
+        ROOT / "eval" / "results" / "experiments" / "comprehensive_statistical_results.json"
+    )
     report_path.write_text(json.dumps(full_report, indent=2, ensure_ascii=False), encoding="utf-8")
     print("\n" + "=" * 80)
     print(f"Complete statistical benchmark saved to: {report_path.name}")
