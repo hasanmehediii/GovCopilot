@@ -34,6 +34,13 @@ next-env.d.ts
 /data/reviewed/
 /eval/results/*
 !/eval/results/.gitkeep
+# Experiment code, rules, references and logs are tracked; page images and engine outputs are not.
+!/eval/results/experiments/
+/eval/results/experiments/*/*
+!/eval/results/experiments/*/*.py
+!/eval/results/experiments/*/*.md
+!/eval/results/experiments/*/*.json
+!/eval/results/experiments/ocr/ref/
 /outputs/
 *.db
 *.db-*

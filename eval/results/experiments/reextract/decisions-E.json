@@ -1,0 +1,27 @@
+{
+ "MOPA-005-p1": {},
+ "_notes": {
+  "MOPA-005-p2": "Un-itemized converter artefacts remain in merged text: L20 'ঝঁুকির' (printed ঝুঁকির) and 'তঁাদের' (printed তাঁদের) a few lines later.",
+  "MOPA-005-p10": "Un-itemized artefact: (ক) line 'অশস্নীল' (printed অশ্লীল). Also L11 trailing 'এর' (printed at the right end of the (ঘ) line) sits on its own line in final text; not lost.",
+  "MOPA-005-p13": "Un-itemized artefacts: L15 'তঁার' (printed তাঁর); row ৮ 'বিরম্নপ' (printed বিরূপ).",
+  "MOPA-005-p14": "Un-itemized artefact: row ১৫ 'ভাচুর্য়াল প্রাইভেট নেটওয়ার্ক' (printed ভার্চুয়াল)."
+ },
+ "MOPA-005-p2": {},
+ "MOPA-005-p3": {},
+ "MOPA-005-p4": {},
+ "MOPA-005-p5": {},
+ "MOPA-005-p6": {},
+ "MOPA-005-p7": {},
+ "MOPA-005-p8": {},
+ "MOPA-005-p9": {},
+ "MOPA-005-p10": {},
+ "MOPA-005-p11": {},
+ "MOPA-005-p12": {},
+ "MOPA-005-p13": {
+  "54": "৪.",
+  "101": "ত্রুটি"
+ },
+ "MOPA-005-p14": {},
+ "MOPA-005-p15": {},
+ "CAB-008-p1": {}
+}
