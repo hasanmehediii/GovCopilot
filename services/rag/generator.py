@@ -20,6 +20,11 @@ NO_ANSWER_IN_EXCERPTS = {
     "bn": "পাওয়া অংশগুলোতে এই প্রশ্নের উত্তর নেই। নিচের উৎসগুলো দেখে যাচাই করুন।",
     "en": "The retrieved excerpts do not answer this question. Review the sources below.",
 }
+MODEL_TIMEOUT_ANSWER = {
+    "bn": "উত্তর তৈরিতে নির্ধারিত সময় শেষ হয়েছে। নিচের প্রাপ্ত অংশগুলো দেখে যাচাই করুন।",
+    "en": "The answer model took too long to respond on this machine. "
+    "Retrieved source excerpts are shown below.",
+}
 
 SYSTEM_PROMPT = (
     "Answer only from the supplied source excerpts. "
@@ -53,7 +58,7 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
     ]
     settings = get_settings()
     try:
-        async with httpx.AsyncClient(timeout=120) as client:
+        async with httpx.AsyncClient(timeout=settings.ollama_timeout_seconds) as client:
             response = await client.post(
                 settings.ollama_base_url + "/api/chat",
                 json={
@@ -89,6 +94,14 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
         check_numbers_supported(output.answer, citations, question)
         check_claim_grounding(output.answer, citations)
         return AskResponse(answer=output.answer, citations=citations, status="grounded", **base)
+    except httpx.TimeoutException:
+        return AskResponse(
+            answer=MODEL_TIMEOUT_ANSWER[_language(language)],
+            status="model_unavailable",
+            warnings=search.warnings + ["model_timeout"],
+            language=language,
+            evidence=search.evidence,
+        )
     except httpx.HTTPError:
         return AskResponse(
             answer="Local answer model unavailable. Retrieved source excerpts are shown below.",

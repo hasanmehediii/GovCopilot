@@ -178,3 +178,20 @@ async def test_contradicting_answer_fails_guardrail_in_generator(monkeypatch):
     answer = await generator.generate_answer("Leave rules?", "en", SearchResult(evidence=[ev]))
     assert answer.status == "invalid_citations"
     assert not answer.citations
+
+
+@pytest.mark.asyncio
+async def test_generator_handles_ollama_timeout_explicitly(monkeypatch):
+    def timeout_respond(request):
+        raise httpx.ReadTimeout("Ollama took too long")
+
+    client = httpx.AsyncClient
+    monkeypatch.setattr(
+        generator.httpx,
+        "AsyncClient",
+        lambda **kwargs: client(transport=httpx.MockTransport(timeout_respond), **kwargs),
+    )
+    answer = await generator.generate_answer("q", "en", SearchResult(evidence=[evidence()]))
+    assert answer.status == "model_unavailable"
+    assert "model_timeout" in answer.warnings
+    assert "too long" in answer.answer
