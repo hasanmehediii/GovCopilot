@@ -62,6 +62,19 @@ def public_job(job: AcquisitionJob) -> dict:
     }
 
 
+# Retries of one job need few distinct keys; beyond this the job is returned without storing
+# the key, so new keys cannot grow the table without limit.
+MAX_KEYS_PER_JOB = 20
+
+
+def key_count(session: Session, job_id: str) -> int:
+    return session.scalar(
+        select(func.count())
+        .select_from(AcquisitionRequestKey)
+        .where(AcquisitionRequestKey.job_id == job_id)
+    )
+
+
 def enqueue(request: AcquisitionRequest) -> dict:
     require_enabled()
     payload = request.model_dump(exclude={"idempotency_key"})
@@ -78,19 +91,27 @@ def enqueue(request: AcquisitionRequest) -> dict:
             select(AcquisitionJob).where(AcquisitionJob.active_key == fingerprint)
         )
         if existing is not None:
-            if key:
+            if key and key_count(session, existing.id) < MAX_KEYS_PER_JOB:
                 session.add(
                     AcquisitionRequestKey(key=key, fingerprint=fingerprint, job_id=existing.id)
                 )
             return {"created": False, "job": public_job(existing)}
+        settings = get_settings()
         count = session.scalar(
             select(func.count())
             .select_from(AcquisitionJob)
             .where(AcquisitionJob.status.in_(["queued", "running"]))
         )
-        if count >= get_settings().acquisition_max_pending:
+        if count >= settings.acquisition_max_pending:
             raise QueueError("queue_full")
         now = time.time()
+        created_today = session.scalar(
+            select(func.count())
+            .select_from(AcquisitionJob)
+            .where(AcquisitionJob.created_at >= now - 24 * 60 * 60)
+        )
+        if created_today >= settings.acquisition_max_daily:
+            raise QueueError("daily_limit")
         job = AcquisitionJob(
             id=str(uuid4()),
             active_key=fingerprint,

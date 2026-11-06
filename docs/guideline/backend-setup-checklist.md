@@ -55,6 +55,9 @@ Revision ইতিহাস: `0001` documents/chunks/audit, `0002` reviewed text
       `mcp`/`api`/`web` running; http://127.0.0.1:8000/api/health-এ `driver` = `postgresql`।
 - [ ] বন্ধ করা: `docker compose --profile app down` (data volume থাকে)।
       `down -v` database volume মুছে ফেলে; real data থাকলে চালিও না।
+      ইচ্ছাকৃতভাবে database মুছলে audit anchor-এ পুরোনো শেষ event থেকে যায়, তাই
+      `/api/audit/verify` `anchored_event_missing` দেখাবে। শুধু ইচ্ছাকৃত reset-এর পরে
+      `data/local/audit-anchor.json` মুছে দাও ([#26](https://github.com/hasanmehediii/GovCopilot/issues/26))।
 
 Docker-এর PostgreSQL আর host-এর SQLite আলাদা database। একটিতে ingest করলে অন্যটিতে আসে না।
 
@@ -129,6 +132,20 @@ database চালু আছে কি না ও migration হয়েছে �
 
 **`/api/ask` 503।** API log-এ `question_failed` খোঁজো; `error_type` ও `error_at` কারণ
 ও জায়গা দেখায় (প্রশ্নের লেখা log হয় না)। `X-Trace-Id` দিয়ে log line মেলাও।
+
+**API `400 Unknown host.`।** API শুধু `127.0.0.1`, `localhost`, `[::1]` ও Docker-এর `api`
+নামে সাড়া দেয় (অন্য website থেকে DNS rebinding আটকাতে, [#25](https://github.com/hasanmehediii/GovCopilot/issues/25))।
+অন্য নামে app খুললে `.env`-এ `API_ALLOWED_HOSTS`-এ সেই নাম যোগ করো।
+
+**`403 Cross-site requests are not allowed.`।** অন্য website থেকে browser-এর request বন্ধ।
+নিজের web app (`/api` proxy) বা curl/script-এ এটা হয় না।
+
+**`413 Request body is too large.` বা `/api/ask` `429`।** Body সীমা `API_MAX_BODY_BYTES`
+(default 256 KB); একসাথে সর্বোচ্চ `ASK_MAX_CONCURRENT` (default 2) প্রশ্ন
+([#27](https://github.com/hasanmehediii/GovCopilot/issues/27))। ধীর CPU-তে একটা উত্তর শেষ হলে আবার চেষ্টা করো।
+
+**Audit verify `anchor_unreadable` / `anchor_mismatch` / `anchored_event_missing`।** Audit
+log বদলানো বা মোছা হয়েছে, অথবা anchor file নষ্ট। ফাইল মুছে সমস্যা ঢেকো না; আগে টিমকে জানাও।
 
 **Worker container `Exited (0)`।** Feature বন্ধ; log-এ
 `Worker unavailable: acquisition_disabled` থাকবে। `.env` ঠিক করে আবার `up -d` দাও।

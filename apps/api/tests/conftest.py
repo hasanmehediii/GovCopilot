@@ -12,6 +12,16 @@ from services.common.config import ROOT, get_settings
 from services.common.database import get_engine
 
 
+@pytest.fixture(autouse=True)
+def isolated_settings(tmp_path, monkeypatch):
+    # Never write the audit anchor into the real data/local; allow TestClient's host.
+    monkeypatch.setenv("AUDIT_ANCHOR_FILE", str(tmp_path / "audit-anchor.json"))
+    monkeypatch.setenv("API_ALLOWED_HOSTS", '["testserver", "test", "127.0.0.1", "localhost"]')
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
 @pytest.fixture
 def database(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "sqlite:///" + (tmp_path / "test.db").as_posix())

@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     redis_url: str = "redis://127.0.0.1:6379/0"
     enable_acquisition_jobs: bool = False
     acquisition_max_pending: int = Field(default=100, ge=1, le=1000)
+    acquisition_max_daily: int = Field(default=500, ge=1, le=10000)
+    # Host headers the API answers (port ignored). Blocks DNS rebinding from other websites.
+    api_allowed_hosts: list[str] = ["127.0.0.1", "localhost", "[::1]", "api"]
+    # Host headers the MCP server answers ("name:*" = any port); browsers are never allowed.
+    mcp_allowed_hosts: list[str] = ["127.0.0.1:*", "localhost:*", "[::1]:*", "mcp:*"]
+    api_max_body_bytes: int = Field(default=256 * 1024, ge=1024, le=16 * 1024 * 1024)
+    ask_max_concurrent: int = Field(default=2, ge=1, le=32)
+    audit_anchor_file: Path = Path("data/local/audit-anchor.json")
 
     @field_validator("database_url")
     @classmethod
@@ -35,6 +43,11 @@ class Settings(BaseSettings):
                 path = ROOT / path
             return "sqlite:///" + path.as_posix()
         return value
+
+    @field_validator("audit_anchor_file")
+    @classmethod
+    def absolute_anchor_path(cls, value: Path) -> Path:
+        return value if value.is_absolute() else ROOT / value
 
 
 @lru_cache
