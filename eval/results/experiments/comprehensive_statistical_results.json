@@ -1,0 +1,157 @@
+{
+  "timestamp": "2026-11-06 22:57:04",
+  "part_a_repository_core": {
+    "dataset": "repository_core_7_resources",
+    "total_characters": 4970,
+    "mean_character_accuracy": 83.48,
+    "mean_cer": 0.1652,
+    "mean_wer": 0.2779,
+    "mean_bow_f1": 0.7343,
+    "mean_numbers_exact": 91.2,
+    "total_extra_numbers": 11,
+    "total_latency_seconds": 7.69,
+    "documents": {
+      "CAB-008-p2": {
+        "chars": 1040,
+        "cer": 0.0288,
+        "char_accuracy": 97.12,
+        "wer": 0.084,
+        "bow_f1": 0.916,
+        "numbers_exact": 100.0,
+        "extra_numbers": 0,
+        "latency": 1.625,
+        "mean_confidence": 86.56,
+        "voting_applied": true,
+        "selected_pass": 2
+      },
+      "MOPA-001-p1": {
+        "chars": 446,
+        "cer": 0.2578,
+        "char_accuracy": 74.22,
+        "wer": 0.3636,
+        "bow_f1": 0.6545,
+        "numbers_exact": 65.4,
+        "extra_numbers": 7,
+        "latency": 0.754,
+        "mean_confidence": 67.61,
+        "voting_applied": true,
+        "selected_pass": 2
+      },
+      "MOPA-002-p21": {
+        "chars": 870,
+        "cer": 0.1885,
+        "char_accuracy": 81.15,
+        "wer": 0.3246,
+        "bow_f1": 0.6784,
+        "numbers_exact": 100.0,
+        "extra_numbers": 1,
+        "latency": 1.222,
+        "mean_confidence": 68.45,
+        "voting_applied": true,
+        "selected_pass": 2
+      },
+      "MOPA-002-p3": {
+        "chars": 709,
+        "cer": 0.3935,
+        "char_accuracy": 60.65,
+        "wer": 0.5238,
+        "bow_f1": 0.5263,
+        "numbers_exact": 60.0,
+        "extra_numbers": 1,
+        "latency": 1.051,
+        "mean_confidence": 65.13,
+        "voting_applied": true,
+        "selected_pass": 1
+      },
+      "MOPA-003-p2": {
+        "chars": 650,
+        "cer": 0.2292,
+        "char_accuracy": 77.08,
+        "wer": 0.4342,
+        "bow_f1": 0.5752,
+        "numbers_exact": 100.0,
+        "extra_numbers": 2,
+        "latency": 1.053,
+        "mean_confidence": 60.74,
+        "voting_applied": true,
+        "selected_pass": 2
+      },
+      "MOPA-004-p2": {
+        "chars": 608,
+        "cer": 0.0296,
+        "char_accuracy": 97.04,
+        "wer": 0.0946,
+        "bow_f1": 0.9116,
+        "numbers_exact": 100.0,
+        "extra_numbers": 0,
+        "latency": 1.034,
+        "mean_confidence": 87.06,
+        "voting_applied": true,
+        "selected_pass": 2
+      },
+      "MOPA-005-p2": {
+        "chars": 647,
+        "cer": 0.102,
+        "char_accuracy": 89.8,
+        "wer": 0.2135,
+        "bow_f1": 0.7933,
+        "numbers_exact": 100.0,
+        "extra_numbers": 0,
+        "latency": 0.956,
+        "mean_confidence": 73.08,
+        "voting_applied": true,
+        "selected_pass": 2
+      }
+    }
+  },
+  "part_b_new_scenarios": {
+    "dataset": "new_unseen_scenarios",
+    "scenarios": {
+      "scenario_1_bangla": {
+        "name": "Scenario 1: Pure Bangla (Cabinet Division Ministerial Protocol Order)",
+        "detected_script": "bn",
+        "table_count": 0,
+        "has_stamp": false,
+        "has_signature": false,
+        "mean_confidence": 90.26,
+        "latency_seconds": 4.541,
+        "char_accuracy": 96.8,
+        "cer": 0.032,
+        "wer": 0.0774,
+        "bow_f1": 0.9543,
+        "numbers_exact": 90.9,
+        "extra_numbers": 1
+      },
+      "scenario_2_english": {
+        "name": "Scenario 2: Pure English (MoPA / DPP Leave Notice 1653)",
+        "detected_script": "en",
+        "table_count": 0,
+        "has_stamp": false,
+        "has_signature": true,
+        "mean_confidence": 92.36,
+        "latency_seconds": 2.253,
+        "char_accuracy": 86.9,
+        "cer": 0.131,
+        "wer": 0.1448,
+        "bow_f1": 0.9094,
+        "numbers_exact": 95.2,
+        "extra_numbers": 21
+      },
+      "scenario_3_mixed_table": {
+        "name": "Scenario 3: Bangla-English Mixed Table (CCDS Technical Specification)",
+        "detected_script": "mixed",
+        "table_count": 1,
+        "has_stamp": false,
+        "has_signature": false,
+        "mean_confidence": 88.0,
+        "latency_seconds": 10.012,
+        "char_accuracy": 84.2,
+        "cer": 0.158,
+        "wer": 0.3576,
+        "bow_f1": 0.7524,
+        "numbers_exact": 88.9,
+        "extra_numbers": 9
+      }
+    }
+  }
+}
