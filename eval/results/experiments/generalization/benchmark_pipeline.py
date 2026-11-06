@@ -1,12 +1,12 @@
-"""Benchmark script for testing 6 newly downloaded online Bangladesh government documents.
+"""Generalization benchmark suite for evaluating GovDoc-BN v4 across unseen documents.
 
-This script executes the GovDoc-BN v4 hybrid pipeline on a balanced set of 6 brand-new,
-previously untested official government documents across four difficulty tiers:
+Evaluates the GovDoc-BN v4 hybrid pipeline against 6 brand-new, unseen Bangladesh
+government documents across four standardized difficulty tiers:
   - Easy: Digital Born-Unicode Vector SRO (NBR SRO-213)
   - Easy-Medium: Digital Extraordinary Gazette Notification (Cabinet Holiday Order)
   - Medium: Clean Scanned Official Letterhead Circular (MoPA Fuel Allocation)
-  - Hard: Scanned Mobile/CamScanner Circular with Tables (MoF Contractual Pay & Benefits)
-  - Hard: High-Res Scanned Appointment Notice with Non-Standard Font Layer (BPSC Notice)
+  - Hard: Scanned Mobile CamScanner Document with Tables (MoF Contractual Pay & Benefits)
+  - Hard: High-Res Scanned Appointment Notice with Broken Font Mapping (BPSC Notice)
   - Difficult: Multi-Column Tabular Gazette Schedule (NCSA Cyber Security Recruitment Rules)
 """
 
@@ -25,61 +25,61 @@ from services.ingestion.quality_assessment import assess_image_quality
 from services.ingestion.region_routing import segment_page_into_regions
 from services.ingestion.table_extractor import extract_tables_from_page
 
-EVAL_DIR = Path("data/new_eval")
-OUT_DIR = Path("eval/results/experiments/online_eval")
+DATA_DIR = Path("data/benchmark_samples")
+OUT_DIR = Path("eval/results/experiments/generalization")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-RESOURCES = [
+BENCHMARK_DOCUMENTS = [
     {
-        "id": "NEW-01",
+        "id": "BENCH-01",
         "tier": "Easy",
         "difficulty_desc": "Digital Born-Unicode Vector SRO",
-        "filename": "NEW-01_NBR-SRO-213-IncomeTax-2026.pdf",
+        "filename": "01-nbr-sro-213-income-tax-2026.pdf",
         "agency": "National Board of Revenue (NBR)",
         "title": "SRO 213 - Income Tax Exemption Notification (June 2026)",
         "eval_pages": None,  # all pages (1 page)
     },
     {
-        "id": "NEW-02",
+        "id": "BENCH-02",
         "tier": "Easy-Medium",
         "difficulty_desc": "Digital Extraordinary Gazette Notification",
-        "filename": "NEW-02_Cabinet-Holiday-Declaration-2026.pdf",
+        "filename": "02-cabinet-holiday-declaration-2026.pdf",
         "agency": "Cabinet Division / BGPress",
         "title": "National Revolution & Solidarity Day Holiday Order (Nov 2026)",
         "eval_pages": None,  # all pages (1 page)
     },
     {
-        "id": "NEW-03",
+        "id": "BENCH-03",
         "tier": "Medium",
         "difficulty_desc": "Scanned Official Letterhead Circular (200 DPI Monochrome)",
-        "filename": "NEW-03_MoPA-Fuel-Allocation-Circular.pdf",
+        "filename": "03-mopa-fuel-allocation-circular-2020.pdf",
         "agency": "Ministry of Public Administration (MoPA)",
         "title": "Senior Secretary Fuel Allocation Determination Circular",
         "eval_pages": None,  # all pages (1 page)
     },
     {
-        "id": "NEW-04",
+        "id": "BENCH-04",
         "tier": "Hard",
         "difficulty_desc": "Scanned Mobile CamScanner Document with Tables & Watermarks",
-        "filename": "NEW-04_MoF-Contractual-Pay-Benefits.pdf",
+        "filename": "04-mof-contractual-pay-benefits-2026.pdf",
         "agency": "Ministry of Finance (Finance Division)",
         "title": "Contractual Employment Pay and Benefits Determination (Oct 2026)",
         "eval_pages": None,  # all pages (2 pages)
     },
     {
-        "id": "NEW-05",
+        "id": "BENCH-05",
         "tier": "Hard",
         "difficulty_desc": "Degraded High-Res Scan with Broken Font Mapping Underneath",
-        "filename": "NEW-05_BPSC-Appointment-Notice-2026.pdf",
+        "filename": "05-bpsc-appointment-notice-2026.pdf",
         "agency": "Bangladesh Public Service Commission (BPSC)",
         "title": "Computer Operator Appointment & Recommendation Notice (Sept 2026)",
         "eval_pages": None,  # all pages (2 pages)
     },
     {
-        "id": "NEW-06",
+        "id": "BENCH-06",
         "tier": "Difficult",
         "difficulty_desc": "Extraordinary Gazette Multi-Column Tabular Recruitment Schedule",
-        "filename": "NEW-06_NCSA-Cyber-Security-Recruitment-Rules.pdf",
+        "filename": "06-ncsa-cyber-security-recruitment-rules-2026.pdf",
         "agency": "BGPress / Ministry of Posts, Telecom & ICT",
         "title": "National Cyber Security Agency Recruitment Rules Schedule (Nov 2026)",
         "eval_pages": [1, 2, 3, 4, 5, 6],  # representative rules & initial schedule pages
@@ -88,7 +88,7 @@ RESOURCES = [
 
 
 def benchmark_document(resource: dict) -> dict:
-    pdf_path = EVAL_DIR / resource["filename"]
+    pdf_path = DATA_DIR / resource["filename"]
     print("\n=======================================================")
     print(f"Benchmarking {resource['id']}: {resource['title']}")
     print(f"Tier: {resource['tier']} | Desc: {resource['difficulty_desc']}")
@@ -100,7 +100,6 @@ def benchmark_document(resource: dict) -> dict:
     total_pages = len(doc)
     eval_pages = resource["eval_pages"] or list(range(1, total_pages + 1))
 
-    # 1. Page-level structural analysis
     page_results = []
     total_tables = 0
     total_regions = 0
@@ -146,7 +145,7 @@ def benchmark_document(resource: dict) -> dict:
             "tables": [t.to_dict() for t in tables],
         })
 
-    # 2. Run GovDoc-BN pipeline (inspect_pdf)
+    # Pipeline inspection
     ocr_mode = "auto"
     selected_set = set(eval_pages)
     t_pipeline_start = time.perf_counter()
@@ -159,7 +158,7 @@ def benchmark_document(resource: dict) -> dict:
     )
     pipeline_duration = time.perf_counter() - t_pipeline_start
 
-    # 3. Legal normalization and entity validation
+    # Normalization & entity extraction
     extracted_text = ""
     for p in pipeline_res.get("pages", []):
         extracted_text += p.get("text", "") + "\n"
@@ -199,8 +198,8 @@ def benchmark_document(resource: dict) -> dict:
         "entity_samples": entity_dicts[:5],
     }
 
+    t_pps = result["throughput_pages_per_sec"]
     print(f"Results for {resource['id']}:")
-    t_pps = result['throughput_pages_per_sec']
     print(f"   Evaluated: {len(eval_pages)} pages in {total_duration:.2f}s ({t_pps} p/s)")
     print(f"   Characters: {len(norm_text)} | OCR Mean Conf: {result['mean_ocr_confidence']}")
     print(
@@ -213,17 +212,17 @@ def benchmark_document(resource: dict) -> dict:
 
 
 def main():
-    print("Starting GovDoc-BN v4 Benchmark on 6 Brand-New Online Resources...")
+    print("Starting GovDoc-BN v4 Generalization Benchmark Suite...")
     all_results = []
-    for res in RESOURCES:
+    for res in BENCHMARK_DOCUMENTS:
         out = benchmark_document(res)
         all_results.append(out)
 
-    out_file = OUT_DIR / "benchmark_new_resources_report.json"
+    out_file = OUT_DIR / "generalization_results.json"
     with open(out_file, "w", encoding="utf-8") as f:
         json.dump(all_results, f, ensure_ascii=False, indent=2)
 
-    print(f"\nAll 6 resources evaluated successfully! Report saved to {out_file}")
+    print(f"\nGeneralization benchmark completed! Results saved to {out_file}")
 
 
 if __name__ == "__main__":

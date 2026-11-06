@@ -209,7 +209,7 @@ def run_benchmark():
     print(f"  * Total Time: {total_latency:.1f}s")
     print("=" * 85)
 
-    out_path = ROOT / "eval" / "results" / "experiments" / "corpus_84_v4_results.json"
+    out_path = ROOT / "eval" / "results" / "experiments" / "baseline_comparison_results.json"
     out_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Saved results to {out_path}")
 
