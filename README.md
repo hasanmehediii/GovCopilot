@@ -1,179 +1,438 @@
 # GovCopilot · Dhara / ধারা
 
-Start with the [current implementation guide](docs/guideline/README.md),
-[branch/commit workflow](docs/guideline/development-workflow.md), and
-[project status/backlog](docs/status/README.md). Historical plans contain alternative
-stacks; the implementation guide records the current choices.
+<p align="center">
+  <img src="docs/govcopilot.png" alt="GovCopilot Logo" width="150" height="150" style="border-radius: 50%; border: 2px solid #ccc;" />
+  <br>
+  <strong>GovCopilot – Support for Bangladesh Public Servants</strong>
+</p>
 
-A runnable local development baseline for the architecture in
-[the system design](docs/GovCopilot_System_Design.md).
-For the first officer pilot, use the [Bangla scope and acceptance checklist](docs/product/pilot-scope-bn.md),
-[demo runbook](docs/demo-script.md), and `npm.cmd run demo:check` before rehearsal.
-For document review, source viewing and measurable Q&A, follow the
-[verified Q&A runbook (বাংলা)](docs/guideline/verified-qa.md).
-For queued official-source discovery/download and optional OCR, see the
-[background collection runbook (বাংলা)](docs/guideline/acquisition-jobs.md).
 
-## Start on Windows
+**Local, source-grounded decision support for Bangladesh public servants.**
 
-Node.js 20.9+ and [uv](https://docs.astral.sh/uv/) are required.
-uv manages Python 3.11 in this workspace; you do not need the Windows Store
-Python launcher. Docker Desktop is optional for the minimal development mode.
+GovCopilot helps officers find answers in official policies, circulars, and other
+government publications, inspect the supporting passages, and open the original
+PDF page. Its current focus is **PolicyLens**: Bangla/English document Q&A with
+page-level evidence, explicit abstention, and an auditable retrieval workflow.
+
+The application combines a Next.js interface, FastAPI gateway, LangGraph workflow,
+Model Context Protocol (MCP) server and client, hybrid retrieval, and local Ollama
+models. Generation and embeddings run locally; the default stack requires no paid
+AI API. Source discovery and initial dependency/model downloads require network
+access. Once provisioned, Q&A over indexed local documents can run offline.
+
+**Status:** active development, version `0.1.0`. Cited Q&A, acquisition, extraction,
+OCR tooling, evaluation, and development PII/audit previews are implemented.
+Authentication, full RTI workflows, PolicyDiff, and ActionDesk approvals are
+planned. Citation checks establish evidence integrity; officers must still review
+the answer and source before making a decision.
+
+## Contents
+
+- [Features](#features)
+- [Technology stack](#technology-stack)
+- [Architecture](#architecture)
+- [RAG and document pipeline](#rag-and-document-pipeline)
+- [Repository structure](#repository-structure)
+- [Requirements](#requirements)
+- [Run locally](#run-locally)
+- [Enable local AI and hybrid retrieval](#enable-local-ai-and-hybrid-retrieval)
+- [Prepare and index source documents](#prepare-and-index-source-documents)
+- [Source collection and OCR](#source-collection-and-ocr)
+- [Run with Docker Compose](#run-with-docker-compose)
+- [Configuration](#configuration)
+- [API and MCP interface](#api-and-mcp-interface)
+- [Checks and evaluation](#checks-and-evaluation)
+- [Security and limitations](#security-and-limitations)
+- [Future updates](#future-updates)
+- [Development and documentation](#development-and-documentation)
+- [License](#license)
+
+## Features
+
+### Evidence-based policy Q&A
+
+- Ask questions and request answers in Bangla or English, across the corpus or
+  within a selected document.
+- Retrieve passages through an actual MCP client/server round trip inside a
+  LangGraph workflow.
+- Combine PostgreSQL full-text retrieval and optional BGE-M3 vector search using
+  Reciprocal Rank Fusion (RRF).
+- Generate structured answers locally with Qwen2.5 through Ollama.
+- Validate citation IDs, source quotes, minimum quote length, Unicode/whitespace
+  normalization, and heuristic checks for unsupported numbers and claims.
+- Return explicit `not_found`, `model_unavailable`, or `invalid_citations`
+  outcomes when an answer cannot be supported. Empty retrieval skips generation.
+- Display evidence cards, highlighted quotes, page references, trace IDs, and
+  retrieval/answer timings. Open the stored PDF after checking its path and
+  SHA-256 against the indexed document.
+
+### Collection, extraction, and review
+
+- Bounded official-source discovery for Cabinet Division and Ministry of Public
+  Administration (MoPA), with publisher-linked PDF downloads and provenance.
+- Separate candidate collection from source approval and indexing.
+- PyMuPDF extraction and chunking that preserves original page numbers.
+- Bengali/English Tesseract OCR exports with script detection, text-quality
+  warnings, word confidence, table-aware extraction, and heuristic stamp/signature
+  diagnostics. Bengali legal-text normalization retains raw OCR text for review.
+- Hash-pinned extraction artifacts with source-PDF and page-coverage validation.
+- Idempotent re-ingestion, metadata updates, and index reconciliation when sources
+  are withdrawn or de-approved.
+- Opt-in, durable SQL acquisition jobs with retries, restart recovery,
+  deduplication, queued-job cancellation, and a `/sources` workspace.
+
+### Interface and diagnostics
+
+- Bangla-first UI, an English toggle, and locally packaged Noto Sans Bengali.
+  Some source-management/viewer text remains Bangla-only.
+- Dashboard and dependency status for the database, MCP, Ollama/models, and Redis.
+- Regex PII preview for email, Bangladesh mobile numbers, and NID, TIN, and
+  passport candidates, including normalized digit/separator variants.
+- Metadata-only audit events, hash-chain verification, and a latest-event anchor
+  stored separately from the database.
+- Corpus readiness, version-pinned evaluation, read-only demo preflight, locked
+  dependencies, migrations, Docker profiles, tests, and GitHub Actions checks.
+
+The `/simplify` and `/login` routes are informational placeholders. The `/rti`
+route provides the text-masking preview. Summarization, authentication, and RTI
+case management are not implemented by those pages.
+
+## Technology stack
+
+| Layer | Technologies | Purpose |
+| --- | --- | --- |
+| Web | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4 | Bilingual workspace and same-origin API proxy |
+| UI | Radix Slot, Lucide, shadcn-compatible components, Noto Sans Bengali | Controls, icons, and Bengali typography |
+| API | Python 3.11, FastAPI, Pydantic Settings, HTTPX, Uvicorn, structlog | Validated async gateway, settings, and structured logging |
+| Orchestration | LangGraph | Explicit retrieval → generation/validation workflow |
+| Tool protocol | Official Python MCP SDK v2 | Streamable HTTP and stdio tools, resource, and prompt |
+| Local generation | Ollama, `qwen2.5:3b` | Structured answers from retrieved evidence |
+| Embeddings | Ollama, `bge-m3`, 1024 dimensions | Optional multilingual dense retrieval |
+| Retrieval | PostgreSQL full-text search, pgvector cosine search, RRF | Hybrid ranking; SQLite lexical development fallback |
+| Persistence | SQLAlchemy 2, Alembic, Psycopg | Shared models, database access, and migrations |
+| PDF/OCR | PyMuPDF, Tesseract with `ben` and `eng` data | Extraction, rendering, tables, and local OCR |
+| Background work | SQL queue and Python worker | Durable collection/extraction outside request handlers |
+| Optional components | Redis, Sentence Transformers, Presidio packages | Redis connectivity and further ML integration |
+| Tooling | npm workspaces, uv, pytest, Ruff, ESLint, TypeScript, Node test runner | Reproducible dependencies and verification |
+| Runtime/CI | Docker Compose, GitHub Actions | Local services and automated checks |
+
+An optional `BAAI/bge-reranker-v2-m3` cross-encoder helper exists; the current Q&A
+graph does not call it. Install optional ML/Presidio packages with
+`uv sync --locked --extra ml`; this can download large dependencies. Installing
+the extra does not enable reranking automatically, and the active PII preview
+remains regex-based. Redis is optional and does not back the acquisition queue.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    User["Officer / reviewer"] --> Web["Next.js web · :3000"]
+    Web -->|"same-origin /api proxy"| API["FastAPI gateway · :8000"]
+    API --> Graph["LangGraph Q&A workflow"]
+    Graph --> Client["MCP SDK client"]
+    API -->|"documents, PII, audit, acquisition"| Client
+    Client -->|"Streamable HTTP"| MCP["MCP server · :3001/mcp"]
+    MCP --> Retrieval["Keyword + optional vector search · RRF"]
+    Retrieval --> DB[("PostgreSQL + pgvector / SQLite fallback")]
+    Retrieval -->|"query embeddings when enabled"| Ollama["Local Ollama · :11434"]
+    MCP -->|"retrieved passages"| Graph
+    Graph --> Generator["Generate answer + validate citations"]
+    Generator -->|"Qwen2.5"| Ollama
+    Generator -->|"answer, evidence, citations, timings"| API
+    MCP --> Utilities["PII preview + audit tools"]
+    Utilities --> DB
+    MCP --> Queue["Opt-in acquisition jobs"]
+    Queue --> DB
+    Worker["Separate acquisition worker"] -->|"claim / update jobs"| DB
+    Official["Official pages + linked PDFs"] --> Worker
+    Worker --> Pending["Downloaded PDFs + pending reports"]
+    Pending --> Review["Human source / text review"]
+    Review --> Manifest["Approved register + pinned artifacts"]
+    Manifest --> Ingest["Extraction + page chunks + optional embeddings"]
+    Ingest --> DB
+    Ingest -->|"BGE-M3 when enabled"| Ollama
+```
+
+The API delegates tool operations to MCP. The Q&A graph has two stages:
+`retrieve_via_mcp` and `answer_with_citations`. It is a bounded workflow;
+autonomous multi-agent planning and durable agent checkpoints remain future work.
+
+API, MCP, ingestion, and worker share settings/models from `services/common`.
+They must use the same database and source-data directory for consistent versions.
+Alembic manages schema changes. The API serves PDF bytes from the shared directory
+after verifying metadata received through MCP. Redis is an optional diagnostic
+dependency; the SQL database stores the acquisition queue.
+
+## RAG and document pipeline
+
+**Retrieval-Augmented Generation (RAG)** supplies the model with source passages
+for each question instead of relying on model memory for policy facts.
+
+1. **Acquire and register:** record the official landing page, linked PDF, source
+   ID, edition metadata, and SHA-256.
+2. **Extract and review:** use native text or OCR; inspect Bengali glyphs, reading
+   order, tables, warnings, and page coverage. Collection/OCR does not approve a source.
+3. **Chunk and index:** split within each PDF page into approximately
+   1,600-character chunks with 200-character overlap. Store provenance and optional
+   1024-dimensional BGE-M3 embeddings.
+4. **Retrieve via MCP:** LangGraph calls `search_laws`. PostgreSQL combines indexed
+   keyword and cosine rankings with RRF. SQLite uses token overlap and optional
+   in-process cosine scoring for small corpora. Embedding failure falls back to
+   lexical retrieval with a warning.
+5. **Generate:** pass excerpts and the question to Ollama with a structured
+   answer/citation schema and instructions to answer only from evidence.
+6. **Validate and display:** reject unknown citations, unsupported quotes, and
+   heuristic grounding failures; otherwise return evidence, citations, and timings.
+
+The extraction code also includes optional two-pass OCR voting, adaptive image
+preprocessing, and region-routing utilities. These are not all enabled by the
+default CLI. Multi-engine OCR, vision-model voting, Bijoy conversion, and benchmark
+scripts under `eval/results/experiments/` are research workflows with additional
+dependencies; they are not required by the standard application.
+
+## Repository structure
+
+```text
+GovCopilot/
+├── apps/
+│   ├── web/                 # Next.js pages, components, proxy, web tests
+│   └── api/
+│       ├── app/             # FastAPI routes, LangGraph workflow, MCP client
+│       ├── alembic/         # Migrations
+│       └── tests/           # Backend/integration regression tests
+├── services/
+│   ├── common/              # Settings, contracts, models, source verification
+│   ├── ingestion/           # Collection, OCR, indexing, jobs, worker
+│   ├── mcp_server/          # Tools, resource, prompt, audit implementation
+│   ├── rag/                 # Embeddings, retrieval, generation, guardrails
+│   └── pii/                 # Bangladesh-oriented recognizers and masking
+├── data/
+│   ├── source_register.csv  # Provenance, approval status, PDF/text hashes
+│   ├── reviewed/            # Tracked hash-pinned extraction JSON files
+│   ├── raw/                 # Original PDFs; ignored by Git
+│   ├── processed/           # Local collection/extraction output; ignored
+│   └── local/               # Runtime database, locks, audit anchor; ignored
+├── eval/                    # Golden questions, evaluator, research scripts
+├── docs/                    # Architecture, runbooks, product scope, roadmap
+├── infra/postgres/          # PostgreSQL initialization
+├── scripts/                 # Setup, Python launcher, smoke checks
+├── .github/workflows/       # CI
+├── .env.example             # Configuration template
+├── docker-compose.yml       # Infrastructure/app/acquisition/tools/test profiles
+├── package.json             # Root commands and npm workspace
+├── pyproject.toml           # Python package/dependencies
+├── package-lock.json        # Locked Node dependencies
+├── uv.lock                  # Locked Python dependencies
+└── LICENSE                  # DU_Prompt&Pray Team License
+```
+
+## Requirements
+
+| Requirement | When needed |
+| --- | --- |
+| Git | Clone/update the repository |
+| Node.js **20.9+** and npm | Frontend and root development commands |
+| [uv](https://docs.astral.sh/uv/) | Locked Python installation and Python management |
+| Python **3.11** | Workspace default; package metadata permits 3.11–3.13 |
+| Docker Engine/Desktop with Compose v2 | Containerized infrastructure, app, OCR/tools, tests |
+| Ollama with `qwen2.5:3b` | Generate answers from retrieved evidence |
+| Ollama with `bge-m3` | Dense embeddings/hybrid retrieval |
+| Tesseract with Bengali (`ben`) and English (`eng`) data | Native OCR; included in tools/worker images |
+| Original registered PDFs | Source ingestion and original-page viewing |
+
+Docker and models are optional for starting the minimal SQLite/lexical
+web/API/MCP stack. Answer generation requires Ollama; dense retrieval also needs
+the embedding model and an embedded index. CPU inference is supported; GPU
+acceleration is optional. Allow several GB for model downloads plus space/memory
+for Docker, documents, and OCR. Hardware needs vary with corpus and workload;
+the repository does not establish a production hardware minimum.
+
+## Run locally
+
+Run commands from the repository root. On Windows PowerShell:
 
 ```powershell
-cd D:\GovCopilot
+git clone https://github.com/hasanmehediii/GovCopilot.git
+cd GovCopilot
 npm.cmd ci
 npm.cmd run setup
 npm.cmd run dev
 ```
 
-Setup preserves an existing `.env`, installs the locked Python dependencies in
-`.venv`, and applies Alembic migrations. Use `npm.cmd` if PowerShell blocks
-`npm.ps1`. Alternatively: `.\scripts\run.ps1 -Setup`.
+On macOS/Linux, use `npm` instead of `npm.cmd`:
 
-- Frontend: http://127.0.0.1:3000
-- Backend docs: http://127.0.0.1:8000/docs
-- API liveness: http://127.0.0.1:8000/health
-- Dependency status: http://127.0.0.1:8000/api/health
-- MCP: http://127.0.0.1:3001/mcp (use an MCP client, not a browser GET)
+```sh
+git clone https://github.com/hasanmehediii/GovCopilot.git
+cd GovCopilot
+npm ci
+npm run setup
+npm run dev
+```
 
-`npm run dev` starts all three processes. Ctrl+C stops them.
-Run individual services with `npm run dev:web`, `npm run dev:api`, or
-`npm run dev:mcp`.
+Setup creates `.env` from the example when absent, preserves existing settings,
+generates missing PostgreSQL/Redis passwords, installs locked Python dependencies
+in `.venv`, and applies migrations. uv manages Python 3.11; the Windows Store
+Python launcher is not required. Use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
-## Enable PostgreSQL, Redis, and local AI
+`dev` starts web, API, and MCP together; **Ctrl+C** stops them. Convenience
+launchers are `./scripts/run.sh --setup` and `.\scripts\run.ps1 -Setup`.
 
-Start Docker Desktop, then:
+| Service | Local address |
+| --- | --- |
+| Web application | http://127.0.0.1:3000 |
+| Policy Q&A | http://127.0.0.1:3000/ask |
+| Source acquisition workspace | http://127.0.0.1:3000/sources |
+| Interactive API docs | http://127.0.0.1:8000/docs |
+| Process liveness | http://127.0.0.1:8000/health |
+| Dependency diagnostics | http://127.0.0.1:8000/api/health |
+| Readiness | http://127.0.0.1:8000/api/ready |
+| MCP Streamable HTTP endpoint | http://127.0.0.1:3001/mcp |
+
+Use an MCP client for `/mcp`; a browser GET is not a connectivity test. The minimal
+stack can start with degraded model status. `/api/ready` returns 503 until the
+database, MCP, and required models are ready. Check the corpus separately with
+`npm.cmd run corpus:status`.
+
+Run services separately with `npm.cmd run dev:web`, `npm.cmd run dev:api`, or
+`npm.cmd run dev:mcp`.
+
+## Enable local AI and hybrid retrieval
+
+After setup, start Docker Desktop/Engine:
 
 ```powershell
 npm.cmd run infra:up
 npm.cmd run models:pull
 ```
 
-The model pull downloads Qwen2.5 3B and BGE-M3, several GB in total.
-The Ollama container supports CPU execution; GPU acceleration is not required.
-If native Ollama is already running on port 11434, use it instead of starting
-the Ollama container and run `ollama pull qwen2.5:3b` and `ollama pull bge-m3`.
+This starts PostgreSQL/pgvector, Redis, and Ollama, then downloads `qwen2.5:3b` and
+`bge-m3`. Downloads can take time and consume several GB. If native Ollama already
+uses port 11434, start only `db`/`redis` with `docker compose up -d db redis`, keep
+native Ollama running, and pull the models there:
 
-For the system-design database, set the following in the root `.env`:
+```sh
+ollama pull qwen2.5:3b
+ollama pull bge-m3
+```
+
+Stop development processes and edit the root `.env`, substituting passwords
+generated there by setup:
 
 ```dotenv
 DATABASE_URL=postgresql+psycopg://govcopilot:<POSTGRES_PASSWORD>@127.0.0.1:5432/govcopilot
 ENABLE_EMBEDDINGS=true
+REDIS_URL=redis://:<REDIS_PASSWORD>@127.0.0.1:6379/0
 ```
 
-Use the `POSTGRES_PASSWORD` value from the same `.env` (`npm run setup` generates it).
+```powershell
+npm.cmd run db:migrate
+npm.cmd run dev
+```
 
-Stop the development processes, run `npm run db:migrate`, and restart
-`npm run dev`. Re-run ingestion after enabling embeddings. The schema uses
-1024-dimensional BGE-M3 vectors; changing the model requires rebuilding the index.
+Prepare PDFs and run ingestion as below. Switching databases does not copy the
+old corpus. Re-ingest after enabling embeddings. The schema expects
+**1024-dimensional BGE-M3 vectors**; other dimensions require schema/index changes.
+Model changes require re-embedding. Ollama generation also works with SQLite
+lexical retrieval while `ENABLE_EMBEDDINGS=false`.
 
-The default `.env.example` uses SQLite and lexical retrieval so the basic
-frontend/API/MCP stack starts without Docker or downloaded models. SQLite is a
-small-corpus development fallback. PostgreSQL uses pgvector cosine search and
-indexed `tsvector` keyword retrieval, combined through reciprocal rank fusion.
+## Prepare and index source documents
 
-## Add real source documents
+The repository includes source metadata, golden questions, and hash-pinned
+extraction JSON files. **Original government PDFs are excluded from Git.** A fresh
+clone needs its PDFs restored before ingestion or original-page viewing.
+Review notes include AI-assisted extraction checks and identify remaining
+domain/legal review; an `approved` register value alone does not prove that review.
 
-For bounded official-source discovery/download and page-text reports entirely in
-Docker, follow the [collection/extraction runbook](docs/guideline/source-pipeline.md).
-The collector writes a separate pending-review register; it never approves sources.
+1. For existing rows in `data/source_register.csv`, obtain PDFs from the recorded
+   official URLs, save them in `data/raw/` using the exact `local_filename`, and
+   verify SHA-256. Preserve pinned extraction JSON files unless deliberately
+   correcting and reviewing them.
+2. For new sources, record a unique `source_id`, original title, agency, official
+   HTTPS landing page, exact linked PDF URL, local filename, and SHA-256. Supported
+   government object-storage URLs must be linked by an allowed publisher page.
+   Give each distinct edition a new ID.
+3. Inspect provenance, original PDF, and extracted text. Set `verification_status`
+   to `verified` or `approved` only after the required human review. Other statuses
+   are skipped.
+4. For OCR/corrected text, pin `reviewed_text_file` (relative to `data/`) and
+   `reviewed_text_sha256`. Its report must match the PDF hash/filename and cover
+   every page. Partial/preview artifacts cannot be indexed.
+5. Index and check readiness:
 
-No official PDFs, invented legal facts, or sample legal answers are bundled.
+   ```powershell
+   npm.cmd run ingest
+   npm.cmd run corpus:status
+   ```
 
-1. Put manually inspected public PDF files inside `data/raw/`.
-2. Complete `data/source_register.csv` using the original title, agency, exact
-   HTTPS official `.gov.bd` landing URL, exact PDF URL, relative filename, and SHA-256.
-   Publisher-linked PDFs on the narrowly allowed government object-storage prefixes
-   are also supported; see the collection runbook.
-3. Set `verification_status` to `verified` or `approved` only after human review.
-   Other rows are skipped. Give each edition a separate source ID.
-4. Run `npm.cmd run ingest`.
-
-To calculate a checksum:
+Calculate a checksum with:
 
 ```powershell
 Get-FileHash -LiteralPath .\data\raw\document.pdf -Algorithm SHA256
 ```
 
-Ingestion checks paths and checksums, extracts selectable PDF text page by page,
-chunks without crossing pages, optionally embeds through Ollama, and saves to
-the configured database. Empty/scanned PDFs require OCR work before ingestion.
-Re-ingesting unchanged content is idempotent. Source PDFs and local data are ignored.
+Ingestion validates paths and hashes. Scanned/damaged native text needs a reviewed
+extraction artifact; `ingest` does not automatically run OCR. Re-ingestion also
+reconciles removals/de-approvals, so keep the register complete for the corpus you
+intend to retain. See the [verified Q&A runbook](docs/guideline/verified-qa.md).
 
-## What works
+## Source collection and OCR
 
-- Next.js 16 App Router, React 19, TypeScript, Tailwind 4, ESLint, a shadcn-compatible
-  component setup, and locally packaged Noto Sans Bengali.
-- All planned frontend routes, live dependency cards, Q&A with source excerpts,
-  a regex PII preview, and audit-chain verification.
-- Document-scoped Q&A, validated citation cards, retrieval/answer timings and a
-  PDF page viewer that verifies the stored source hash before serving it.
-- Read-only corpus readiness and version-pinned API evaluation commands:
-  `npm run corpus:status`, `npm run eval:snapshot`, `npm run eval:retrieval`,
-  `npm run eval:answers`. Real-corpus quality still requires reviewed labels and runs.
-- Default-off durable source-acquisition jobs, a Bengali `/sources` workspace,
-  bounded retries/recovery, queued cancellation and optional OCR through a separate worker.
-- FastAPI with validated contracts, CORS allowlist, request trace IDs, error
-  envelopes, liveness/readiness endpoints, and OpenAPI.
-- Official MCP SDK 2.3.0 server and client over Streamable HTTP, plus stdio mode.
-- A LangGraph Q&A workflow that retrieves through MCP before local Ollama generation.
-- Page citations validated against retrieved IDs and exact quotes. An empty corpus
-  produces an explicit abstention without calling a model.
-- SQLAlchemy, Alembic migrations, PostgreSQL/pgvector and SQLite development support.
-- PDF ingestion, optional local Bengali/English OCR exports, Ollama embeddings,
-  RRF retrieval, and metadata-only audit logs.
-- Redis connectivity and optional ML dependencies prepared for later work.
+### Standalone tools
 
-## Scope still to implement
-
-JWT/RBAC, complete RTI intake/approvals/deadline rules, legal compliance verdicts,
-summarization, legal heading alignment, Bijoy conversion, scheduled crawlers,
-PDF redaction, production PII recognition, durable agent checkpoints, additional background workflows,
-and production deployment hardening remain future work. Their requirements are
-retained in the design documents; empty implementation placeholders were removed.
-
-The redaction preview recognizes email, BD mobile numbers, and NID/TIN/passport
-candidates, including spaced/hyphenated numbers, Bangla/fullwidth digits and embedded
-zero-width characters. Spans refer to the original text. It does not establish ID
-validity or detect all names/addresses; human review is required.
-The development audit chain has no external trust anchor. These local services
-bind to localhost and are intended for synthetic/public development inputs.
-
-Redis is optional. The opt-in acquisition worker uses the shared SQL database and data
-volume; it never approves or indexes downloaded sources. Run migration `0003` before enabling it.
-Cross-encoder reranking and Presidio are optional:
-`uv sync --locked --extra ml`. This can download large dependencies and models;
-the baseline does not enable them automatically.
-
-## Checks
-
-```powershell
-npm.cmd test
-npm.cmd run lint
-npm.cmd run typecheck
-npm.cmd run build
-# With the three local services running:
-npm.cmd run smoke
-```
-
-Tests use isolated temporary databases and synthetic fixtures. They cover real HTTP
-MCP round trips, the API-to-MCP path, no-source abstention, citation rejection,
-Bangla/English retrieval, checksum/idempotence, PII masking, and audit tampering.
-Lockfiles are `package-lock.json` and `uv.lock`.
-
-## Full Docker mode
-
-Collection/extraction tools can run independently, without starting models or the DB:
+Collection/extraction can run without the app, database, or models:
 
 ```powershell
 docker compose --profile tools build tools
 docker compose --profile tools run --rm --no-deps tools python -m services.ingestion.acquire discover --site cabinet --max-pages 3
-docker compose --profile test build test
-docker compose --profile test run --rm --no-deps test
 ```
 
-Stop local development processes first to free ports 3000, 3001, and 8000.
+Use `--site mopa` for MoPA. Discovery records candidates and publisher snapshots;
+downloads require the exact landing-page/PDF pair. See the
+[source pipeline runbook](docs/guideline/source-pipeline.md) for download commands,
+source restrictions, limits, and review steps.
+
+For a PDF in `data/raw/`, replace `document.pdf` below with its actual filename:
+
+```powershell
+docker compose --profile tools run --rm --no-deps tools python -m services.ingestion.ocr_pipeline /app/data/raw/document.pdf --language bn --ocr auto --workers 4 --output-dir /app/data/processed
+```
+
+OCR modes are `off`, `auto`, and `always`. Outputs include JSON, page JSONL, and
+readable text. OCR output normally exits with code **2** to signal required
+review; the report is still written. Full reports need review and hash pinning
+before ingestion. Native execution uses
+`node scripts/python.mjs -m services.ingestion.ocr_pipeline` with the same flags
+and requires Tesseract plus `ben`/`eng` language data.
+
+### Background acquisition
+
+After migrations, set `ENABLE_ACQUISITION_JOBS=true` in `.env`, restart API/MCP,
+and run a separate worker terminal:
+
+```powershell
+npm.cmd run acquisition:worker
+```
+
+Use `/sources` to queue discovery/downloads and inspect progress. For one iteration,
+use `npm.cmd run acquisition:once`. API, MCP, and worker must share the database
+and data directory. The worker never approves or indexes sources. Native worker
+OCR requires Tesseract. For a containerized app and OCR-capable worker:
+
+```powershell
+docker compose --profile app --profile acquisition up --build -d
+docker compose --profile acquisition logs -f acquisition-worker
+```
+
+Keep collection in one runtime at a time. A persistent runtime fence prevents
+Windows-native and Docker/Linux collectors from writing the same directory under
+incompatible OS locks. Follow the
+[acquisition runbook](docs/guideline/acquisition-jobs.md) before switching runtime.
+
+## Run with Docker Compose
+
+Run local setup first to generate `.env` and credentials. Stop host development
+processes to free ports 3000, 3001, and 8000; free 11434 if native Ollama is running.
+For dense retrieval, set `ENABLE_EMBEDDINGS=true` before starting:
 
 ```powershell
 docker compose --profile app up --build -d
@@ -182,16 +441,238 @@ docker compose exec ollama ollama pull bge-m3
 docker compose --profile app logs -f api mcp web
 ```
 
-The migration service runs before API/MCP. Container services use PostgreSQL,
-Redis, and Ollama via internal DNS; the host SQLite database is separate.
-Run ingestion in this mode with:
-`docker compose --profile app run --rm migrate python -m services.ingestion.embed_and_index`.
-Set `ENABLE_EMBEDDINGS=true` in `.env` before recreating app containers for dense retrieval.
+Compose uses PostgreSQL and internal service addresses for API/MCP/Ollama/Redis.
+Migrations complete before API/MCP start. Its database is separate from the host's
+default SQLite database; `./data` is shared with Python containers. Restore PDFs,
+then index in this runtime:
 
-`docker compose --profile app down` stops the stack without deleting data volumes.
-Ports are published only on localhost. Compose credentials are development-only.
+```powershell
+docker compose --profile app run --rm migrate python -m services.ingestion.embed_and_index
+```
 
-See [architecture](docs/architecture.md), [API notes](docs/api.md), and
-[the original plans](docs/GovCopilot_Execution_Plan.md). The repository retains
-the system design's `apps/web`, `apps/api`, and shared `services/` structure;
-the alternative frontend/backend layout in the later plan is not mixed in.
+Regular API/MCP images exclude Tesseract; use tools/worker images for OCR and then
+index reviewed output. Stop the stack while retaining database/model volumes:
+
+```powershell
+docker compose --profile app down
+```
+
+Include `--profile acquisition` in the shutdown command if that profile is running.
+Published ports bind to localhost. Editing `POSTGRES_PASSWORD` does not update an
+existing database volume's password; follow the
+[backend setup checklist](docs/guideline/backend-setup-checklist.md).
+
+## Configuration
+
+See `.env.example` for baseline values. Setup preserves existing `.env` settings;
+review new options when updating. Never commit `.env` or passwords.
+
+| Variable | Default / purpose |
+| --- | --- |
+| `DATABASE_URL` | `sqlite:///data/local/govcopilot.db`; use PostgreSQL for pgvector/full-text search |
+| `MCP_URL` | `http://127.0.0.1:3001/mcp` |
+| `MCP_HOST`, `MCP_PORT` | `127.0.0.1`, `3001` for host development |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | `http://127.0.0.1:11434`, `qwen2.5:3b` |
+| `OLLAMA_TIMEOUT_SECONDS` | `160`; bounded model-request timeout |
+| `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` | `bge-m3`, `1024` |
+| `ENABLE_EMBEDDINGS` | `false`; opt in after pulling the model |
+| `REDIS_URL` | Optional connection; include the generated password for Docker Redis |
+| `POSTGRES_PASSWORD`, `REDIS_PASSWORD` | Generated when absent/empty; required by Compose infrastructure |
+| `CORS_ORIGINS` | JSON list of allowed local web origins |
+| `API_ALLOWED_HOSTS`, `MCP_ALLOWED_HOSTS` | Trusted hosts; MCP also rejects browser origins |
+| `API_MAX_BODY_BYTES`, `ASK_MAX_CONCURRENT` | `262144` (256 KiB), `2` in-flight questions per API process |
+| `ENABLE_ACQUISITION_JOBS` | `false`; opt-in source acquisition |
+| `ACQUISITION_MAX_PENDING`, `ACQUISITION_MAX_DAILY` | `100` pending, `500` admissions per 24 hours |
+| `AUDIT_ANCHOR_FILE` | `data/local/audit-anchor.json`; latest-event anchor outside the database |
+| `API_URL` | Next.js proxy destination; host default `http://127.0.0.1:8000`, Compose `http://api:8000` |
+
+Python settings live in `services/common/config.py`. `API_URL` belongs to the
+Next.js process/build environment; set it there when overriding outside Compose.
+
+## API and MCP interface
+
+### HTTP API
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Process liveness |
+| GET | `/api/health`, `/api/ready` | Dependencies and readiness |
+| GET | `/api/mcp/tools` | MCP tool discovery |
+| GET | `/api/documents` | Indexed sources |
+| GET | `/api/documents/{id}` | Metadata, hashes, page coverage |
+| GET | `/api/documents/{id}/pages/{page}` | Indexed excerpts from an original page |
+| GET | `/api/documents/{id}/pdf` | Stored, hash-verified PDF |
+| GET | `/api/search?q=...` | Retrieval; optional `top_k` and `document_id` |
+| POST | `/api/ask` | Cited Q&A |
+| POST | `/api/pii/redact` | Regex masking preview |
+| GET | `/api/audit/verify` | Audit-chain/anchor verification |
+| GET / POST | `/api/acquisition/jobs` | List/request jobs |
+| GET | `/api/acquisition/jobs/{id}` | Job progress/result |
+| POST | `/api/acquisition/jobs/{id}/cancel` | Cancel a queued job |
+
+Example body for `POST http://127.0.0.1:8000/api/ask` (also available in `/docs`):
+
+```json
+{
+  "question": "What does the indexed training policy say about eligibility?",
+  "language": "en",
+  "top_k": 5,
+  "document_id": null
+}
+```
+
+Use `"bn"` for Bangla answers. Responses contain `status`, `answer`, `evidence`,
+`citations`, `warnings`, `trace`, and `trace_id`. Errors use an `error` object
+with a message and trace ID; responses carry `X-Trace-Id`.
+
+### MCP server
+
+| Group | Registered tools |
+| --- | --- |
+| Status/retrieval | `system_status`, `search_laws`, `get_passage`, `list_documents` |
+| Source evidence | `get_document_metadata`, `get_document_page` |
+| PII/audit | `detect_pii`, `redact_text`, `verify_audit_chain` |
+| Acquisition | `request_source_acquisition`, `list_source_acquisitions`, `get_source_acquisition`, `cancel_source_acquisition` |
+
+MCP also exposes `passage://{chunk_id}` and the `legal_answer` prompt. Acquisition
+tools are feature-gated and excluded from the Q&A graph's tool policy. Tools use
+bounded document/source inputs rather than arbitrary filesystem access or
+general-purpose URL fetching.
+
+Default transport is **Streamable HTTP** at `http://127.0.0.1:3001/mcp`. For a
+client that launches a stdio subprocess, run from the repository root:
+
+```sh
+node scripts/python.mjs -m services.mcp_server.server --stdio
+```
+
+See [API details](docs/api.md) and [API examples](docs/guideline/api-examples.md).
+
+## Checks and evaluation
+
+After dependency installation:
+
+```powershell
+npm.cmd test
+npm.cmd run test --workspace @govcopilot/web
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd run test:server --workspace @govcopilot/web
+```
+
+Root `npm test` runs Python tests; web regressions run separately. Server tests
+require the production build. Backend checks use isolated databases and synthetic
+fixtures to cover MCP round trips, guardrails, ingestion, OCR, acquisition/recovery,
+PII, and audit tampering. Some platform, OCR-data, PostgreSQL, and cross-runtime
+tests require extra setup and may skip with a reason. CI checks backend lint/tests,
+frontend lint/typecheck/regressions/build/server tests, and Compose configuration.
+
+Docker backend checks:
+
+```powershell
+docker compose --profile test build test
+docker compose --profile test run --rm --no-deps test
+```
+
+With services running and the intended corpus indexed:
+
+```powershell
+npm.cmd run smoke
+npm.cmd run corpus:status
+npm.cmd run demo:check
+npm.cmd run eval:snapshot
+npm.cmd run eval:retrieval
+npm.cmd run eval:answers
+```
+
+Evaluation uses `eval/golden_qa.jsonl` and a corpus lock containing PDF hashes,
+extraction hashes, embedding configuration, and page coverage. It rejects stale
+versions and writes reports under `eval/results/`. Metrics include expected-page
+recall, citation integrity, abstention, failures, and latency. They do not establish
+semantic/legal correctness. Recreate the snapshot and rerun after corpus changes;
+review answers with a domain reviewer.
+
+See the [evaluation report](docs/eval-report.md), [demo runbook](docs/demo-script.md),
+and [pilot acceptance checklist](docs/product/pilot-scope-bn.md). Historical metrics
+apply only to their recorded model, corpus, and review conditions.
+
+## Security and limitations
+
+- This is a localhost development/pilot stack. Authentication, RBAC, per-document
+  authorization, and officer approvals are not implemented.
+- Host/CORS checks, web security headers, request limits, bounded extraction,
+  non-root Python containers, and generated database/Redis passwords provide
+  development safeguards. Production deployment and operational controls remain.
+- Document/model inputs are untrusted. Quote matching and lexical grounding
+  heuristics do not prove legal correctness, entailment, or complete coverage.
+- PII masking is a synthetic-text regex preview. It does not validate IDs, detect
+  all sensitive entities, redact PDFs, or provide a secure vault.
+- Audit events omit submitted text and extracted PII. The local latest-event file
+  detects some database-only tampering; it is not an independent trust anchor.
+- OCR, layout, stamp/signature, and script diagnostics are heuristic and need
+  review. AI-assisted extraction review does not constitute domain/legal approval.
+- CPU generation can be slow. Missing/timed-out models preserve retrieved evidence
+  with an explicit unavailable status.
+
+Keep credentials, private documents, and generated databases out of commits.
+See the [PII policy](docs/pii-policy.md) and
+[implementation guide](docs/guideline/README.md).
+
+## Future updates
+
+The [ordered roadmap](docs/status/roadmap.md) is the working backlog. These are
+planned priorities rather than release-date commitments.
+
+| Priority | Update | Intended outcome |
+| --- | --- | --- |
+| Near term | Domain-reviewed corpus and end-to-end acceptance | Reproducible PDF → index → MCP → local answer verification and officer feedback |
+| Near term | Retrieval and Bengali OCR quality | Broader reviewed labels, better reading order/layout, evaluated reranking, measured answer quality |
+| Near term | Evidence-linked summaries | Reviewable Bangla/English simplified drafts with references |
+| Near term | Authentication/authorization | Identity, role/resource permissions, controlled document access |
+| Next | PolicyDiff | Compare verified editions with changes and both page references |
+| Next | ActionDesk | Cited checklists/memos, durable review state, human approvals, audit |
+| Next | Production operations | HTTPS, secrets, monitoring, backup/restore, load tests, deployment hardening |
+| Next | More sources and refresh workflows | Publisher adapters, pagination fixtures, scheduled collection, version changes |
+| Later | PII vault and full RTI workflow | Secure storage, PDF redaction, reviewer approval, sourced deadline rules |
+| Later | Durable agent workflows | Persistent checkpoints and bounded additional tool-driven workflows |
+| Research | Workload prediction | Appropriate historical data and staffing-review baselines |
+| Research | Legislative drafting support | Evidence-linked review-only drafts and conflict research with legal oversight |
+
+## Development and documentation
+
+Start feature/fix branches from `dev`, verify changes, and merge reviewed work back
+into `dev`. Release milestones merge into `main`. Follow the
+[development workflow](docs/guideline/development-workflow.md), retain the
+`apps/web`, `apps/api`, and shared `services/` structure, and preserve both lockfiles.
+
+| Document | Purpose |
+| --- | --- |
+| [Implementation guide](docs/guideline/README.md) | Current stack, scope, and delivery decisions |
+| [Architecture](docs/architecture.md) | Service boundaries and data flow |
+| [Backend setup checklist](docs/guideline/backend-setup-checklist.md) | Migrations, credentials, worker, troubleshooting |
+| [Source pipeline](docs/guideline/source-pipeline.md) | Collection, extraction, and review |
+| [Verified Q&A](docs/guideline/verified-qa.md) | Corpus readiness, viewer, evaluation |
+| [Acquisition jobs](docs/guideline/acquisition-jobs.md) | Retries, errors, runtime switching |
+| [API examples](docs/guideline/api-examples.md) | Request/response and error contracts |
+| [Current status](docs/status/README.md) | Evidence and outstanding limits |
+| [Pilot scope](docs/product/pilot-scope-bn.md) | First officer task and acceptance criteria |
+| [User validation](docs/product/user-validation-bn.md) | Pilot observations and feedback form |
+| [Demo runbook](docs/demo-script.md) | Preflight and demonstration |
+| [System design](docs/GovCopilot_System_Design.md) | Original architecture and longer-term vision |
+
+Historical plans contain alternative stacks and features that are not all
+implemented. Use code, lockfiles, the implementation guide, and verification
+records to assess the running system.
+
+## License
+
+Copyright © 2026 **DU_Prompt&Pray Team**. All rights reserved.
+
+The [DU_Prompt&Pray Team License](LICENSE) requires prior written team permission
+for use, modification, and redistribution. Public repository access does not grant
+those permissions.
+
+Third-party libraries, models, and government publications remain subject to their
+own licenses and applicable terms. This project's license grants no rights to
+those materials and implies no government endorsement.
