@@ -22,9 +22,10 @@ baseline. We call it **bounded agentic RAG**, not an autonomous agent.
 - Generation: `services/rag/generator.py` calls Ollama `/api/chat` with a JSON schema
   in `format` and temperature 0; `services/rag/guardrails.py` rejects quotes that are
   not in the retrieved chunks.
-- MCP tools (`services/mcp_server/server.py`): `system_status`, `search_laws`,
-  `get_passage`, `list_documents`, `detect_pii`, `redact_text`, `verify_audit_chain`.
-  Q&A uses only `search_laws`.
+- MCP tools (`services/mcp_server/server.py`): 13 tools, each assigned to one access
+  group in `apps/api/app/agents/tool_policy.py` (see
+  [backend contract](backend-contract.md#mcp-tool-access)). Q&A uses only `search_laws`,
+  through `call_qa_tool`.
 - `app/services/mcp_client.py` opens a new MCP session for every tool call.
 - Versions: LangGraph 1.2.18, MCP SDK 2.3.0. Development machine: Apple M4, 16 GB.
 - The corpus is mostly Bengali; nearly all candidate PDFs need reviewed OCR text.
