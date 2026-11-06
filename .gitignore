@@ -41,6 +41,8 @@ next-env.d.ts
 !/eval/results/experiments/*/*.md
 !/eval/results/experiments/*/*.json
 !/eval/results/experiments/ocr/ref/
+!/eval/results/experiments/reextract/merged/
+!/eval/results/experiments/reextract/review-remaining/
 /outputs/
 *.db
 *.db-*

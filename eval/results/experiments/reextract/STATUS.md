@@ -20,12 +20,16 @@ and `data/source_register.csv` were not changed.** Backup taken anyway:
   Check the exact page keys in each file before resuming.
 
 ## Remaining
-1. Review the undecided pages (≈35 pages, ≈800 items): same rules, append to `decisions-*.json`.
+1. Review the 36 undecided pages (567 items) with the human pack in `review-remaining/`
+   (`remaining_review.csv`, one line image per word, `REVIEWER_GUIDE.md`), then
+   `python import_review.py` → `decisions-human.json`.
 2. `python qa.py` → combine decisions, apply, re-score the 7 reference bands (target CER 0).
 3. `python finalize.py` (from repo root) → writes `data/reviewed/*.json`, pins hashes and an honest
    provenance note in `data/source_register.csv` (reviewed by Claude at Sojib's request, not Nafisha).
 4. Start Ollama + tunnel, `npm run ingest`, `npm run corpus:status`, then `eval:snapshot`,
    `eval:retrieval`, `eval:answers`; compare with the 2026-11-06 baseline in `docs/eval-report.md`.
 
-Local-only inputs (git-ignored, regenerate if lost): `pages/` (pdftoppm -r 300), `out/` (engine
-outputs, also on cail-5090 under ~/northwind/govcopilot/ocr/reextract/out), `merged/`, `review/`.
+Tracked in git: `merged/` (voted text and review items, needed by `qa.py`), `review-remaining/`
+(human pack), decisions, scripts. Local-only (git-ignored, on Sojib's Mac): `pages/` (pdftoppm -r 300),
+`out/` (engine outputs), `review/` (strips). The copies on cail-5090 were deleted on 2026-11-06.
+Before `finalize.py`, update its `REVIEW_NOTE` to name who reviewed the remaining pages.
