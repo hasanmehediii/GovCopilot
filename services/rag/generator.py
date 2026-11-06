@@ -82,7 +82,11 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
                 },
             )
             response.raise_for_status()
-            output = GroundedOutput.model_validate_json(response.json()["message"]["content"])
+            raw_content = response.json()["message"]["content"]
+            try:
+                output = GroundedOutput.model_validate_json(raw_content)
+            except ValidationError:
+                output = GroundedOutput.model_validate(json.loads(raw_content, strict=False))
         if not output.citations:
             # The model abstained. Its free text is not shown: it is unsupported by definition.
             return AskResponse(
