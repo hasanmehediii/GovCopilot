@@ -220,7 +220,7 @@ Every answer returns **200**. Use `status` to choose the UI state:
 | `status` | Meaning | Show |
 | --- | --- | --- |
 | `grounded` | Model answered; every citation quote was found in a retrieved passage | Answer + citations |
-| `not_found` | No passage matched; the model was not called | "Not found in the indexed documents" |
+| `not_found` | No passage matched (model not called, `evidence` empty), or passages were found but the model said they do not answer the question (`evidence` filled, no citations) | "Not found in the sources"; show `evidence` when present, never as an answer |
 | `model_unavailable` | Passages found, local model unreachable | Evidence only, with the warning text |
 | `invalid_citations` | Model output failed citation validation | Evidence only; don't show the answer as sourced |
 
