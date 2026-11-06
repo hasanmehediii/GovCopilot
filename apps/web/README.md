@@ -19,8 +19,42 @@ Frontend regression tests from the repository root:
 These use Node's built-in test runner and the existing TypeScript dependency;
 they cover transport errors, request compatibility, dictionary parity and citation
 highlighting. They do not replace browser or real API/MCP/model acceptance checks.
-The explicit test filename avoids depending on shell/Node wildcard expansion on
+The explicit test filenames avoid depending on shell/Node wildcard expansion on
 Windows. The existing frontend CI job runs this command as well.
+
+## Local web boundary and slow answers
+
+`npm run start --workspace @govcopilot/web` binds to `127.0.0.1`, as development
+already does. The Dockerfile explicitly overrides the container listener to
+`0.0.0.0`; Compose continues publishing port 3000 only on host loopback. The web
+boundary accepts only `localhost`, `127.0.0.1` or `[::1]` Host authorities with an
+optional valid port. Forwarded headers cannot add trusted hosts. Remote deployments
+need a separately reviewed host policy and authentication; this is a local tool.
+
+`proxy.ts` checks every path, including API rewrites and assets, before routing.
+Pages receive a fresh nonce CSP for Next hydration, self-hosted fonts/styles and
+checked blob PDF frames. Framing the app is denied; referrers are suppressed and
+MIME sniffing is disabled. Development alone permits eval, inline styles and local
+HMR WebSockets. These controls do not replace backend permissions or source checks.
+
+The Next rewrite's upstream inactivity timeout is 180 seconds, covering the
+115-second CPU response reported in #23 with margin. It is not an unlimited wait
+or an overall model execution budget. Restart/rebuild Next after config changes;
+Docker uses the same configuration. `API_URL` is baked into rewrite destinations
+at build time, so build and runtime targets must agree.
+
+`npm run test:server --workspace @govcopilot/web` builds and starts a real production
+Next server with an isolated synthetic upstream, verifies a 35-second silent
+answer, rejects rebinding hosts, and checks security headers/nonced hydration.
+CI runs it after the regular checks. It rebuilds `.next` for a temporary upstream;
+run a normal build with your intended API target before using `npm start` afterward.
+For the reported upper-latency regression on PowerShell:
+`$env:WEB_TEST_DELAY_MS='115000'; npm run test:server --workspace @govcopilot/web`.
+This suite needs no real API/model/worker or new dependencies and does not establish
+real-corpus answer quality or Docker runtime acceptance.
+Set `WEB_TEST_MODE=development` to exercise the same HTTP boundaries through
+`next dev` (including its development-only CSP allowances) instead of building and
+starting production. Do not run build/server suites concurrently against `.next`.
 
 Browser focus regression: `tests/browser/source-viewer-focus.mjs` exports
 `verifySourceViewerFocus(page, labels)` for the connected browser tool's
