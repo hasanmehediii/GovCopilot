@@ -361,3 +361,18 @@ sent on the user's behalf. Final dev integration requires explicit user approval
 
 Recommendation: **BLOCKED — TEAM ACCEPTANCE REQUIRED**. The corrected frontend is
 suitable for a PR and team review; this is not authorization to merge into dev.
+
+### Latest-dev synchronization verification
+
+Frontend corrections were committed as `9da118c` (`fix(web): close frontend
+merge-readiness gaps`). Latest `origin/dev` at `ae6b7ea` merged into the feature
+working tree without conflicts. After that integration, frontend lint, typecheck,
+production build and all ten Node regression tests passed again; staged diff
+whitespace checks passed. The upstream OCR files are preserved without frontend
+edits. Relative to latest dev, the feature diff contains only frontend code/tests,
+documentation and the frontend CI step. Backend OCR tests were not rerun as part
+of this frontend audit; their acceptance belongs to upstream/team CI.
+
+The synchronization merge includes this evidence update. It does not integrate
+the feature into shared dev. No PR exists at the final check, so remote PR checks
+and review approval remain unverified. No shared dev commit or push is authorized.

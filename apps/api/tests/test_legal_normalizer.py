@@ -1,0 +1,68 @@
+"""Unit tests for Bengali legal text normalization."""
+
+from services.ingestion.legal_normalizer import normalize_bengali_legal_text
+
+
+def test_normalize_empty_text():
+    assert normalize_bengali_legal_text("") == ""
+    assert normalize_bengali_legal_text(None) == ""
+
+
+def test_normalize_dari_and_numerals():
+    # Pipe or exclamation after Bengali text replaced with Dari
+    raw = "বাংলাদেশ সরকার | এটি বিধি দ্বারা নির্ধারিত !"
+    normalized = normalize_bengali_legal_text(raw)
+    assert "বাংলাদেশ সরকার।" in normalized
+    assert "নির্ধারিত।" in normalized
+
+    # English 'O' / 'o' in Bengali numeral sequence repaired to zero
+    assert "২০২০" in normalize_bengali_legal_text("২০২O")
+    assert "২০২৪" in normalize_bengali_legal_text("২o২৪")
+    assert "২০০৪" in normalize_bengali_legal_text("২০o৪")
+
+    # Rosy OCR artifact replaced with ২০১৯
+    assert "২০১৯" in normalize_bengali_legal_text("গেজেট Rosy")
+
+
+def test_normalize_legal_clauses_and_subbullets():
+    raw_subclauses = "গে) তৃতীয় দফা\nচে) ষষ্ঠ দফা\n৬৩) পঞ্চম দফা"
+    normalized = normalize_bengali_legal_text(raw_subclauses)
+    assert "(গ) তৃতীয় দফা" in normalized
+    assert "(চ) ষষ্ঠ দফা" in normalized
+    assert "(ঙ) পঞ্চম দফা" in normalized
+
+    # Missing open bracket repair
+    assert "(ক) প্রথম শর্ত" in normalize_bengali_legal_text("ক) প্রথম শর্ত")
+    assert "(খ) দ্বিতীয় শর্ত" in normalize_bengali_legal_text("খ) দ্বিতীয় শর্ত")
+
+
+def test_normalize_administrative_list_numbers():
+    raw_list = """১। প্রথম ব্যক্তি
+২। দ্বিতীয় ব্যক্তি
+ol তৃতীয় ব্যক্তি
+81 চতুর্থ ব্যক্তি
+8) চতুর্থ বিকল্প
+ul ষষ্ঠ ব্যক্তি
+>| নবম ব্যক্তি
+so! দশম ব্যক্তি
+১১। একাদশ ব্যক্তি"""
+    normalized = normalize_bengali_legal_text(raw_list)
+    assert "১। প্রথম ব্যক্তি" in normalized
+    assert "২। দ্বিতীয় ব্যক্তি" in normalized
+    assert "৩। তৃতীয় ব্যক্তি" in normalized
+    assert "৪। চতুর্থ ব্যক্তি" in normalized
+    assert "৪) চতুর্থ বিকল্প" in normalized
+    assert "৬। ষষ্ঠ ব্যক্তি" in normalized
+    assert "৯। নবম ব্যক্তি" in normalized
+    assert "১০। দশম ব্যক্তি" in normalized
+    assert "১১। একাদশ ব্যক্তি" in normalized
+
+
+def test_normalize_administrative_lexicon():
+    raw = "ডিল্লোমেটিক কোরের প্রধান এবং সচিবঝ/সচিব মহোদয়।"
+    normalized = normalize_bengali_legal_text(raw)
+    assert "ডিপ্লোমেটিক কোরের প্রধান" in normalized
+    assert "সচিব/সচিব" in normalized
+
+    assert "ক্ষুদ্র নৃ-গোষ্ঠী" in normalize_bengali_legal_text("RE TOMY কল্যাণ তহবিল")
+    assert "০৯ আগস্ট" in normalize_bengali_legal_text("তারিখ: od TPG ২০২৩")

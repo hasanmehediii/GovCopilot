@@ -6,10 +6,19 @@ import os
 import shutil
 import subprocess
 from functools import lru_cache
+from pathlib import Path
 
 import pymupdf
 
+from services.common.config import ROOT
+from services.ingestion.legal_normalizer import normalize_bengali_legal_text
+
 TSV_FIELDS = {"block_num", "par_num", "line_num", "conf", "text"}
+
+
+def normalize_bengali_ocr(text: str) -> str:
+    """Standardize punctuation, legal numerals, clauses, and Unicode NFC marks from OCR output."""
+    return normalize_bengali_legal_text(text)
 
 
 def parse_tsv(value: str) -> dict:
@@ -28,11 +37,27 @@ def parse_tsv(value: str) -> dict:
         score = float(row["conf"])
         if score >= 0:
             confidence.append(score)
+    raw_text = "\n".join(" ".join(words) for words in lines.values())
     return {
-        "text": "\n".join(" ".join(words) for words in lines.values()),
+        "text": normalize_bengali_ocr(raw_text),
         "mean_confidence": round(sum(confidence) / len(confidence), 2) if confidence else 0,
         "word_count": len(confidence),
     }
+
+
+def resolve_tessdata_dir() -> str | None:
+    """Return the best available tessdata directory."""
+    prefix = os.environ.get("TESSDATA_PREFIX")
+    if prefix and (Path(prefix) / "ben.traineddata").is_file():
+        return prefix
+    candidates = [
+        ROOT / "data" / "tessdata",
+        ROOT / "eval" / "results" / "experiments" / "ocr" / "tessdata",
+    ]
+    for candidate in candidates:
+        if (candidate / "ben.traineddata").is_file():
+            return str(candidate)
+    return prefix
 
 
 def tesseract_binary() -> str:
@@ -44,7 +69,12 @@ def tesseract_binary() -> str:
 
 @lru_cache
 def installed_languages(binary: str, tessdata_prefix: str | None) -> frozenset[str]:
-    result = subprocess.run([binary, "--list-langs"], capture_output=True, timeout=30, check=False)
+    env = {**os.environ}
+    if tessdata_prefix:
+        env["TESSDATA_PREFIX"] = tessdata_prefix
+    result = subprocess.run(
+        [binary, "--list-langs"], env=env, capture_output=True, timeout=30, check=False
+    )
     if result.returncode:
         raise RuntimeError("Cannot list Tesseract languages; check the tessdata directory.")
     lines = result.stdout.decode("utf-8", errors="replace").splitlines()
@@ -57,7 +87,8 @@ def installed_languages(binary: str, tessdata_prefix: str | None) -> frozenset[s
 
 def check_languages(language: str) -> None:
     """Fail instead of letting Tesseract silently drop a missing language from ben+eng."""
-    available = installed_languages(tesseract_binary(), os.environ.get("TESSDATA_PREFIX"))
+    tessdata = resolve_tessdata_dir()
+    available = installed_languages(tesseract_binary(), tessdata)
     missing = sorted(set(language.split("+")) - available)
     if missing:
         raise RuntimeError(
@@ -80,13 +111,30 @@ def render_page(page: pymupdf.Page, dpi: int = 300) -> bytes:
 def recognize_image(image: bytes, language: str = "ben+eng", dpi: int = 300) -> dict:
     binary = tesseract_binary()
     check_languages(language)
+    tessdata = resolve_tessdata_dir()
+    env = {**os.environ, "OMP_THREAD_LIMIT": "1"}
+    if tessdata:
+        env["TESSDATA_PREFIX"] = tessdata
     try:
         result = subprocess.run(
-            [binary, "stdin", "stdout", "-l", language, "--dpi", str(dpi), "tsv"],
+            [
+                binary,
+                "stdin",
+                "stdout",
+                "-l",
+                language,
+                "--dpi",
+                str(dpi),
+                "--oem",
+                "1",
+                "--psm",
+                "3",
+                "tsv",
+            ],
             input=image,
             capture_output=True,
             timeout=90,
-            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+            env=env,
             check=False,
         )
     except subprocess.TimeoutExpired as error:
