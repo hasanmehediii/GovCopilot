@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 from services.common.config import ROOT
+from services.ingestion.csv_safety import decode_identity
 from services.ingestion.source_policy import attachment_url, government_url
 
 REQUIRED = {
@@ -32,6 +33,7 @@ def read_manifest(path: Path) -> list[dict]:
             if not any(row.values()):
                 continue
             row = {key: (value or "").strip() for key, value in row.items() if key}
+            row = decode_identity(row)
             if row["verification_status"] not in {"verified", "approved"}:
                 continue
             if any(not row.get(key) for key in REQUIRED):

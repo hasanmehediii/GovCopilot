@@ -1,5 +1,11 @@
 # Project status
 
+Latest local verification: **2026-11-06 issues #35/#36**, collector resource limits,
+PDF deduplication, spreadsheet-safe CSV and expanded PII formats on
+`fix/issues-35-36`. Backend: **245 passed, 10 skipped**; Ruff, Compose configuration
+and diff checks passed. See the [review](issues-35-36-review-2026-11-06.md) for
+scope, skipped checks and limits. Integration target: `dev` via pull request.
+
 Latest development milestone: **2026-11-04 background acquisition queue** on
 `feat/acquisition-jobs`. See the [plan](acquisition-jobs-plan.md),
 [verification report](acquisition-jobs-review-2026-11-04.md) and

@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 from services.pii.recognizers_bd import PATTERNS
 
@@ -6,11 +7,26 @@ from services.pii.recognizers_bd import PATTERNS
 def detect(text: str) -> list[dict]:
     if len(text) > 20000:
         raise ValueError("Text exceeds the development limit of 20,000 characters.")
-    normalized = text.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789"))
+    # Compatibility normalization can expand one character into several. Keep original
+    # code-point offsets, including invisible characters inside a detected value.
+    characters, offsets = [], []
+    for index, char in enumerate(text):
+        for value in unicodedata.normalize("NFKC", char):
+            if unicodedata.category(value) == "Cf":
+                continue
+            if value.isdecimal():
+                value = str(unicodedata.decimal(value))
+            characters.append(value)
+            offsets.append(index)
+    normalized = "".join(characters)
     spans = []
     for entity, pattern in PATTERNS.items():
         for match in re.finditer(pattern, normalized):
-            if any(match.start() < item["end"] and match.end() > item["start"] for item in spans):
+            # Do not recognize the suffix of a longer separated numeric sequence.
+            if entity != "EMAIL" and normalized[: match.start()].rstrip(" \t-")[-1:].isdigit():
                 continue
-            spans.append({"start": match.start(), "end": match.end(), "entity": entity})
+            start, end = offsets[match.start()], offsets[match.end() - 1] + 1
+            if any(start < item["end"] and end > item["start"] for item in spans):
+                continue
+            spans.append({"start": start, "end": end, "entity": entity})
     return sorted(spans, key=lambda span: span["start"])
