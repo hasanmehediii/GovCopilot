@@ -111,10 +111,31 @@ def detect_page_script(text: str) -> str:
     return "mixed"
 
 
+def is_bijoy_like(text: str) -> bool:
+    """Detect Bijoy-encoded or legacy font glyph strings masquerading as ASCII."""
+    if not text:
+        return False
+    bijoy_markers = set(
+        "†‡‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿"
+        "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞß"
+    )
+    marker_count = sum(1 for c in text if c in bijoy_markers)
+    if marker_count >= 2:
+        return True
+    bijoy_signatures = ("Avgv‡", "wb‡", "cÖ", "‡K", "wU", "RvZxq", "evsjv", "cÖavb")
+    return any(pat in text for pat in bijoy_signatures)
+
+
 def resolve_ocr_language(expected_language: str | None, native_text: str = "") -> str:
+    """Determine OCR language, ensuring Bengali documents are never degraded to eng."""
     if expected_language in {"en", "eng"}:
         return "eng"
+    if expected_language in {"bn", "ben"}:
+        return "ben+eng"
     if native_text:
+        # Bijoy text layers or broken Bengali sequences must not be mistaken for English
+        if is_bijoy_like(native_text) or broken_bengali_sequences(native_text) > 0:
+            return "ben+eng"
         script = detect_page_script(native_text)
         if script == "en":
             return "eng"

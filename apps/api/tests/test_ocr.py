@@ -263,3 +263,46 @@ def test_real_tesseract_recognizes_rendered_pixels(tmp_path):
     assert "Synthetic" in result["text"]
     assert "document" in result["text"]
     assert result["word_count"] >= 5
+
+
+def test_resolve_ocr_language_never_downgrades_bengali_or_bijoy():
+    from services.ingestion.ocr_pipeline import is_bijoy_like, resolve_ocr_language
+
+    # Bengali documents must never be degraded to English-only OCR
+    assert resolve_ocr_language("bn", "Random ASCII garbage text without Bengali") == "ben+eng"
+    assert resolve_ocr_language("bn", "Avgv‡ cÖavb wb‡qvM") == "ben+eng"
+    assert resolve_ocr_language("ben", "English-like words") == "ben+eng"
+
+    # Bijoy text layers must be detected and preserved as ben+eng even without expected_language
+    bijoy_sample = "Avgv‡ cÖavb wb‡qvM"
+    assert is_bijoy_like(bijoy_sample)
+    assert resolve_ocr_language(None, bijoy_sample) == "ben+eng"
+
+    # English documents stay English
+    assert resolve_ocr_language("en", "Normal English text") == "eng"
+    assert (
+        resolve_ocr_language(None, "Standard English publication paragraph without Bijoy glyphs.")
+        == "eng"
+    )
+
+
+def test_resolve_tessdata_dir_auto_populates_missing_tsv_configs(tmp_path, monkeypatch):
+    from services.common.config import ROOT
+    from services.ingestion.tesseract_ocr import resolve_tessdata_dir
+
+    custom_tessdata = tmp_path / "tessdata_best"
+    custom_tessdata.mkdir()
+    # Simulate a tessdata_best directory with only .traineddata files and NO configs
+    src = ROOT / "data/tessdata/ben.traineddata"
+    if not src.is_file():
+        src = ROOT / "eval/results/experiments/ocr/tessdata/ben.traineddata"
+    if not src.is_file():
+        pytest.skip("No reference ben.traineddata in repo.")
+
+    shutil.copy2(src, custom_tessdata / "ben.traineddata")
+    assert not (custom_tessdata / "configs/tsv").exists()
+
+    monkeypatch.setenv("TESSDATA_PREFIX", str(custom_tessdata))
+    resolved = resolve_tessdata_dir()
+    assert resolved == str(custom_tessdata)
+    assert (custom_tessdata / "configs/tsv").is_file()

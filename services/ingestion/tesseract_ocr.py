@@ -74,18 +74,47 @@ def parse_tsv(value: str, language: str = "ben+eng") -> dict:
 
 
 def resolve_tessdata_dir() -> str | None:
-    """Return the best available tessdata directory."""
+    """Return the best available tessdata directory that includes required TSV configs."""
+    candidates = []
     prefix = os.environ.get("TESSDATA_PREFIX")
-    if prefix and (Path(prefix) / "ben.traineddata").is_file():
-        return prefix
-    candidates = [
-        ROOT / "data" / "tessdata",
-        ROOT / "eval" / "results" / "experiments" / "ocr" / "tessdata",
-    ]
+    if prefix:
+        candidates.append(Path(prefix))
+    candidates.extend(
+        [
+            ROOT / "data" / "tessdata",
+            ROOT / "eval" / "results" / "experiments" / "ocr" / "tessdata",
+        ]
+    )
+
     for candidate in candidates:
-        if (candidate / "ben.traineddata").is_file():
+        if not (candidate / "ben.traineddata").is_file():
+            continue
+
+        has_tsv = (candidate / "configs" / "tsv").is_file() or (
+            candidate / "tessconfigs" / "tsv"
+        ).is_file()
+        if not has_tsv:
+            for repo_configs in [
+                ROOT / "data" / "tessdata" / "configs",
+                ROOT / "eval" / "results" / "experiments" / "ocr" / "tessdata" / "configs",
+            ]:
+                if repo_configs.is_dir():
+                    try:
+                        target = candidate / "configs"
+                        target.mkdir(parents=True, exist_ok=True)
+                        for item in repo_configs.iterdir():
+                            if item.is_file() and not (target / item.name).exists():
+                                shutil.copy2(item, target / item.name)
+                        has_tsv = (candidate / "configs" / "tsv").is_file()
+                        if has_tsv:
+                            break
+                    except (OSError, PermissionError):
+                        pass
+
+        if has_tsv:
             return str(candidate)
-    return prefix
+
+    return None
 
 
 def tesseract_binary() -> str:
