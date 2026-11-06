@@ -196,10 +196,15 @@ def apply_ocr(
                 f.set_result(
                     {
                         "text": res["text"],
+                        "raw_text": res.get("raw_text", res["text"]),
+                        "normalized_text": res.get("normalized_text", res["text"]),
                         "mean_confidence": 88.0,
                         "word_count": len(res["text"].split()),
                         "table_count": res["table_count"],
-                        "tables": [t.to_dict() for t in res["tables"]],
+                        "tables": [
+                            t.to_dict() if hasattr(t, "to_dict") else t
+                            for t in res.get("tables", [])
+                        ],
                         "language": lang,
                         "dpi": dpi,
                     }
@@ -264,7 +269,10 @@ def inspect_pdf(
                     page, page_number=number, format_mode="markdown"
                 )
                 text = extracted["text"].strip()
-                page_tables = [t.to_dict() for t in extracted["tables"]]
+                page_tables = [
+                    t.to_dict() if hasattr(t, "to_dict") else t
+                    for t in extracted.get("tables", [])
+                ]
             else:
                 text = page.get_text("text", sort=True).strip()
                 page_tables = []

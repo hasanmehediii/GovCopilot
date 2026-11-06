@@ -75,3 +75,30 @@ def test_extract_page_when_tesseract_missing_falls_back_to_native(tmp_path, monk
         res = extract_page_with_table_awareness(doc[0], page_number=1, force_cell_ocr=True)
         assert not res["has_tables"]
         assert "Plain document fallback text" in res["text"]
+
+
+def test_inspect_pdf_with_table_does_not_crash(tmp_path):
+    from services.ingestion.ocr_pipeline import inspect_pdf
+
+    path = tmp_path / "table.pdf"
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.draw_line((50, 50), (250, 50))
+        page.draw_line((50, 100), (250, 100))
+        page.draw_line((50, 150), (250, 150))
+        page.draw_line((50, 50), (50, 150))
+        page.draw_line((150, 50), (150, 150))
+        page.draw_line((250, 50), (250, 150))
+        page.insert_text((60, 80), "Header 1")
+        page.insert_text((160, 80), "Header 2")
+        page.insert_text((60, 130), "Cell A")
+        page.insert_text((160, 130), "Cell B")
+        doc.save(path)
+
+    report = inspect_pdf(path, "en", ocr="off")
+    assert report["page_count"] == 1
+    page_report = report["pages"][0]
+    assert page_report["table_count"] == 1
+    assert len(page_report["tables"]) == 1
+    assert isinstance(page_report["tables"][0], dict)
+    assert "Header 1" in page_report["text"]
