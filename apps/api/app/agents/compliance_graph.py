@@ -5,7 +5,7 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from app.services.mcp_client import call_tool
+from app.agents.tool_policy import call_qa_tool
 from services.common.contracts import AskResponse, SearchResult, TraceStep
 from services.rag.generator import generate_answer
 
@@ -22,7 +22,7 @@ class QuestionState(TypedDict, total=False):
 
 async def retrieve(state: QuestionState) -> dict:
     started = perf_counter()
-    result = await call_tool(
+    result = await call_qa_tool(
         "search_laws",
         {
             "query": state["question"],
