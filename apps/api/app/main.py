@@ -29,11 +29,80 @@ app.add_middleware(
 )
 
 
+def error_response(request: Request, status: int, message: str) -> JSONResponse:
+    trace_id = request.state.trace_id
+    return JSONResponse(
+        status_code=status,
+        content={"error": {"message": message, "trace_id": trace_id}},
+        headers={"X-Trace-Id": trace_id},
+    )
+
+
+def host_name(host: str) -> str:
+    """Return the Host header without its port ("[::1]:8000" -> "[::1]")."""
+    host = host.strip().lower()
+    if host.startswith("["):
+        return host.split("]", 1)[0] + "]"
+    return host.rsplit(":", 1)[0]
+
+
+class BodySizeLimit:
+    """Refuse request bodies over the limit before the app parses them, with or without
+    Content-Length. Bodies are small JSON, so the bounded body is buffered and replayed."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] not in {"POST", "PUT", "PATCH"}:
+            return await self.app(scope, receive, send)
+        limit = get_settings().api_max_body_bytes
+        length = dict(scope["headers"]).get(b"content-length", b"")
+        if length.isdigit() and int(length) > limit:
+            return await self.reject(scope, receive, send)
+        messages, size = [], 0
+        while True:
+            message = await receive()
+            messages.append(message)
+            if message["type"] != "http.request":
+                break
+            size += len(message.get("body", b""))
+            if size > limit:
+                return await self.reject(scope, receive, send)
+            if not message.get("more_body"):
+                break
+
+        async def replay():
+            return messages.pop(0) if messages else await receive()
+
+        await self.app(scope, replay, send)
+
+    @staticmethod
+    async def reject(scope, receive, send):
+        # Runs inside trace_request, which adds X-Trace-Id and logs the request.
+        trace_id = scope.get("state", {}).get("trace_id", "")
+        response = JSONResponse(
+            status_code=413,
+            content={"error": {"message": "Request body is too large.", "trace_id": trace_id}},
+        )
+        await response(scope, receive, send)
+
+
+app.add_middleware(BodySizeLimit)
+
+
 @app.middleware("http")
 async def trace_request(request: Request, call_next):
     request.state.trace_id = str(uuid4())
     started = time.monotonic()
-    response = await call_next(request)
+    # No authentication exists yet, so refuse what other websites can send: a rebound
+    # DNS name (unknown Host) and browser requests marked cross-site (e.g. <img> or forms).
+    if host_name(request.headers.get("host", "")) not in get_settings().api_allowed_hosts:
+        response = error_response(request, 400, "Unknown host.")
+    elif request.headers.get("sec-fetch-site") == "cross-site":
+        response = error_response(request, 403, "Cross-site requests are not allowed.")
+    else:
+        response = await call_next(request)
     response.headers["X-Trace-Id"] = request.state.trace_id
     logger.info(
         "http_request",

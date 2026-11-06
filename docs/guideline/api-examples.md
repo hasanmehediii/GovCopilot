@@ -47,6 +47,16 @@ AI (Sojib) and frontend (Farhan) agree on updated examples here first.
   ```json
   {"error": {"message": "Not ready: ollama.", "trace_id": "fe60f609-…", "health": {"status": "degraded", "...": "same as /api/health"}}}
   ```
+- Requests the API refuses before any route runs (#25, #27), all with the same envelope:
+
+  | Status | When | `message` |
+  | --- | --- | --- |
+  | 400 | `Host` is not in `API_ALLOWED_HOSTS` (default `127.0.0.1`, `localhost`, `[::1]`, `api`) | `Unknown host.` |
+  | 403 | A browser marks the request `Sec-Fetch-Site: cross-site` (another website) | `Cross-site requests are not allowed.` |
+  | 413 | The body is larger than `API_MAX_BODY_BYTES` (default 256 KB) | `Request body is too large.` |
+
+  The web app's own `/api` calls are same-origin and pass. Open the app as `127.0.0.1` or
+  `localhost`; another host name needs `API_ALLOWED_HOSTS` in `.env`.
 - Acquisition job timestamps (`created_at`, `updated_at`, `run_after`, `started_at`,
   `finished_at`) are **Unix seconds as floats**. Use `new Date(value * 1000)`.
 
@@ -62,11 +72,11 @@ AI (Sojib) and frontend (Farhan) agree on updated examples here first.
 | `GET /api/documents/{id}/pages/{page}` | 200 | 404, 422 (page outside 1–1000), 503 |
 | `GET /api/documents/{id}/pdf` | 200 `application/pdf` | 404, 409 snapshot missing/changed/invalid, 503 |
 | `GET /api/search` | 200 | 422, 503 |
-| `POST /api/ask` | 200 for all four answer statuses | 422, 503 |
+| `POST /api/ask` | 200 for all four answer statuses | 422, 429 too many questions in progress, 503 |
 | `POST /api/pii/redact` | 200 | 422, 503 |
 | `GET /api/audit/verify` | 200 (also when the chain is broken) | 503 |
 | `GET /api/acquisition/jobs` | 200 | 422, 503 |
-| `POST /api/acquisition/jobs` | 201 new job, 200 existing job | 409, 422, 429, 503 |
+| `POST /api/acquisition/jobs` | 201 new job, 200 existing job | 409, 422, 429 (`queue_full`, `daily_limit`), 503 |
 | `GET /api/acquisition/jobs/{id}` | 200 | 404, 503 |
 | `POST /api/acquisition/jobs/{id}/cancel` | 200 (repeat cancel also 200) | 404, 409 job not queued, 503 |
 
@@ -215,7 +225,9 @@ to `lexical` and `warnings` contains `"Embeddings unavailable; using lexical ret
 ```
 
 `language` is `bn` (default) or `en`; `top_k` 1–10 (default 5); `document_id` optional.
-Every answer returns **200**. Use `status` to choose the UI state:
+Every answer returns **200**. Use `status` to choose the UI state. When
+`ASK_MAX_CONCURRENT` questions (default 2) are already being answered, the API returns
+**429** `Too many questions in progress. Try again shortly.` (#27):
 
 | `status` | Meaning | Show |
 | --- | --- | --- |
@@ -326,11 +338,21 @@ Errors: a blank question or an unsupported language gives 422 (see Conventions).
 `GET /api/audit/verify`:
 
 ```json
-{"valid": true, "checked": 10, "head": "55be410c…"}
+{"valid": true, "checked": 10, "head": "55be410c…", "anchored": true}
 ```
 
 A broken chain is still 200: `{"valid": false, "checked": 1, "failed_event": 3}`, where
 `checked` is the number of events verified before the failure (fixed in PR #10).
+
+Since #26 the newest event is also recorded outside the database (`AUDIT_ANCHOR_FILE`,
+default `data/local/audit-anchor.json`). `anchored` is false until the first event after
+the upgrade. Extra failure results:
+
+| `reason` | Meaning |
+| --- | --- |
+| `anchored_event_missing` | The newest recorded event is gone: recent events were deleted |
+| `anchor_mismatch` | The recorded event was rewritten |
+| `anchor_unreadable` | The anchor file is damaged; `checked` is 0 |
 
 ## Acquisition jobs
 
@@ -392,6 +414,7 @@ page>", "pdf_url": "<PDF linked from that page>", "source_id": "CAB-001", "run_o
 | Same key, different body | 409 `idempotency_conflict` |
 | URL outside the source policy | 422, `fields[0].message`: `"Value error, Publisher page is outside the selected official source."` |
 | 100 active jobs already | 429 `queue_full` |
+| `ACQUISITION_MAX_DAILY` jobs (default 500) created in the last 24 hours | 429 `daily_limit` |
 | Feature off | 503 `acquisition_disabled` |
 
 Generate one `idempotency_key` per user action (letters, digits, `_`, `-`; up to 128

@@ -189,6 +189,7 @@ async def acquisition_call(name: str, arguments: dict) -> dict:
             "job_not_found": 404,
             "acquisition_disabled": 503,
             "queue_full": 429,
+            "daily_limit": 429,
             "invalid_limit": 422,
         }.get(code, 409)
         raise HTTPException(status, code)
@@ -264,8 +265,16 @@ async def search(
     return await mcp_call("search_laws", {"query": q, "top_k": top_k, "document_id": document_id})
 
 
+questions_in_progress = 0
+
+
 @router.post("/ask", response_model=AskResponse)
 async def ask(body: AskRequest, request: Request):
+    # The local model answers one question at a time; refuse instead of queueing without limit.
+    global questions_in_progress
+    if questions_in_progress >= get_settings().ask_max_concurrent:
+        raise HTTPException(429, "Too many questions in progress. Try again shortly.")
+    questions_in_progress += 1
     try:
         result = await question_graph.ainvoke(body.model_dump())
         response = result["response"]
@@ -274,6 +283,8 @@ async def ask(body: AskRequest, request: Request):
     except Exception as error:
         logger.warning("question_failed", trace_id=request.state.trace_id, **error_origin(error))
         raise HTTPException(503, "Question workflow unavailable. Check MCP and database readiness.")
+    finally:
+        questions_in_progress -= 1
 
 
 class RedactRequest(BaseModel):

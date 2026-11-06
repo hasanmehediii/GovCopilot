@@ -1,6 +1,7 @@
 import argparse
 
 from mcp.server import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 
 from services.common.config import get_settings
 from services.mcp_server.tools.acquisition_tools import (
@@ -63,6 +64,11 @@ def main() -> None:
             port=settings.mcp_port,
             stateless_http=True,
             json_response=True,
+            # Explicit, because the SDK disables Host checks when binding to 0.0.0.0 (Docker).
+            # No browser origin is allowed: only the API gateway calls this server.
+            transport_security=TransportSecuritySettings(
+                allowed_hosts=settings.mcp_allowed_hosts, allowed_origins=[]
+            ),
         )
 
 

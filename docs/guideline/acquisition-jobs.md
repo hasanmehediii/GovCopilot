@@ -139,7 +139,7 @@ optional `run_ocr=true` লাগে। Exact URL সরকারি discovery r
 
 MCP: `request_source_acquisition`, `list_source_acquisitions`, `get_source_acquisition`,
 `cancel_source_acquisition`। নতুন job `201`; duplicate `200`; disabled `503`;
-queue full `429`; invalid request `422`; missing job `404`; conflicting key বা running
+queue full বা ২৪ ঘণ্টার সীমা (`ACQUISITION_MAX_DAILY`, `daily_limit`) `429`; invalid request `422`; missing job `404`; conflicting key বা running
 job cancellation `409`। প্রত্যেক API error-এ request trace ID থাকে।
 
 Feature default-off। এটি authentication-এর বিকল্প নয়। বর্তমান localhost operator

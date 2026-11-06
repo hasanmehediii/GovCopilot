@@ -339,3 +339,29 @@ secure PII vault, RTI workflows and production operations are not complete.
 
 Maintain this file as a current snapshot, not a claim that all historical design
 features exist. Update it with commands, results and limitations after each milestone.
+
+## Security review and backend hardening (2026-11-06)
+
+Akram reviewed `dev` at `ae6b7ea` (API/MCP, ingestion/RAG, web/Docker/CI). No High-severity
+issue; no committed secrets; `npm audit --omit=dev` reports 0 vulnerabilities. There is no
+authentication yet, which raises the impact of everything below.
+
+Fixed on `fix/security-hardening` (backend area):
+
+| Issue | Change |
+| --- | --- |
+| #25 | API refuses unknown `Host` headers (`API_ALLOWED_HOSTS`) and browser requests marked `Sec-Fetch-Site: cross-site`; MCP server always gets explicit host checks and no browser origins, including in Docker (`0.0.0.0`) |
+| #26 | Newest audit event recorded outside the database (`AUDIT_ANCHOR_FILE`, per database); verify detects deleted or rewritten recent events and streams rows |
+| #27 | Request bodies over `API_MAX_BODY_BYTES` (256 KB) → 413, with or without Content-Length; more than `ASK_MAX_CONCURRENT` (2) questions → 429 |
+| #28 | Acquisition admission limit per 24 hours (`ACQUISITION_MAX_DAILY`, 500) → 429 `daily_limit`; at most 20 stored idempotency keys per job |
+| #29 | Uvicorn access log off (`--no-access-log`); the app's own request log has no query string |
+
+Evidence: native 168 passed, 10 skipped; Docker with PostgreSQL 173 passed, 5 skipped; ruff
+clean. Live: unknown host → 400, cross-site → 403, MCP rebound host → 421 both natively and
+in the Docker stack (was 200 with `0.0.0.0`); web → API → MCP still works in both.
+
+Not changed: #30 (Docker non-root user, required DB/Redis passwords, digest-pinned base
+images) needs a coordinated change with setup notes. Reported to owners: #31 grounded check
+and question numbers, #32 OCR normaliser keeps no raw text (Sojib); #33 CI permissions (Sojib);
+#34 web security headers and Host check (Farhan); #35 collector hardening, #36 PII formats
+(Mehedi).
