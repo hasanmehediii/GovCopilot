@@ -19,6 +19,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const locale = await getLocale();
   const t = messages[locale].layout;
   return <html lang={locale}><body className="antialiased"><LocaleProvider locale={locale}>
+    <a href="#main-content" className="sr-only fixed top-3 left-3 z-50 rounded-lg bg-white p-3 text-emerald-950 shadow focus:not-sr-only">{t.skip}</a>
     <div className="min-h-screen lg:grid lg:grid-cols-[235px_1fr]">
       <aside className="border-b border-slate-200 bg-white p-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-r lg:border-b-0 lg:p-6">
         <Link href="/dashboard" className="mb-8 flex items-center gap-3">
@@ -40,7 +41,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <a className="flex items-center gap-1 text-xs font-semibold text-emerald-800" href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer">{t.apiDocs} <ArrowUpRight size={14} /></a>
           </div>
         </header>
-        <main id="main-content" className="mx-auto max-w-7xl p-6 lg:p-10">{children}</main>
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-10">{children}</main>
       </div>
     </div>
   </LocaleProvider></body></html>;
