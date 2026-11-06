@@ -31,7 +31,9 @@ next-env.d.ts
 !/data/raw/.gitkeep
 /data/processed/*
 !/data/processed/.gitkeep
-/data/reviewed/
+# Final reviewed text of public sources is shared through git (pinned by SHA-256 in the register).
+/data/reviewed/*
+!/data/reviewed/*.json
 /eval/results/*
 !/eval/results/.gitkeep
 # Experiment code, rules, references and logs are tracked; page images and engine outputs are not.
@@ -58,6 +60,8 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 .idea/
+.vscode/
+/*.pdf
 .cache/
 .python/
 /data/local/

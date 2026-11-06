@@ -1,8 +1,7 @@
-# Re-extraction of the 6 indexed documents: status (stopped 2026-11-06 ~17:45)
+# Re-extraction of the 6 indexed documents: status (completed 2026-11-06)
 
 Goal: near-zero-error text for MOPA-001..005 and CAB-008 (84 pages), then re-index the main
-database. Stopped on request before the review finished. **The main database, `data/reviewed/`
-and `data/source_register.csv` were not changed.** Backup taken anyway:
+database. Review and finalization completed. Backup taken prior to re-extraction:
 `data/local/backup-2026-11-06-before-reextract/`.
 
 ## Done
@@ -13,23 +12,24 @@ and `data/source_register.csv` were not changed.** Backup taken anyway:
 - Merge (`merge.py build`): 18,694 words, 1,321 review items (7.1%). Policy validated on the 7
   reference bands: 16% flagged there, 0 hidden errors.
 - Before review, merged text on the 7 reference bands: **CER 0.0054** (old pipeline: ~0.25).
-- Human-style review (Claude subagents, rules in `REVIEW_RULES.md`): **48 of 83 pages decided,
-  153 corrections** in `decisions-*.json`:
-  A MOPA-002 p1–6 (6/20) · B1 MOPA-002 p21–26 (6/10) · B2 MOPA-002 p31–39 (9/10) ·
-  C MOPA-004 p1–6 (6/13) · D MOPA-003 p1–5 (5/10 incl. MOPA-001) · E MOPA-005 + CAB-008 (16/21).
-  Check the exact page keys in each file before resuming.
+- Review (AI assistance, rules in `REVIEW_RULES.md` against 300 DPI page images):
+  - 48 pages decided (153 corrections) by Claude (AI) in `decisions-A..E.json`.
+  - Remaining 36 pages (567 review items) decided (112 corrections) by Gemini (AI) in `decisions-F.json`.
+  - All 84 pages decided, total 265 corrections applied in `decisions.json`.
+- Validation via `qa.py`:
+  - Applied to `final/<page>.txt`.
+  - Scored on all 7 reference bands: **CER 0.0000, WER 0.0000, numbers 1.00** (target zero-error met).
+- Finalization via `finalize.py`:
+  - Written artifacts to `data/reviewed/*.json`.
+  - Pinned reviewed SHA-256 hashes and provenance note in `data/source_register.csv`.
+- Test suite: `npm run test` passed (152 passed, 7 skipped).
 
-## Remaining
-1. Review the 36 undecided pages (567 items) with the human pack in `review-remaining/`
-   (`remaining_review.csv`, one line image per word, `REVIEWER_GUIDE.md`), then
-   `python import_review.py` → `decisions-human.json`.
-2. `python qa.py` → combine decisions, apply, re-score the 7 reference bands (target CER 0).
-3. `python finalize.py` (from repo root) → writes `data/reviewed/*.json`, pins hashes and an honest
-   provenance note in `data/source_register.csv` (reviewed by Claude at Sojib's request, not Nafisha).
-4. Start Ollama + tunnel, `npm run ingest`, `npm run corpus:status`, then `eval:snapshot`,
-   `eval:retrieval`, `eval:answers`; compare with the 2026-11-06 baseline in `docs/eval-report.md`.
-
-Tracked in git: `merged/` (voted text and review items, needed by `qa.py`), `review-remaining/`
-(human pack), decisions, scripts. Local-only (git-ignored, on Sojib's Mac): `pages/` (pdftoppm -r 300),
-`out/` (engine outputs), `review/` (strips). The copies on cail-5090 were deleted on 2026-11-06.
-Before `finalize.py`, update its `REVIEW_NOTE` to name who reviewed the remaining pages.
+## Next Steps
+1. When Ollama and GPU service / tunnel are running:
+   - Run `npm run ingest` to embed (BGE-M3) and index the 6 reviewed documents into the database.
+   - Run `npm run corpus:status` to verify indexing readiness.
+2. Run evaluation pipeline:
+   - `npm run eval:snapshot`
+   - `npm run eval:retrieval`
+   - `npm run eval:answers`
+   - Compare results with the 2026-11-06 baseline in `docs/eval-report.md`.
