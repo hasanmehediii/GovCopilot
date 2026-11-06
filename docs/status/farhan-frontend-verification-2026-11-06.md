@@ -258,3 +258,106 @@ Only the frontend files, frontend regression test and this report belong to the
 feature commit. `.cache/` fixture code, request logs, screenshots, environment files,
 dependencies and build output remain excluded. No application or test code was
 modified during publication preparation to hide or resolve these QA findings.
+
+## Final merge-readiness audit and corrections — 2026-11-06
+
+This section supersedes the unresolved frontend defects in the publication
+addendum; earlier observations remain historical evidence. The audit began on a
+clean, pushed `feat/frontend-ask-sources-ux` at `36aa01b`, containing original
+feature commit `0c65ec7`. No shared branch is authorized for a final merge here.
+
+### Corrections and regression evidence
+
+- **Medium, corrected: repeated-source focus.** `SourceViewer` previously watched
+  document/page IDs, so a second explicit activation of the same page did not
+  focus the region. The focus effect now watches the selection object created by
+  `AskWorkspace`; page/PDF fetching retains its existing identity dependencies.
+  `tests/browser/source-viewer-focus.mjs` failed before the fix at the same-page
+  reopening assertion, then passed in English and Bengali after the fix. It checks
+  initial opening, reopening, unchanged PDF blob URL, Escape, close and return to
+  the latest trigger. This is an actual browser test, separate from Node/CI tests.
+- Retry now focuses the viewer before removing the retry control. A synthetic
+  PDF 409/page 404 followed by successful retry retained viewer focus in Bengali.
+- **Medium, mitigated: Windows test discovery.** The Node script now names
+  `tests/api-and-citations.test.mjs` explicitly, removing wildcard expansion from
+  the command. The ten tests pass on Windows Node 22.18.0. Node 20.9 is unavailable;
+  minimum-runtime execution remains unverified, not a reproduced Node 20 pass.
+- **Low, corrected locally: CI omission.** The existing frontend CI job now runs
+  the regression command. YAML parsing and assertions confirmed backend/Docker
+  jobs, triggers and the frontend job name are unchanged. No PR exists; feature
+  pushes do not match this workflow's main/dev push trigger, so remote CI has not
+  run for these corrections. A PR targeting dev is needed for that evidence.
+- **Low, corrected: simplify localization.** English eyebrow is now “Plain
+  language”; Bengali remains “সহজ ভাষা”. Both were checked in the browser. No
+  summary implementation or future review/authentication features were added.
+
+### Original assignment checklist
+
+PASS below describes frontend behavior under synthetic responses, not real
+backend acceptance. End-to-end acceptance is separately BLOCKED.
+
+| Responsibility | Status | Evidence / remaining dependency |
+| --- | --- | --- |
+| Document selection; Bangla and English submission | PASS | Existing browser evidence and request/contract inspection; no request fields changed |
+| Answer loading, rendering and five failure/outcome distinctions | PASS | Browser exercised empty retrieval, evidence-backed abstention, withheld answer, unavailable model and HTTP failure in both locales; withheld text was not presented |
+| Citations, evidence, source navigation and trace | PASS | Grounded synthetic answer, highlighted evidence, trace/ID and saved-PDF link; actual provenance remains blocked |
+| Viewer focus, closing, Escape and trigger return | PASS | Before/after browser regression in both locales; retry recovery checked |
+| Discovery, candidate selection and download request | PASS | Existing discovery evidence; keyboard candidate activation focuses required source-ID input and pre-fills URLs; populated download request accepted |
+| Polling, progress and review-required messaging | PASS | Synthetic queued/download progress reached human-review-required through polling; no automatic approval implied |
+| Disabled, empty, loading and failed acquisition states | PASS | Browser observed loading, disabled operator guidance, empty list, job failure, service failure and successful manual retry |
+| Cancellation and idempotency frontend handling | PASS | Queued-only control and synthetic cancellation checked; existing 2500ms poll cleanup and idempotency-key retention/reset inspected unchanged |
+| Bengali/English labels and long text | PASS | Dictionaries retain key/type parity; original metadata preserved; long title/ID fixtures wrap |
+| Keyboard controls, focus visibility and skip navigation | PASS | Enter/Escape workflows, candidate/viewer focus, visible region outline; skip link focuses main-content |
+| 1440px, 390px and 320px responsive UI | PASS | Ask/source layouts checked; document scroll width equals client width for long fixtures; Bengali viewer at 320px also has no page overflow |
+| API contracts and teammate code preservation | PASS | No backend status or payload changes; corrections limited to frontend, its CI step and documentation |
+| Real API/MCP/model/worker acceptance | BLOCKED | Local ports 8000, 3001 and 11434 refused connections; no real end-to-end success claimed |
+| Approved PDF/page mapping and source feedback | BLOCKED | data/raw contains only .gitkeep; reviewed text is not original-PDF verification; Nafisha/Sojib acceptance needed |
+| Incorporating actual Nafisha/target-user feedback | PARTIAL | UI improvements documented, but no recorded feedback/approval establishes this responsibility complete |
+| Cross-team acceptance | BLOCKED | Akram/Sojib/Nafisha/Mehedi review or explicit acceptance of limitations remains outstanding |
+| Screen-reader and physical-device PDF acceptance | PARTIAL | Keyboard/browser evidence only; Farhan must perform NVDA/VoiceOver and real-device checks or obtain accepted deferral |
+| Auth, summary editing, reviewer comments and approvals | NOT IN SCOPE | Future features intentionally remain unimplemented |
+
+### Verification results and integration boundary
+
+- `npm.cmd run lint --workspace @govcopilot/web`: passed.
+- `npm.cmd run typecheck --workspace @govcopilot/web`: passed.
+- `npm.cmd run build --workspace @govcopilot/web`: passed, all 11 routes generated.
+- `npm.cmd run test --workspace @govcopilot/web`: 10 passed, no failures/skips.
+- Browser focus regression: failed before correction, passed afterward in both
+  locales. This test is not executed by the Node test command or CI.
+- CI YAML validation and `git diff --check`: passed.
+- Both locales and 1440/390/320 widths were exercised. New narrow Bengali images
+  are local ignored evidence in `.cache/farhan-final-review/`; they show wrapping
+  and focus, not authentic PDF rendering. Native PDF interaction remains pending.
+- Existing synthetic API helper, temporary state/logs and screenshots remain
+  ignored under `.cache/`, excluded from commits. No dependency/lockfile changes.
+
+Fresh fetch during the audit advanced `origin/dev` from `5da584b` to
+`ae6b7ea6b6eb87eaeb498fb9ae921a73d6812779` through `d6ceb56` and `ae6b7ea`.
+Those changes affect `.gitignore`, OCR ingestion and its backend tests; no upstream
+frontend/API-contract/CI changes were found. An isolated Git mergeability check
+returned a tree with no conflicts. These upstream files are teammate work, not
+frontend corrections. Synchronization and post-merge checks are recorded below.
+
+### Merge gates and required acceptance
+
+| Gate | Status | Reason |
+| --- | --- | --- |
+| 1 Assignment completion | PARTIAL | Frontend checks pass; real integration and feedback acceptance remain outstanding |
+| 2 Frontend correctness | PASS | Known focus/localization defects corrected and browser-regressed; no new frontend defect found |
+| 3 Automated verification | PARTIAL | Local checks pass and CI step added; remote PR CI and Node 20.9 execution unverified |
+| 4 Integration compatibility | PARTIAL | Clean textual mergeability and unchanged contracts; real service compatibility blocked |
+| 5 Team acceptance | BLOCKED | No recorded cross-team acceptance or explicit deferral of live checks |
+| 6 Accessibility/device acceptance | PARTIAL | Keyboard verified; screen-reader and real-device PDF checks pending acceptance |
+
+The repository does not establish that every unavailable external/device check is
+an unconditional merge blocker. They may be accepted as documented limitations by
+the responsible teammates and Mehedi; this audit cannot grant that acceptance.
+Minimum next steps: obtain PR CI results; ask Akram/Sojib to validate real response
+and job semantics, Nafisha to validate original source/PDF mapping and Bengali
+feedback, Mehedi to accept scope/wording and any deferred checks, and Farhan to
+complete or explicitly defer screen-reader/device acceptance. No messages were
+sent on the user's behalf. Final dev integration requires explicit user approval.
+
+Recommendation: **BLOCKED — TEAM ACCEPTANCE REQUIRED**. The corrected frontend is
+suitable for a PR and team review; this is not authorization to merge into dev.

@@ -26,7 +26,9 @@ export function SourceViewer({ source, onClose }: {
 
   useEffect(() => {
     viewer.current?.focus();
-  }, [source.documentId, source.page]);
+    // AskWorkspace creates a new selection for every explicit activation, even
+    // when document/page IDs are unchanged. Keep PDF fetching keyed by ID below.
+  }, [source]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,7 +95,7 @@ export function SourceViewer({ source, onClose }: {
       <a href={original} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 py-2 text-sm font-semibold text-emerald-800">{t.official} <ArrowUpRight size={12} className="shrink-0" aria-hidden /></a>
       {!page && <p role="status" className="text-sm text-slate-500">{t.loadingPage}</p>}
       {page?.error != null && <p role="alert" className="text-sm text-amber-800">{t.pageFailed} {requestError(page.error, errorsT)}</p>}
-      {(pdf?.error != null || page?.error != null) && <button type="button" className="block min-h-11 text-sm font-semibold text-emerald-800 underline" onClick={() => { setPageState(null); setPdfState(null); setRefresh((value) => value + 1); }}>{t.retry}</button>}
+      {(pdf?.error != null || page?.error != null) && <button type="button" className="block min-h-11 text-sm font-semibold text-emerald-800 underline" onClick={() => { viewer.current?.focus(); setPageState(null); setPdfState(null); setRefresh((value) => value + 1); }}>{t.retry}</button>}
       {page?.data && <details>
         <summary className="cursor-pointer py-2 text-sm font-semibold">{t.text}</summary>
         <p className="mt-3 text-xs text-slate-500">{t.excerpts}</p>

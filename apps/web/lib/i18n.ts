@@ -140,7 +140,7 @@ const en = {
     label: "Synthetic request text", submit: "Preview redaction", pending: "Redacting…", failed: "Preview failed.",
   },
   simplify: {
-    eyebrow: "সহজ ভাষা", title: "Make the language simpler.", panelTitle: "Ready for implementation",
+    eyebrow: "Plain language", title: "Make the language simpler.", panelTitle: "Ready for implementation",
     text: "This route is set up for source-grounded Bangla and English summaries, citizen checklists, and citation highlights. The summarization workflow is not implemented yet.",
   },
   audit: { eyebrow: "Traceable by design", title: "Audit trail", intro: "Verify the tool execution chain stored in your local database." },
