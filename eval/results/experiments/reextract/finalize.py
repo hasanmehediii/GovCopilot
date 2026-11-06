@@ -21,10 +21,11 @@ SOURCES = ["MOPA-001", "MOPA-002", "MOPA-003", "MOPA-004", "MOPA-005", "CAB-008"
 
 def review_note(reviewer: str) -> str:
     return (
-        "Text re-extracted 2026-11-06: page router (Bijoy text layer converted where clean, else OCR "
-        "by qwen3-VL 8B + qwen2.5-VL 7B + Surya with word voting); every engine disagreement was "
-        "checked against the 300 DPI page image: 48 pages by Claude (AI) at Sojib's request, the "
-        f"remaining 36 pages by {reviewer}. Not reviewed by a domain/legal reviewer."
+        "Text re-extracted 2026-11-06: page router (Bijoy text layer converted where clean, "
+        "else OCR by qwen3-VL 8B + qwen2.5-VL 7B + Surya with word voting); every engine "
+        "disagreement was checked against the 300 DPI page image: 48 pages by Claude (AI) "
+        f"at Sojib's request, the remaining 36 pages by {reviewer}. "
+        "Not reviewed by a domain/legal reviewer."
     )
 
 

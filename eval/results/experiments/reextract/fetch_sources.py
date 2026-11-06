@@ -24,14 +24,19 @@ def main() -> int:
             continue
         target = raw / row["local_filename"]
         if not target.exists():
-            request = urllib.request.Request(row["official_pdf_url"], headers={"User-Agent": "GovCopilot"})
+            request = urllib.request.Request(
+                row["official_pdf_url"], headers={"User-Agent": "GovCopilot"}
+            )
             with urllib.request.urlopen(request, timeout=120) as response:
                 target.write_bytes(response.read())
         digest = hashlib.sha256(target.read_bytes()).hexdigest()
         if digest != row["sha256"].lower():
             target.unlink()
             failures += 1
-            print(f"{row['source_id']}: SHA-256 mismatch, file removed. The publisher may have changed it.")
+            print(
+                f"{row['source_id']}: SHA-256 mismatch, file removed. "
+                "The publisher may have changed it."
+            )
         else:
             print(f"{row['source_id']}: ok ({target.name})")
     return 1 if failures else 0
