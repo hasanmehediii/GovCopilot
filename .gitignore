@@ -29,6 +29,8 @@ next-env.d.ts
 # Local documents, generated corpus, and evaluation output.
 /data/raw/*
 !/data/raw/.gitkeep
+/data/new_eval/*
+!/data/new_eval/.gitkeep
 /data/processed/*
 !/data/processed/.gitkeep
 # Final reviewed text of public sources is shared through git (pinned by SHA-256 in the register).
