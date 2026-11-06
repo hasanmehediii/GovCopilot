@@ -3,30 +3,22 @@
 import csv
 import io
 import os
-import re
 import shutil
 import subprocess
-import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
 import pymupdf
 
 from services.common.config import ROOT
+from services.ingestion.legal_normalizer import normalize_bengali_legal_text
 
 TSV_FIELDS = {"block_num", "par_num", "line_num", "conf", "text"}
 
 
 def normalize_bengali_ocr(text: str) -> str:
-    """Standardize punctuation, legal numerals, and Unicode NFC marks from OCR output."""
-    text = unicodedata.normalize("NFC", text)
-    # Fix pipe or exclamation mistakenly substituted for Bengali Dari (।)
-    text = re.sub(r"(?<=[\u0980-\u09ff])\s*[\|!](?!\S)", "।", text)
-    # Fix English 'O' or 'o' surrounded by Bengali digits (e.g. ২০২৩ -> ২০২O)
-    text = re.sub(r"(?<=[\u09e6-\u09ef])[oO](?=[\u09e6-\u09ef])", "০", text)
-    # Common OCR word artifact in Bengali year endings (e.g. 'Rosy' -> '২০১৯')
-    text = re.sub(r"\bRosy\b", "২০১৯", text)
-    return text
+    """Standardize punctuation, legal numerals, clauses, and Unicode NFC marks from OCR output."""
+    return normalize_bengali_legal_text(text)
 
 
 def parse_tsv(value: str) -> dict:
