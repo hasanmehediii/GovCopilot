@@ -1,0 +1,787 @@
+{
+ "page": "MOPA-002-p34",
+ "pivot": "qwen3vl",
+ "lines": [
+  "১০৭৫৮",
+  "বাংলাদেশ গেজেট, অতিরিক্ত, আগস্ট ১০, ২০২৩",
+  "প্রশিক্ষণের ধরণ",
+  "প্রশিক্ষণ/কোর্সের বিবরণ",
+  "অবমুক্তি",
+  "ওএসডি",
+  "প্রেষণ",
+  "ছুটি",
+  "উচ্চশিক্ষা",
+  "পোস্ট গ্রাজুয়েট ডিগ্রীমা, মাস্টার্স, এম.ফিল. ও পিএইচডি",
+  "✓",
+  "✓",
+  "✓",
+  "✓",
+  "কর্মকালীন উচ্চশিক্ষা",
+  "×",
+  "×",
+  "×",
+  "×",
+  "উচ্চতর গবেষণা",
+  "পোস্ট ডক্টরাল রিসার্চ, ফেলোশিপ ও মেন্টরশিপ",
+  "✓",
+  "✓",
+  "✓",
+  "✓",
+  "কর্মচারীদের দাপ্তরিক (ইন-হাউজ) প্রশিক্ষণ",
+  "বাংসরিক ৬০ ঘণ্টার প্রশিক্ষণ",
+  "×",
+  "×",
+  "×",
+  "×",
+  "পরিচিতিমূলক প্রশিক্ষণ (Induction Training)",
+  "×",
+  "×",
+  "×",
+  "×",
+  "সজ্জীবনী প্রশিক্ষণ",
+  "✓",
+  "×",
+  "×",
+  "×",
+  "কর্মকালীন পেশাগত ডিগ্রি অর্জন",
+  "এল.এল.বি, সিএ এবং PMP, MCIPS ইত্যাদি",
+  "✓",
+  "✓",
+  "✓",
+  "×",
+  "অনলাইন প্রশিক্ষণ",
+  "প্রয়োজন অনুযায়ী",
+  "সার্বক্ষণিক হলে",
+  "×",
+  "×",
+  "×"
+ ],
+ "words": [
+  "১০৭৫৮",
+  "বাংলাদেশ",
+  "গেজেট,",
+  "অতিরিক্ত,",
+  "আগস্ট",
+  "১০,",
+  "২০২৩",
+  "প্রশিক্ষণের",
+  "ধরণ",
+  "প্রশিক্ষণ/কোর্সের",
+  "বিবরণ",
+  "অবমুক্তি",
+  "ওএসডি",
+  "প্রেষণ",
+  "ছুটি",
+  "উচ্চশিক্ষা",
+  "পোস্ট",
+  "গ্রাজুয়েট",
+  "ডিগ্রীমা,",
+  "মাস্টার্স,",
+  "এম.ফিল.",
+  "ও",
+  "পিএইচডি",
+  "✓",
+  "✓",
+  "✓",
+  "✓",
+  "কর্মকালীন",
+  "উচ্চশিক্ষা",
+  "×",
+  "×",
+  "×",
+  "×",
+  "উচ্চতর",
+  "গবেষণা",
+  "পোস্ট",
+  "ডক্টরাল",
+  "রিসার্চ,",
+  "ফেলোশিপ",
+  "ও",
+  "মেন্টরশিপ",
+  "✓",
+  "✓",
+  "✓",
+  "✓",
+  "কর্মচারীদের",
+  "দাপ্তরিক",
+  "(ইন-হাউজ)",
+  "প্রশিক্ষণ",
+  "বাংসরিক",
+  "৬০",
+  "ঘণ্টার",
+  "প্রশিক্ষণ",
+  "×",
+  "×",
+  "×",
+  "×",
+  "পরিচিতিমূলক",
+  "প্রশিক্ষণ",
+  "(Induction",
+  "Training)",
+  "×",
+  "×",
+  "×",
+  "×",
+  "সজ্জীবনী",
+  "প্রশিক্ষণ",
+  "✓",
+  "×",
+  "×",
+  "×",
+  "কর্মকালীন",
+  "পেশাগত",
+  "ডিগ্রি",
+  "অর্জন",
+  "এল.এল.বি,",
+  "সিএ",
+  "এবং",
+  "PMP,",
+  "MCIPS",
+  "ইত্যাদি",
+  "✓",
+  "✓",
+  "✓",
+  "×",
+  "অনলাইন",
+  "প্রশিক্ষণ",
+  "প্রয়োজন",
+  "অনুযায়ী",
+  "সার্বক্ষণিক",
+  "হলে",
+  "×",
+  "×",
+  "×"
+ ],
+ "line_of": [
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  2,
+  2,
+  3,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  19,
+  20,
+  20,
+  20,
+  20,
+  20,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  25,
+  25,
+  25,
+  26,
+  26,
+  26,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  31,
+  31,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  41,
+  41,
+  41,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  47,
+  48,
+  48,
+  49,
+  49,
+  50,
+  51,
+  52
+ ],
+ "review": [
+  {
+   "i": 0,
+   "line": 0,
+   "choice": "১০৭৫৮",
+   "candidates": {
+    "qwen3vl": "১০৭৫৮",
+    "qwen25vl": "১০৭৫৮",
+    "surya": "3096b"
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 8,
+   "line": 2,
+   "choice": "ধরণ",
+   "candidates": {
+    "qwen3vl": "ধরণ",
+    "qwen25vl": "ধরণ",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 12,
+   "line": 5,
+   "choice": "ওএসডি",
+   "candidates": {
+    "qwen3vl": "ওএসডি",
+    "qwen25vl": "ওএসডি",
+    "surya": "।ওএসডি"
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 13,
+   "line": 6,
+   "choice": "প্রেষণ",
+   "candidates": {
+    "qwen3vl": "প্রেষণ",
+    "qwen25vl": "প্রেষণ",
+    "surya": "প্রেষণ"
+   },
+   "extra_after": {
+    "surya": "।"
+   }
+  },
+  {
+   "i": 15,
+   "line": 8,
+   "choice": "উচ্চশিক্ষা",
+   "candidates": {
+    "qwen3vl": "উচ্চশিক্ষা",
+    "qwen25vl": "উচ্চশিক্ষা",
+    "surya": "ধরণ"
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 18,
+   "line": 9,
+   "choice": "ডিগ্রীমা,",
+   "candidates": {
+    "qwen3vl": "ডিগ্রীমা,",
+    "qwen25vl": "ডিগ্রী,",
+    "surya": "ডিপ্লোমা,"
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 23,
+   "line": 10,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 24,
+   "line": 11,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 25,
+   "line": 12,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 26,
+   "line": 13,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 28,
+   "line": 14,
+   "choice": "উচ্চশিক্ষা",
+   "candidates": {
+    "qwen3vl": "উচ্চশিক্ষা",
+    "qwen25vl": "উচ্চশিক্ষা",
+    "surya": "উচ্চশিক্ষা"
+   },
+   "extra_after": {
+    "surya": "X X"
+   }
+  },
+  {
+   "i": 30,
+   "line": 16,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 31,
+   "line": 17,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 32,
+   "line": 18,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 34,
+   "line": 19,
+   "choice": "গবেষণা",
+   "candidates": {
+    "qwen3vl": "গবেষণা",
+    "qwen25vl": "পর্যবেক্ষণ",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 41,
+   "line": 21,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 42,
+   "line": 22,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 43,
+   "line": 23,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 44,
+   "line": 24,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 45,
+   "line": 25,
+   "choice": "কর্মচারীদের",
+   "candidates": {
+    "qwen3vl": "কর্মচারীদের",
+    "qwen25vl": "কর্মচারীদের",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 46,
+   "line": 25,
+   "choice": "দাপ্তরিক",
+   "candidates": {
+    "qwen3vl": "দাপ্তরিক",
+    "qwen25vl": "দাপ্তরিক",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 47,
+   "line": 25,
+   "choice": "(ইন-হাউজ)",
+   "candidates": {
+    "qwen3vl": "(ইন-হাউজ)",
+    "qwen25vl": "(ইন-হাউজ)",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 48,
+   "line": 25,
+   "choice": "প্রশিক্ষণ",
+   "candidates": {
+    "qwen3vl": "প্রশিক্ষণ",
+    "qwen25vl": "প্রশিক্ষণ",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 49,
+   "line": 26,
+   "choice": "বাংসরিক",
+   "candidates": {
+    "qwen3vl": "বাংসরিক",
+    "qwen25vl": "বাংসরিক",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 53,
+   "line": 27,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 54,
+   "line": 28,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 55,
+   "line": 29,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 56,
+   "line": 30,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 60,
+   "line": 31,
+   "choice": "Training)",
+   "candidates": {
+    "qwen3vl": "Training)",
+    "qwen25vl": "Training)",
+    "surya": "Training)"
+   },
+   "extra_after": {
+    "surya": "X X X X (ইন-হাউজ) প্রশিক্ষণ সঞ্জীবনী প্রশিক্ষণ <math>\\checkmark</math> X"
+   }
+  },
+  {
+   "i": 62,
+   "line": 33,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 63,
+   "line": 34,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 64,
+   "line": 35,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 65,
+   "line": 36,
+   "choice": "সজ্জীবনী",
+   "candidates": {
+    "qwen3vl": "সজ্জীবনী",
+    "qwen25vl": "সংগ্রাবনী",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 66,
+   "line": 36,
+   "choice": "প্রশিক্ষণ",
+   "candidates": {
+    "qwen3vl": "প্রশিক্ষণ",
+    "qwen25vl": "প্রশিক্ষণ",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 67,
+   "line": 37,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 68,
+   "line": 38,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 69,
+   "line": 39,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 70,
+   "line": 40,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 74,
+   "line": 41,
+   "choice": "অর্জন",
+   "candidates": {
+    "qwen3vl": "অর্জন",
+    "qwen25vl": "অর্জন",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 81,
+   "line": 43,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 82,
+   "line": 44,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 83,
+   "line": 45,
+   "choice": "✓",
+   "candidates": {
+    "qwen3vl": "✓",
+    "qwen25vl": "√",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 84,
+   "line": 46,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 86,
+   "line": 47,
+   "choice": "প্রশিক্ষণ",
+   "candidates": {
+    "qwen3vl": "প্রশিক্ষণ",
+    "qwen25vl": "প্রশিক্ষণ",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 89,
+   "line": 49,
+   "choice": "সার্বক্ষণিক",
+   "candidates": {
+    "qwen3vl": "সার্বক্ষণিক",
+    "qwen25vl": "সার্বক্ষণিক",
+    "surya": "X X X প্রশিক্ষণ"
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 91,
+   "line": 50,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 92,
+   "line": 51,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  },
+  {
+   "i": 93,
+   "line": 52,
+   "choice": "×",
+   "candidates": {
+    "qwen3vl": "×",
+    "qwen25vl": "×",
+    "surya": null
+   },
+   "extra_after": {}
+  }
+ ]
+}

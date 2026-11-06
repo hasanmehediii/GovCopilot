@@ -1,0 +1,124 @@
+{
+ "filename": "MOPA-004-7ff0f7de52bf39ce.pdf",
+ "sha256": "7ff0f7de52bf39ce974fa4afd840808e3738c444f94bfe6462269c4931b3eeb1",
+ "status": "reviewed",
+ "page_count": 13,
+ "processed_page_count": 13,
+ "partial": false,
+ "empty_pages": [],
+ "ocr_enabled": true,
+ "ocr_mode": "router+vote",
+ "requires_human_review": false,
+ "expected_language": "bn",
+ "review": {
+  "reviewer": "Claude (AI) at Sojib's request; Gemini (AI) at Sojib's request",
+  "date": "2026-11-06",
+  "method": "Text re-extracted 2026-11-06: page router (Bijoy text layer converted where clean, else OCR by qwen3-VL 8B + qwen2.5-VL 7B + Surya with word voting); every engine disagreement was checked against the 300 DPI page image: 48 pages by Claude (AI) at Sojib's request, the remaining 36 pages by Gemini (AI) at Sojib's request. Not reviewed by a domain/legal reviewer."
+ },
+ "pages": [
+  {
+   "page": 1,
+   "extraction_method": "ocr_vote",
+   "text": "গণপ্রজাতন্ত্রী বাংলাদেশ সরকার\nজনপ্রশাসন মন্ত্রণালয়\nক্যারিয়ার প্ল্যানিং ৪ শাখা\nwww.mopa.gov.bd\nনম্বর-০৫.০০.০০০০.১৯৫.০৫.০০২.২২-৪৭\nতারিখ : ১৪ পৌষ ১৪২৯ বঙ্গাব্দ\n২৯ ডিসেম্বর ২০২২ খ্রি.\nপ্রজ্ঞাপন\nজনপ্রশাসন প্রশিক্ষণ নীতিমালা, ২০০৩-এর আলোকে মানসম্পন্ন প্রশিক্ষক বাছাই ও তালিকাভুক্তির\nমাধ্যমে দক্ষ, অভিজ্ঞ, বিশেষজ্ঞ, প্রতিশ্রুতিশীল ও প্রশিক্ষণ মানসিকতা-সম্পন্ন কর্মকর্তাদের নিয়ে একটি প্রশিক্ষক\nপুল গঠনের উদ্যোগ গ্রহণ করেছে। প্রশিক্ষক পুলের সদস্য বাছাই, তালিকাভুক্তি, সংরক্ষণ, মূল্যায়ন ও ব্যবহারের\nকার্যক্রম সুষ্ঠুভাবে পরিচালনার লক্ষ্যে পূর্বের এ-সংক্রান্ত নীতিমালা/নির্দেশিকা ও তালিকা বাতিলপূর্বক 'প্রশিক্ষক\nপুল গঠন ও ব্যবস্থাপনা নীতিমালা-২০২২' প্রণয়ন করা হলো।\n২। জনস্বার্থে এই আদেশ জারি করা হলো এবং তা অবিলম্বে কার্যকর হবে।\nরাষ্ট্রপতির আদেশক্রমে\n(মৌরীন করিম)\nসিনিয়র সহকারী সচিব\nজনপ্রশাসন মন্ত্রণালয়\nবিতরণ :\n১। মন্ত্রিপরিষদ সচিব, মন্ত্রিপরিষদ বিভাগ।\n২। মুখ্য সচিব, প্রধানমন্ত্রীর কার্যালয়।\n৩। সিনিয়র সচিব, রাষ্ট্রপতির কার্যালয়।\n৪। সিনিয়র সচিব/সচিব..............................................................মন্ত্রণালয়/বিভাগ।\n৫। -------------------------------------------------------------------- প্রশিক্ষণ প্রতিষ্ঠানসমূহ।\n৬। মাননীয় প্রধানমন্ত্রীর একান্ত সচিব-১, প্রধানমন্ত্রীর কার্যালয়।\n৭। মাননীয় মন্ত্রী/উপদেষ্টা/প্রতিমন্ত্রী মহোদয়ের একান্ত সচিব।\n৮। উপপরিচালক (উপসচিব), বাংলাদেশ সরকারী মুদ্রাণালয়, তেজগাও, ঢাকা (পরবর্তী গেজেটে প্রকাশের\nঅনুরোধসহ)।\n৯। সিনিয়র সিষ্টেমস এনালিষ্ট, পিএসিসি, জনপ্রশাসন মন্ত্রণালয় (ওয়েব সাইটে প্রকাশের অনুরোধসহ)।",
+   "characters": 1453,
+   "bengali_letters": 1082,
+   "warnings": []
+  },
+  {
+   "page": 2,
+   "extraction_method": "ocr_vote",
+   "text": "প্রশিক্ষক পুল গঠন ও ব্যবস্থাপনা নীতিমালা, ২০২২\n১। ভূমিকা :\nজনপ্রশাসন মন্ত্রণালয় এর অধীন প্রশিক্ষণ-প্রতিষ্ঠানসমূহের চাহিদার পরিপ্রেক্ষিতে জনপ্রশাসন প্রশিক্ষণ\nনীতিমালা, ২০০৩-এর আলোকে মানসম্পন্ন প্রশিক্ষক বাছাই ও তালিকাভুক্তির মাধ্যমে দক্ষ, অভিজ্ঞ, বিশেষজ্ঞ,\nপ্রতিশ্রুতিশীল ও প্রশিক্ষণ মানসিকতা-সম্পন্ন কর্মকর্তাদের নিয়ে একটি প্রশিক্ষক পুল গঠনের উদ্যোগ গ্রহণ\nকরেছে। প্রশিক্ষক পুলের সদস্য বাছাই, তালিকাভুক্তি, সংরক্ষণ, মূল্যায়ন ও ব্যবহারের কার্যক্রম সুষ্ঠুভাবে\nপরিচালনার লক্ষ্যে পূর্বের এ-সংক্রান্ত নীতিমালা/নির্দেশিকা ও তালিকা বাতিলপূর্বক প্রশিক্ষক পুল গঠন ও\nব্যবস্থাপনা সংক্রান্ত এ নীতিমালা প্রণয়ন করা হলো।\n২। সংক্ষিপ্ত শিরোনাম ও প্রয়োগ :\nএ নীতিমালা 'প্রশিক্ষক পুল গঠন ও ব্যবস্থাপনা নীতিমালা, ২০২২' নামে অভিহিত হবে। এটি অবিলম্বে কার্যকর\nহবে।\n৩। সংজ্ঞার্থ :\n(ক) অনুষদ সদস্য : অনুষদ সদস্য বলতে প্রশিক্ষণ-প্রতিষ্ঠানে প্রশিক্ষণ ব্যবস্থাপনার কাজে নিয়োজির্তঁ\nকর্মকর্তাগণকে বুঝাবে।\n(খ) কর্মকর্তা : জাতীয় বেতনস্কেলের ৯ম গ্রেড এবং তদূর্ধ্ব গ্রেডভুক্ত সরকারি, আধাসরকারি, সাংবিধানিক,\nসংবিধিবদ্ধ ও স্বায়ত্তশাসিত প্রতিষ্ঠানের কর্মকর্তা এবং এসকল গ্রেডের অবসরপ্রাপ্ত কর্মকর্তাকে বুঝাবে।\n(গ) প্রশিক্ষণ-প্রতিষ্ঠান : প্রশিক্ষণ-প্রতিষ্ঠান বলতে জনপ্রশাসন মন্ত্রণালয়সহ সরকারি ব্যবস্থাপনায় পরিচালিত\nসকল সরকারি প্রশিক্ষণ-প্রতিষ্ঠান বুঝাবে যেখানে শুধু চাকরি-সংক্রান্ত বিভিন্ন বিষয়ে প্রশিক্ষণ প্রদান করা হয়।\n(ঘ) প্রশিক্ষক (Resource Person) : প্রশিক্ষণ কার্যক্রমে অংশগ্রহণকারীদের দক্ষতা উন্নয়নের লক্ষ্যে\nআধুনিক প্রশিক্ষণ-পদ্ধতি অনুসারে বিষয়ভিত্তিক সেশন পরিচালনায় সক্ষম বিশেষায়িত জ্ঞানসম্পন্ন সরকারি\nকর্মকর্তা অথবা অবসরপ্রাপ্ত সরকারি কর্মকর্তাকে বুঝাবে।\n(ঙ) অধিক্ষেত্র (Thematic Area) : প্রশিক্ষণের বিষয়ভিত্তিক অধিক্ষেত্র (তালিকা সংযোজনী-৪-এ প্রদর্শিত)",
+   "characters": 1640,
+   "bengali_letters": 1355,
+   "warnings": []
+  },
+  {
+   "page": 3,
+   "extraction_method": "ocr_vote",
+   "text": "৪। প্রশিক্ষক পুল গঠনের উদ্দেশ্য :\n(ক) বিভিন্ন প্রশিক্ষণ-প্রতিষ্ঠানে প্রশিক্ষক হিসাবে দায়িত্ব পালন ও প্রশিক্ষণ-সংক্রান্ত অন্যান্য কার্যক্রমে অংশগ্রহণের সুবিধার্থে মানসম্পন্ন প্রশিক্ষকের তালিকা প্রণয়ন, সংরক্ষণ ও সহজলভ্য করা;\n(খ) দক্ষ, অভিজ্ঞ ও বিশেষায়িত জ্ঞানসম্পন্ন কর্মকর্তাগণের প্রশিক্ষণ-সংক্রান্ত কার্যক্রমে সম্পৃক্ত করার সুযোগ সৃষ্টি করা, যাতে করে প্রশিক্ষণের অভীষ্ট ও লক্ষ্য অর্জিত হয়;\n(গ) দক্ষ মানবসম্পদ গড়ে তোলার লক্ষ্যে প্রশিক্ষকগণের প্রশিক্ষণ-মানসিকতার (training mentality) অধিকতর উন্নয়ন সাধন করা;\n(ঘ) প্রশিক্ষণ-প্রতিষ্ঠানসমূহের প্রশিক্ষণ ও একাডেমিক কার্যক্রমের মানোন্নয়নে সহায়তা প্রদান;\n(ঙ) কারিকুলাম প্রণয়ন ও সময়ে সময়ে কারিকুলাম সময়োপযোগীকরণে সহায়তা প্রদান; এবং\n(চ) প্রশিক্ষণ প্রদানে সক্ষম দেশীয় মানবসম্পদের সর্বোত্তম ব্যবহার নিশ্চিত করা।\n৫। প্রশিক্ষক পুলে অন্তর্ভুক্তির যোগ্যতা :\n(ক) সরকারি চাকরিজীবীদের মধ্য হতে ৯ম গ্রেড থেকে ২য় গ্রেড পর্যন্ত গ্রেডের কর্মকর্তাদের প্রশিক্ষক পুলে অন্তর্ভুক্ত হওয়ার সুযোগ থাকবে। আগ্রহী অবসরপ্রাপ্ত সরকারি কর্মকর্তাগণও প্রশিক্ষক পুলের জন্য বিবেচিত হবেন। প্রশিক্ষণ-প্রতিষ্ঠানের অনুষদ সদস্যগণ যাঁরা ন্যূনতম তিন বছর প্রশিক্ষণ প্রদানের সঙ্গে সম্পৃক্ত, তাঁরাও প্রশিক্ষক পুলে অন্তর্ভুক্ত হতে পারবেন। সংশ্লিষ্ট কর্মকর্তার ন্যূনতম স্নাতকোত্তর ডিগ্রি থাকতে হবে।\n(খ) কর্মকর্তাগণের অভিজ্ঞতার ভিত্তিতে ক ও খ শ্রেণি—এ দুই ধরনের প্রশিক্ষকের তালিকা প্রণয়ন করা হবে।\n(১) 'ক' শ্রেণির প্রশিক্ষক পুলে যুগ্মসচিব বা তদূর্ধ্ব পর্যায়ের কর্মকর্তাদের অন্তর্ভুক্ত করা হবে; এবং\n(২) 'খ' শ্রেণির প্রশিক্ষক পুলে উপসচিব বা তদনিম্ন পর্যায়ের কর্মকর্তাদের অন্তর্ভুক্ত করা হবে।\n(গ) কোনো কর্মকর্তার বিরুদ্ধে কোনো বিভাগীয় বা দুর্নীতির মামলা চালু থাকলে কিংবা কোনো কর্মকর্তা বিভাগীয় বা ফৌজদারি মামলায় দণ্ডপ্রাপ্ত হয়ে থাকলে তিনি প্রশিক্ষক পুলে অন্তর্ভুক্ত হওয়ার জন্য অযোগ্য বলে বিবেচিত হবেন।",
+   "characters": 1716,
+   "bengali_letters": 1419,
+   "warnings": []
+  },
+  {
+   "page": 4,
+   "extraction_method": "ocr_vote",
+   "text": "৬। প্রশিক্ষক পুলের সদস্য বাছাই প্রক্রিয়া :\n(ক) জনপ্রশাসন মন্ত্রণালয়ে প্রশিক্ষক পুলের সদস্য বাছাইয়ের জন্য নিম্নরূপ একটি বাছাই কমিটি থাকবে :\n১. অতিরিক্ত সচিব, জনপ্রশাসন মন্ত্রণালয়\n- সভাপতি\n২. অতিরিক্ত সচিব (সিপিটি), জনপ্রশাসন মন্ত্রণালয়\n- সদস্য\n৩. মন্ত্রিপরিষদ বিভাগের যুগ্মসচিব পর্যায়ের প্রতিনিধি\n- সদস্য\n৪. মহাপরিচালক, জিআইইউ, প্রধানমন্ত্রীর কার্যালয়\n- সদস্য\n৫. যুগ্মসচিব (অভ্যন্তরীণ ও বিদেশ প্রশিক্ষণ অধিশাখা), জনপ্রশাসন মন্ত্রণালয়\n- সদস্য\n৬. যুগ্মসচিব (উর্ধ্বতন নিয়োগ অথবা মাঠ প্রশাসন অধিশাখা), জনপ্রশাসন মন্ত্রণালয়\n- সদস্য\n৭. যুগ্মসচিব (ক্যারিয়ার প্ল্যানিং অধিশাখা), জনপ্রশাসন মন্ত্রণালয়\n- সদস্য\n৮. বাংলাদেশ লোক প্রশাসন প্রশিক্ষণ কেন্দ্রের এমডিএস পর্যায়ের প্রতিনিধি\n- সদস্য\n৯. বিসিএস প্রশাসন একাডেমির এমডিএস পর্যায়ের প্রতিনিধি\n- সদস্য\n১০. জাতীয় পরিকল্পনা ও উন্নয়ন একাডেমির অতিরিক্ত মহাপরিচালক পর্যায়ের প্রতিনিধি\n- সদস্য\n১১. বিয়াম ফাউন্ডেশনের পরিচালক পর্যায়ের প্রতিনিধি\n- সদস্য\n১২. উপসচিব/সিনিয়র সহকারী সচিব (সিপি-৪ শাখা), জনপ্রশাসন মন্ত্রণালয়\n- সদস্য-সচিব\n(খ) কমিটি প্রশিক্ষণ পুলের সদস্য বাছাইয়ের লক্ষ্যে আগ্রহী কর্মকর্তাদের নিকট হতে সরাসরি উন্মুক্ত আবেদন গ্রহণ করবে এবং প্রশিক্ষক পুলের সদস্য বাছাই কার্যক্রম সম্পন্ন করবে। প্রশিক্ষক বাছাইয়ের ক্ষেত্রে কমিটি আগ্রহী কর্মকর্তাদের সাক্ষাৎকার গ্রহণ করবে। কর্মকর্তা বাছাইকালে কমিটি আগ্রহী কর্মকতাগণের নিম্নলিখিত বিষয় ও নম্বর-বন্টন বিবেচনায় নিয়ে বাছাই কার্যক্রম সম্পন্ন করবে :\nক্রমিক বিষয় নম্বর\n১. ন্যূনতম যোগ্যতা (স্নাতকোত্তর ডিগ্রি)\n১০\n২. সংশ্লিষ্ট বিষয়ে উচ্চতর ডিগ্রি ও প্রশিক্ষণ (২১)\nপিএইচডি\n২য় মাস্টার্স\nপিজিডি (প্রশিক্ষণের সঙ্গে সম্পর্কিত)\nউচ্চতর প্রশিক্ষণ (এক মাস বা তদূর্ধ্ব) বা টিওটি (ToT)\n৮\n৬\n৪\n৩",
+   "characters": 1581,
+   "bengali_letters": 1292,
+   "warnings": []
+  },
+  {
+   "page": 5,
+   "extraction_method": "ocr_vote",
+   "text": "৩. সংশ্লিষ্ট বিষয়ে প্রকাশনা (বই/জার্নাল)\nবই\nজার্নাল/প্রবন্ধ\n৯\n৫\n৪. সংশ্লিষ্ট বিষয়ে প্রায়োগিক অভিজ্ঞতা\n১৫\n৫. প্রশিক্ষণে সেশন পরিচালনার অভিজ্ঞতা\n১০\n৬. উপস্থাপনা (৩০)\nবাচনভঙ্গী (articulation)\nউপস্থাপনা/পাওয়ার পয়েন্টের মান\nতাত্ত্বিক জ্ঞানের সঙ্গে প্রায়োগিক বাস্তবতার সংযোগ স্থাপন\nপ্রশিক্ষণার্থীদের সম্পৃক্তকরণ\nসময় ব্যবস্থাপনা\n১০\n৫\n৫\n৫\nসর্বমোট\n১০০\n(গ) বিশেষ ক্ষেত্রে কমিটি আবেদন ব্যতিরেকে সংশ্লিষ্ট বিষয়ে অনন্যসাধারণ প্রায়োগিক ও বিশেষায়িত জ্ঞানসম্পন্ন স্বনামধন্য কর্মকর্তাদেরকে তাঁদের সম্মতি-সাপেক্ষে প্রশিক্ষক পুলে অন্তর্ভুক্ত করতে পারবে।\n(ঘ) বিভিন্ন প্রশিক্ষণ-প্রতিষ্ঠানে আয়োজিত মৌলিক ও বিশেষায়িত প্রশিক্ষণ কোর্সসমূহের মডিউল ও বিষয়ের আলোকে প্রশিক্ষক পুলের সদস্যবৃন্দকে নির্বাচন করা হবে। একজন কর্মকর্তা সর্বোচ্চ তিনটি বিষয়ে প্রশিক্ষক পুলে অন্তর্ভুক্ত হতে পারবেন। কোনো বিষয়ভিত্তিক অধিক্ষেত্রে প্রশিক্ষণপুলে অন্তর্ভুক্তির ক্ষেত্রে সংশ্লিষ্ট কর্মকর্তার উক্ত বিষয় ও অধিক্ষেত্রের সঙ্গে উচ্চতর শিক্ষা ও প্রশিক্ষণ, কর্মক্ষেত্রে/প্রায়োগিক ক্ষেত্রে অর্জিত জ্ঞান/দক্ষতা, গবেষণা বা উদ্ভাবনী কর্মকাড, প্রকাশনা কিংবা প্রশিক্ষণ প্রদানের পূর্ব-অভিজ্ঞতার সম্পৃক্ততা থাকতে হবে।\n(ঙ) কমিটি প্রশিক্ষক পুলের সদস্যবৃন্দের প্রশিক্ষণের পারদর্শিতা (performance) মূল্যায়নের পদ্ধতি, কৌশল ও সূচক নির্ধারণ করবে, যা জনপ্রশাসন মন্ত্রণালয়ের অধীন সকল প্রশিক্ষণ-প্রতিষ্ঠানের জন্য অনুসরণীয় হবে। কর্মকৃতি মূল্যায়নের উপর ভিত্তি করে প্রশিক্ষক পুলের তালিকা ছয় মাস পর পর হালনাগাদ করা হবে। কমিটি প্রতি এক বছর পর পর নতুন প্রশিক্ষক অন্তর্ভুক্তির জন্য আবেদন আহ্বান করতে পারবে।\n(চ) গ্রেড-১ এবং তদূর্ধ্ব পদমার্যাদার কর্মকর্তাগণ প্রশিক্ষক পুলের বাইরে থাকবেন।\n(ছ) প্রশিক্ষক পুলের আবেদন গ্রহণ ও বাছাই প্রক্রিয়া এবং তথ্যভান্ডার সংরক্ষণের কার্যক্রম অনলাইনে পরিচালনা করা যাবে।",
+   "characters": 1643,
+   "bengali_letters": 1366,
+   "warnings": []
+  },
+  {
+   "page": 6,
+   "extraction_method": "ocr_vote",
+   "text": "৭। প্রশিক্ষক পুলের ব্যবহার ও বাস্তবায়ন :\nজনপ্রশাসন মন্ত্রণালয় প্রশিক্ষক পুলের সদস্যবৃন্দের তালিকা ও প্রোফাইল সংরক্ষণ করবে এবং প্রয়োজনে ওয়েবসাইটে প্রকাশ করবে। জনপ্রশাসন মন্ত্রণালয়ের অধীন প্রশিক্ষণ-প্রতিষ্ঠানসমূহ বিভিন্ন প্রশিক্ষণ কোর্সে প্রশিক্ষক পুলের সদস্যদের মধ্য হতে অতিথি বক্তা নির্বাচন করবে। তবে, বিশেষ বিশেষ ক্ষেত্রে প্রশিক্ষণ-প্রতিষ্ঠানসমূহ পুলের বাইরে থাকা সীমিতসংখ্যক বিশেষায়িত দক্ষতা ও অভিজ্ঞতাসম্পন্ন স্বনামধন্য কর্মকর্তা/বিশেষজ্ঞগণকেও অতিথি বক্তা হিসাবে আমন্ত্রণ জানাতে পারবে।\n(খ) জনপ্রশাসন মন্ত্রণালয় প্রশিক্ষক পুলে অন্তর্ভুক্ত কর্মকর্তাদের অধিকতর দক্ষতা অর্জন ও প্রশিক্ষণ- মানসিকতা (training mentality) উন্নয়নের লক্ষ্যে দেশে-বিদেশে প্রশিক্ষক-প্রশিক্ষণ কোর্স আয়োজন করবে।\n(গ) প্রশিক্ষক পুলে অন্তর্ভুক্ত কর্মকর্তাদের প্রশিক্ষণের পাশাপাশি মতবিনিময়সভা, পরামর্শসভা, কর্মশালা, সেমিনার ও সংলাপ অনুষ্ঠানে রিসোর্স পার্সন ও অংশগ্রহণকারী হিসাবে আমন্ত্রণ জানানো যাবে।\n(ঘ) প্রশিক্ষক পুলের কর্মকর্তাদেরকে তাঁদের দক্ষতা ও অভিজ্ঞতা অনুসারে গবেষণা, মূল্যায়ন, মেন্টরিং, কাউন্সেলিং প্রভৃতি কাজেও নিয়োজিত করা যাবে।\n(ঙ) জনপ্রশাসন মন্ত্রণালয়ের বাইরে অন্যান্য প্রশিক্ষণ-প্রতিষ্ঠানসমূহও এ প্রশিক্ষক পুলের সদস্যবৃন্দকে প্রশিক্ষণসহ বিভিন্ন একাডেমিক কাজে ব্যবহার করতে পারবে।\n৮। প্রশিক্ষকগণের পদায়ন :\nপ্রশিক্ষক পুলের সদস্যগণ প্রশিক্ষণ-প্রতিষ্ঠানে সেশন পরিচালনা ও সংশ্লিষ্ট অন্যান্য কার্যক্রমে অংশগ্রহণের সুবিধার্থে প্রশিক্ষণ-প্রতিষ্ঠানে কিংবা সন্নিহিত দপ্তর/সংস্থা/প্রতিষ্ঠানসমূহে পদায়নের ক্ষেত্রে অগ্রাধিকার পাবেন।\n৯। প্রশিক্ষকগণের সম্মানি/ভাতা :\nপ্রশিক্ষক পুলের সদস্য কর্মকর্তাগণ প্রশিক্ষক ও রিসোর্স পার্সন হিসাবে কোনো প্রশিক্ষণ-প্রতিষ্ঠানের প্রশিক্ষণ ও একাডেমিক কার্যক্রমে অংশগ্রহণ করলে সরকার কর্তৃক নির্ধারিত হারে সম্মানি/ভাতা প্রাপ্য হবেন।\n১০। নীতিমালা সংশোধন/পরিমার্জন/অস্পষ্টতা দূরীকরণ :\nজনপ্রশাসন মন্ত্রণালয় এ নীতিমালার প্রয়োজনীয় সংশোধন, পরিমার্জন বা অস্পষ্টতা দূর করবে। যে-কোনো বিষয়ে কোনো ধরনের ব্যাখ্যার প্রয়োজন হলে জনপ্রশাসন মন্ত্রণালয়ের ব্যাখ্যাই চূড়ান্ত বলে গণ্য হবে।",
+   "characters": 1887,
+   "bengali_letters": 1597,
+   "warnings": []
+  },
+  {
+   "page": 7,
+   "extraction_method": "ocr_vote",
+   "text": "সংযোজনী-১ : প্রশিক্ষক পুলে অংশগ্রহণের জন্য আবেদন ফর্ম\n১. কর্মকর্তার নাম :\n২. আইডি নম্বর (যদি থাকে) :\n৩. জন্মতারিখ :\n৪. ক্যাডার ও ব্যাচ (যদি থাকে) :\n৫. সরকারি চাকরিতে যোগদানের তারিখ :\n৬. বর্তমান পদবি ও কর্মস্থল (প্রযোজ্যক্ষেত্রে) :\n৭. স্থায়ী ঠিকানা :\n৮. সর্বোচ্চ শিক্ষাগত যোগ্যতা ও বিষয় :\n৯. মোবাইল নম্বর :\n১০. ই-মেইল ঠিকানা :\n১১. অবসরপ্রাপ্ত হলে (ক) অবসরের তারিখ :\n(খ) বর্তমান ঠিকানা :\n১২. যে অধিক্ষেত্রে/বিষয়ের প্রশিক্ষক হতে ইচ্ছুক এরূপ সর্বোচ্চ তিনটি অধিক্ষেত্র/বিষয় (সংযোজনী -৪-এ বর্ণিত তালিকা অনুসরণ করে অথবা তালিকার বাইরে নিজস্ব দক্ষতার অধিক্ষেত্র/বিষয়) :\n(ক) অধিক্ষেত্র : ----------------------------- বিষয় : -----------------------------\n(খ) অধিক্ষেত্র : ----------------------------- বিষয় : -----------------------------\n(গ) অধিক্ষেত্র : ----------------------------- বিষয় : -----------------------------\n১৩. প্রশিক্ষক হতে ইচ্ছুক সংশ্লিষ্ট বিষয়ের উচ্চতর ডিগ্রি (পিএইচডি/মাস্টার্স/ডিপ্লোমা), প্রযোজ্যক্ষেত্রে থিসিসের শিরোনাম ও প্রতিষ্ঠানের নাম :\n১৪. প্রশিক্ষক হতে ইচ্ছুক সংশ্লিষ্ট বিষয়ে অর্জিত প্রশিক্ষণের বিবরণ (প্রশিক্ষণের নাম, মেয়াদ, প্রতিষ্ঠানের নাম ও ঠিকানা) :\n১৫. প্রশিক্ষক হতে ইচ্ছুক সংশ্লিষ্ট বিষয়ে দায়িত্ব পালনের অভিজ্ঞতা/প্রায়োগিক জ্ঞান (মন্ত্রণালয়/বিভাগ/ দপ্তর/সংস্থা/প্রতিষ্ঠানে দায়িত্ব পালনের সময় ও মেয়াদ) :",
+   "characters": 1245,
+   "bengali_letters": 827,
+   "warnings": []
+  },
+  {
+   "page": 8,
+   "extraction_method": "ocr_vote",
+   "text": "১৬. প্রশিক্ষক হতে ইচ্ছুক সংশ্লিষ্ট বিষয়ে সেশন পরিচালনার অভিজ্ঞতা :\n(ক) প্রশিক্ষণ-প্রতিষ্ঠানে : -------------------------------\n(পরিচালিত সেশনের আনুমানিক সংখ্যা ও প্রতিষ্ঠানের নাম)\n(খ) অন্যান্য প্রশিক্ষণে : -------------------------------\n(পরিচালিত সেশনের আনুমানিক সংখ্যা ও প্রশিক্ষণ আয়োজনকারীর নাম ও ঠিকানা)\n১৭. প্রকাশনা (প্রকাশিত বই/জার্নাল/প্রবন্ধের শিরোনাম/তালিকা ও প্রকাশকের তথ্য) :\n(ক) -------------------------------\n(খ) -------------------------------\n(গ) -------------------------------\n১৮. বিদেশি ভাষার দক্ষতা (স্বতঃস্ফূর্তভাবে উপস্থাপনা ও লেখার দক্ষতা) :\n১৯. সংযুক্ত ডকুমেন্টের তালিকা :\nআমি ঘোষণা করছি যে, উপরের বর্ণিত তথ্যসমূহ নির্ভুল ও সত্য।\nআবেদনকারীর নাম, পদবি ও স্বাক্ষর",
+   "characters": 687,
+   "bengali_letters": 417,
+   "warnings": []
+  },
+  {
+   "page": 9,
+   "extraction_method": "ocr_vote",
+   "text": "সংযোজনী-২ : প্রশিক্ষক মূল্যায়ন ফর্ম (প্রশিক্ষণার্থী কর্তৃক পূরণীয়)\nবিষয় :\nতারিখ :\nপ্রশিক্ষকের নাম :\nপ্রশিক্ষক সম্পর্কে আপনার মূল্যায়ন লিপিবদ্ধ করুন (সর্বোচ্চ-৫, সর্বনিম্ন-১) :\nক্রমিক\nবিষয়/ক্ষেত্র\nঅসাধারণ\nখুব\nভালো\nভালো\nমোটামুটি\nনিম্নমান\nমন্তব্য\n১.\nবিষয়বস্তুর উপর তাত্ত্বিক\nজ্ঞান\n২.\nপ্রকাশক্ষমতা/\nউপস্থাপনা\n৩.\nতাত্ত্বিক জ্ঞানের সঙ্গে\nপ্রায়োগিক বাস্তবতার\nসংযোগ সাধন\n৪.\nপ্রশিক্ষণার্থীদের\nউদ্বুদ্ধকরণ ও প্রশিক্ষণে\nসম্পৃক্তকরণ\n৫.\nসময় ব্যবস্থাপনা\nমোট প্রাপ্তনম্বর :",
+   "characters": 466,
+   "bengali_letters": 385,
+   "warnings": []
+  },
+  {
+   "page": 10,
+   "extraction_method": "ocr_vote",
+   "text": "সংযোজনী-৩ : প্রশিক্ষকের বিষয়ভিত্তিক মূল্যায়ন ফর্ম (প্রশিক্ষণ-প্রতিষ্ঠান কর্তৃক পূরণীয়)\n(মূল্যায়নের সূচকসমূহ : প্রশিক্ষণের কার্যকারিতা, নতুন তথ্য ও জ্ঞানের সংযোজন, প্রশিক্ষণ-মানসিকতা,\nপ্রতিশ্রুতিশীলতা (commitment), প্রশিক্ষণার্থীদের সম্পৃক্তকরণ/উদ্বুদ্ধকরণ প্রভৃতি)\nপ্রশিক্ষণ-প্রতিষ্ঠানের নাম :\nমূল্যায়নাধীন সময় :\nপ্রশিক্ষকের নাম ও পদবি :\nপ্রশিক্ষক পুলের ক্রমিক নম্বর :\nক্রমিক প্রশিক্ষণ প্রদানের বিষয় কোর্সের নাম পরিচালিত প্রশিক্ষণার্থী\nসেশনের সংখ্যা কর্তৃক মূল্যায়নে\nপ্রাপ্তনম্বর\n১\n২\n৩\nসার্বিক মূল্যায়ন (টিকচিহ্ন) : অসাধারণ/খুব ভালো/ভালো/মোটামুটি/নিম্নমান\nমন্তব্য/সুপারিশ :\nকোর্স পরিচালকগণের স্বাক্ষর (প্রতিটি কোর্সের)\nরেক্টর/মহাপরিচালক\n(প্রতিষ্ঠানপ্রধান)",
+   "characters": 664,
+   "bengali_letters": 548,
+   "warnings": []
+  },
+  {
+   "page": 11,
+   "extraction_method": "ocr_vote",
+   "text": "সংযোজনী-৪ : প্রশিক্ষণের অধিক্ষেত্র ও বিষয় (নির্দেশনামূলক)\nSl.\nThematic Areas and Topics (Indicative)\n1.\nBangladesh Studies: Culture, History, Heritage and Resources etc.\n2.\nLiberation War and Bangabandhu Studies: Bangabandhu's Thoughts on Development\nAdministration and Governance\n3.\nPoverty Reduction: Concept, Strategy, Models, Initiatives and Major Approaches,\nSDGs and its Localization, Social Protection etc.\n4.\nRural Development: Concepts, Strategy, Models, Initiatives and Approaches, Rural\nEconomy of Bangladesh etc.\n5.\nHuman Resources Development: HR models, HR Planning, HRM approaches,\nPsychological aspects of HR (Behaviour, Motivation, Mind-set Building, Psychological\nWellbeing), Work-Life Balance, Stress Management etc.\n6.\nLeadership Strategies: Concept and Examples, Team Building, Crisis and Change\nManagement, Conflict Management, Administrative leadership, Leader vs. Manager,\nDisaster Management etc.\n7.\nOrganizational Management: Organizational planning, Workforce Management,\nOrganizational Decision Making, Productivity, Post Creation, Retention and\nConfrontation Process in Public Sector etc.\n8.\nImportant Service Laws in Bangladesh: Public Servants Act, Conduct Rules, Discipline\nAnd Appeal Rules, BSR, Leave Rules, Recruitment Rules and its Formulation Process,\nRecruitment and Promotion Process etc.\n9.\nOffice Management: Secretariat Instructions, Files, Summary, Written\nCommunications, Working Paper and Meeting Minutes, Office Inspection, e-nothi,\nLanguage Skills (Bangla, English, Others) etc.\n10.\nPublic Financial Management: Monetary & Fiscal Policy, Financial & Treasury Rules,\nBudget Formulation and Management, Public Financial Management Reforms in\nBangladesh, Budgeting as Policy Tools for Growth and Development etc.\n11.\nEconomic Governance: Microeconomics, Macroeconomics, International Trade, Audit\nSystem, Practice of VAT and Income Tax, Pay Fixation, Financial and Treasury Rules,\nDelegation of Financial Power etc.\n12.\nGovernmental System: Constitutional Framework, Rules of Business, Local\nGovernment Institutions, Decentralization and Devolution, Delegation of\nAdministrative Power, Governance Monitoring System etc.",
+   "characters": 2164,
+   "bengali_letters": 48,
+   "warnings": []
+  },
+  {
+   "page": 12,
+   "extraction_method": "ocr_vote",
+   "text": "13. Public Administration: Concept & Recent Trends, Administrative Reforms, Public\nPolicy Formulation, Process and Evaluation,, Evidence based policy making, Business\nProcess Re-engineering and Simplification, Innovation in Public Service Delivery etc.\n14. Governance: Concept & Recent Trends, Governance Indicators, Combating Corruption,\nAccountability Tools (APA, NIS, GRS, RTI, CC), Digital Governance etc.\n15. International Economic Relations: Economic Globalization, Economic Diplomacy and\nMultinational Corporations, International Policy Framework for Economic\nDevelopment, Development Partners and their role in Development, Debt Sustainability\n& Debt Management , Contract Negotiation, Political Economy of Development\nCooperation etc.\n16. Gender and Child Rights: Relevant Laws and Rules, Gender Equality, Child Protection,\nGender Friendly Working Environment etc.\n17. Information and Communication Technology: ICT tools, Software systems, Security\nSystem, Cyber security, Digital Bangladesh, ICT in governance, Fourth Industrial\nRevolutions etc.\n18. Computer Education: Computer Basics (Software & Hardware), Advanced Office\nApplications, Online applications, Cloud Computing etc.\n19. Global Studies: Global and Regional Economic Trends, Globalization, International\nTrade, Contemporary Global Issues, Rohingya Crisis etc.\n20. Environment and Climate: Environmental Laws, Institutions, Environment Protection,\nClimate Change, Environmental Impact Assessment etc.\n21. Development Management: Development Administration: Concepts and Issues,\nDevelopment Plans of Bangladesh and Strategic Vision etc.\n22. Project Management: Fundamentals of Project Management, Project Cycle, Project\nPreparation, Logical Framework in Project Formulation, Project Appraisal, Project\nApproval Procedure, Implementation Arrangement, Management of Project Finance,\nManagement of Mega Projects, Contract Management etc.\n23. Procurement: PPA, PPR, Procurement Process, Standard Procurement Documents,\nProcurement Methods (Goods, Works and Services), Procurement Plan, EGP etc.\n24. Jurisprudence: Concept, Philosophy, Legal Structure, Global Practices etc.\n25. Mobile Court, Magisterial Responsibilities, Minor Acts etc.\n26. Laws related to the Criminal Procedures\n27. Land Laws, Land Administration and Management, Land Acquisition etc.\n28. Civil Laws: CPC, ADR, Evidence Act etc.",
+   "characters": 2365,
+   "bengali_letters": 0,
+   "warnings": []
+  },
+  {
+   "page": 13,
+   "extraction_method": "ocr_vote",
+   "text": "29. Research: Social Research, Concept, Methodology, Tools, Report Writing, Feasibility Study, Impact Assessment etc.\n30. Contemporary Issues: Energy Security, Food Security, Blue Economy, Autism and Neuro-development Disorder, COVID-19, Bangladesh's Graduation from LDC, Middle Income Trap, Public-Private Partnership Models and Practices, National Security Issues, Ten Special Initiatives of the Honorable Prime Minister, Overseas Employment & Remittance, Demographic Dividend, Human Rights, Media Relations, GO/NGO Cooperation etc.",
+   "characters": 534,
+   "bengali_letters": 0,
+   "warnings": []
+  }
+ ]
+}
