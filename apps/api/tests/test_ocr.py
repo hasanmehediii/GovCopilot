@@ -320,21 +320,29 @@ def test_tessdata_prefix_cleared_from_subprocess_env_when_invalid(tmp_path, monk
     bad_dir.mkdir()
     monkeypatch.setenv("TESSDATA_PREFIX", str(bad_dir))
     monkeypatch.setattr(tocr, "resolve_tessdata_dir", lambda: None)
+    monkeypatch.setattr(tocr, "tesseract_binary", lambda: "/usr/bin/tesseract")
+    monkeypatch.setattr(tocr, "check_languages", lambda lang: None)
 
-    # Verify installed_languages does not retain bad TESSDATA_PREFIX in env
+    # Verify subprocess does not retain bad TESSDATA_PREFIX in env
     captured_envs = []
-    real_run = subprocess.run
 
     def mock_run(cmd, *args, **kwargs):
         captured_envs.append(kwargs.get("env", {}))
-        return real_run(cmd, *args, **kwargs)
+        return subprocess.CompletedProcess(
+            cmd,
+            0,
+            stdout=b"level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n",
+            stderr=b"",
+        )
 
     monkeypatch.setattr(subprocess, "run", mock_run)
     tocr.installed_languages.cache_clear()
     try:
-        bin_path = tocr.tesseract_binary()
-        tocr.installed_languages(bin_path, None)
+        tocr.installed_languages("/usr/bin/tesseract", None)
         assert len(captured_envs) > 0
+        assert "TESSDATA_PREFIX" not in captured_envs[-1]
+
+        tocr.recognize_image(b"dummy_image")
         assert "TESSDATA_PREFIX" not in captured_envs[-1]
     finally:
         tocr.installed_languages.cache_clear()
