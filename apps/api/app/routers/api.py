@@ -268,6 +268,12 @@ async def search(
 questions_in_progress = 0
 
 
+async def wait_for_disconnect(request: Request) -> None:
+    # FastAPI has already consumed the request body before calling the handler.
+    while (await request.receive())["type"] != "http.disconnect":
+        pass
+
+
 @router.post("/ask", response_model=AskResponse)
 async def ask(body: AskRequest, request: Request):
     # The local model answers one question at a time; refuse instead of queueing without limit.
@@ -276,7 +282,22 @@ async def ask(body: AskRequest, request: Request):
         raise HTTPException(429, "Too many questions in progress. Try again shortly.")
     questions_in_progress += 1
     try:
-        result = await question_graph.ainvoke(body.model_dump())
+        workflow = asyncio.create_task(question_graph.ainvoke(body.model_dump()))
+        disconnect = asyncio.create_task(wait_for_disconnect(request))
+        try:
+            done, _ = await asyncio.wait(
+                (workflow, disconnect), return_when=asyncio.FIRST_COMPLETED
+            )
+            if disconnect in done:
+                disconnect.result()
+                return Response(status_code=499)
+            result = workflow.result()
+        finally:
+            for task in (workflow, disconnect):
+                if not task.done():
+                    task.cancel()
+            # Keep the slot reserved until workflow cancellation has unwound.
+            await asyncio.gather(workflow, disconnect, return_exceptions=True)
         response = result["response"]
         response.trace_id = request.state.trace_id
         return response
