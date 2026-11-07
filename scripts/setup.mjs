@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -27,7 +27,7 @@ for (const name of ["POSTGRES_PASSWORD", "REDIS_PASSWORD"]) {
   generated.push(name);
 }
 if (generated.length) {
-  writeFileSync(".env", env);
+  writeFileSync(".env", env, { mode: 0o600 });
   console.log(`Generated ${generated.join(" and ")} in .env.`);
   if (generated.includes("POSTGRES_PASSWORD")) {
     console.log(
@@ -36,6 +36,8 @@ if (generated.length) {
     );
   }
 }
+// .env holds the database and Redis passwords: owner-only on Linux/macOS (no effect on Windows).
+chmodSync(".env", 0o600);
 run("uv", ["sync", "--locked", "--python", "3.11"]);
 run(process.execPath, ["scripts/python.mjs", "-m", "alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"]);
 console.log("Setup complete. Run npm run dev. Optional infrastructure: npm run infra:up.");

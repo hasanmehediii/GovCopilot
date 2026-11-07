@@ -11,6 +11,8 @@
     "ingest": "node scripts/python.mjs -m services.ingestion.embed_and_index",
     "corpus:status": "node scripts/python.mjs -m services.ingestion.readiness",
     "demo:check": "node scripts/python.mjs -m eval.demo_check",
+    "audit:verify": "node scripts/python.mjs -m services.mcp_server.audit verify",
+    "audit:reset-anchor": "node scripts/python.mjs -m services.mcp_server.audit reset-anchor",
     "acquisition:worker": "node scripts/python.mjs -m services.ingestion.worker",
     "acquisition:once": "node scripts/python.mjs -m services.ingestion.worker --once",
     "eval:snapshot": "node scripts/python.mjs -m eval.run snapshot --output eval/results/corpus-lock.json",
