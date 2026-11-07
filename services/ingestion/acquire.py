@@ -16,12 +16,16 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from services.common.config import ROOT
-from services.ingestion.ocr_pipeline import MAX_PDF_BYTES, write_extraction
+from services.ingestion.collector_lock import collector_lock
+from services.ingestion.csv_safety import csv_cell, decode_identity
+from services.ingestion.ocr_pipeline import MAX_PDF_BYTES
+from services.ingestion.pdf_sandbox import write_extraction
 from services.ingestion.source_policy import (
     SITES,
     SourceSite,
     attachment_url,
     publisher_url,
+    require_public_address,
     secure_url,
 )
 
@@ -32,6 +36,7 @@ MAX_ARCHIVE_PAGES = 20
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 MAX_RETRIES = 2
 MAX_RETRY_WAIT = 60
+DOWNLOAD_DEADLINE_SECONDS = 120
 BENGALI_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 # Archive table headers -> discovery fields. প্রকাশের তারিখ is the date the item was
 # posted on the site, not the document's issue date, so it never fills published_on.
@@ -122,21 +127,45 @@ def retry_delay(retry_after: str | None, attempt: int) -> float:
 
 
 class SourceHTTP:
-    def __init__(self, client: httpx.Client, delay: float = 1.0):
+    def __init__(
+        self,
+        client: httpx.Client,
+        delay: float = 1.0,
+        deadline_seconds: float = DOWNLOAD_DEADLINE_SECONDS,
+    ):
         self.client = client
         self.delay = max(1.0, delay)
         self.last_request = 0.0
         self.robots = {}
+        self.deadline_seconds = deadline_seconds
 
     def _request(self, url, allowed, limit):
+        deadline = time.monotonic() + self.deadline_seconds
+
+        def remaining():
+            budget = deadline - time.monotonic()
+            if budget <= 0:
+                raise ValueError("Source download exceeded the overall deadline.")
+            return budget
+
+        def pause(seconds):
+            if seconds >= remaining():
+                raise ValueError("Source download exceeded the overall deadline.")
+            time.sleep(seconds)
+            remaining()
+
         redirects = retries = 0
         while redirects < 6:
             if not allowed(url):
                 raise ValueError("URL or redirect is outside the selected source policy.")
-            time.sleep(max(0, self.last_request + self.delay - time.monotonic()))
+            require_public_address(url)
+            pause(max(0, self.last_request + self.delay - time.monotonic()))
             self.last_request = time.monotonic()
             wait = None
-            with self.client.stream("GET", url, headers={"User-Agent": USER_AGENT}) as response:
+            with self.client.stream(
+                "GET", url, headers={"User-Agent": USER_AGENT}, timeout=min(30, remaining())
+            ) as response:
+                remaining()
                 if response.is_redirect:
                     location = response.headers.get("location")
                     if not location:
@@ -151,13 +180,15 @@ class SourceHTTP:
                         raise ValueError("Response exceeds the download size limit.")
                     data = bytearray()
                     for chunk in response.iter_bytes():
+                        remaining()
                         data.extend(chunk)
                         if len(data) > limit:
                             raise ValueError("Response exceeds the download size limit.")
+                    remaining()
                     return url, response.status_code, response.headers, bytes(data)
             # Transient overload/server error: wait outside the open response, then retry.
             retries += 1
-            time.sleep(wait)
+            pause(wait)
         raise ValueError("Too many redirects.")
 
     def _check_robots(self, url):
@@ -327,13 +358,25 @@ def discover(http: SourceHTTP, site: SourceSite, output: Path, max_pages=3):
     return result
 
 
-def download(http, site, page_url, pdf_url, source_id, root=ROOT):
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def read_source_rows(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        return [decode_identity(row) for row in csv.DictReader(stream)]
+
+
+def download(http, site, page_url, pdf_url, source_id, root=ROOT, *, progress=None):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", source_id):
         raise ValueError("Invalid source ID; use letters, numbers, underscores or hyphens.")
     output = root / "data/processed"
     page_url, parsed, page_hash = read_page(http, page_url, site, output)
     if pdf_url not in pdf_links(parsed, page_url):
         raise ValueError("PDF must be linked by the selected official source page.")
+    if progress:
+        progress("downloading_pdf")
     resolved, headers, data = http.fetch(
         pdf_url, lambda target: attachment_url(target, page_url), MAX_PDF_BYTES
     )
@@ -343,22 +386,46 @@ def download(http, site, page_url, pdf_url, source_id, root=ROOT):
     register = output / "source_candidates.csv"
     rows = []
     if register.exists():
-        with register.open(encoding="utf-8-sig", newline="") as stream:
-            rows = list(csv.DictReader(stream))
-    for row in rows:
-        if row["source_id"] == source_id and row["sha256"] != checksum:
-            raise ValueError("Source ID has changed content; assign a new edition/source ID.")
+        rows = read_source_rows(register)
+    known = list(rows)
+    approved = root / "data/source_register.csv"
+    if approved.exists():
+        known.extend(read_source_rows(approved))
     filename = f"{source_id}-{checksum[:16]}.pdf"
+    for row in known:
+        stored_hash = row.get("sha256", "").lower()
+        if row["source_id"] == source_id and stored_hash and stored_hash != checksum:
+            raise ValueError("Source ID has changed content; assign a new edition/source ID.")
+        if stored_hash == checksum:
+            if row["source_id"] != source_id:
+                raise ValueError(f"Duplicate PDF content already belongs to {row['source_id']}.")
+            filename = row["local_filename"]
     raw = root / "data/raw"
     raw.mkdir(parents=True, exist_ok=True)
     file = raw / filename
-    if file.exists() and hashlib.sha256(file.read_bytes()).hexdigest() != checksum:
+    if not file.resolve().is_relative_to(raw.resolve()) or file.suffix.lower() != ".pdf":
+        raise ValueError("Stored PDF path must stay inside data/raw.")
+    # Include orphan files left by an interrupted extraction, before any exports or
+    # register rows were written. A fresh source ID must not duplicate those either.
+    for existing in raw.rglob("*"):
+        if existing.is_file() and existing.suffix.lower() == ".pdf" and existing != file:
+            if file_sha256(existing) == checksum:
+                raise ValueError(f"Duplicate PDF content already stored as {existing.name}.")
+    if file.exists() and file_sha256(file) != checksum:
         raise ValueError("Existing local PDF checksum mismatch; investigate before retrying.")
+    provenance_file = output / f"{file.stem}.provenance.json"
+    if file.exists() and any(row["source_id"] == source_id for row in rows):
+        exports = [output / f"{file.stem}{suffix}" for suffix in (".json", ".pages.jsonl", ".txt")]
+        if provenance_file.exists() and all(path.exists() for path in exports):
+            saved = json.loads(provenance_file.read_text(encoding="utf-8"))
+            if saved.get("sha256") == checksum and saved.get("source_id") == source_id:
+                return saved
     # Write beside the target and rename, so an interrupted run never leaves a partial PDF.
     partial = file.with_name(file.name + ".part")
     try:
-        partial.write_bytes(data)
-        os.replace(partial, file)
+        if not file.exists():
+            partial.write_bytes(data)
+            os.replace(partial, file)
     finally:
         partial.unlink(missing_ok=True)
     title = (
@@ -367,6 +434,8 @@ def download(http, site, page_url, pdf_url, source_id, root=ROOT):
         else ""
     )
     language = "bn" if any("\u0980" <= char <= "\u09ff" for char in title) else None
+    if progress:
+        progress("extracting_text")
     report = write_extraction(file, output, expected_language=language)
     now = datetime.now(timezone.utc)
     row = dict.fromkeys(FIELDS, "")
@@ -392,7 +461,7 @@ def download(http, site, page_url, pdf_url, source_id, root=ROOT):
     with temporary.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=FIELDS)
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows({key: csv_cell(value) for key, value in row.items()} for row in rows)
     temporary.replace(register)
     provenance = {
         **row,
@@ -403,7 +472,7 @@ def download(http, site, page_url, pdf_url, source_id, root=ROOT):
         "extraction_status": report["status"],
         "page_count": report["page_count"],
     }
-    (output / f"{file.stem}.provenance.json").write_text(
+    provenance_file.write_text(
         json.dumps(provenance, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     return provenance
@@ -427,16 +496,21 @@ def main() -> None:
     acquire.add_argument("--source-id", required=True)
     args = parser.parse_args()
     try:
-        with httpx.Client(
-            timeout=30, follow_redirects=False, transport=httpx.HTTPTransport(retries=2)
-        ) as client:
-            http = SourceHTTP(client)
-            if args.command == "discover":
-                result = discover(http, SITES[args.site], ROOT / "data/processed", args.max_pages)
-            else:
-                result = download(
-                    http, SITES[args.site], args.page_url, args.pdf_url, args.source_id
-                )
+        with collector_lock(ROOT) as acquired:
+            if not acquired:
+                raise RuntimeError("Collector busy; another CLI/worker holds the shared data lock.")
+            with httpx.Client(
+                timeout=30, follow_redirects=False, transport=httpx.HTTPTransport(retries=2)
+            ) as client:
+                http = SourceHTTP(client)
+                if args.command == "discover":
+                    result = discover(
+                        http, SITES[args.site], ROOT / "data/processed", args.max_pages
+                    )
+                else:
+                    result = download(
+                        http, SITES[args.site], args.page_url, args.pdf_url, args.source_id
+                    )
     except (ValueError, OSError, RuntimeError, httpx.HTTPError) as error:
         parser.exit(1, f"Acquisition failed: {error}\n")
     print(json.dumps(result, ensure_ascii=False, indent=2))

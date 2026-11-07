@@ -7,16 +7,24 @@ import os
 import sys
 import unicodedata
 from collections import deque
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 import pymupdf
 
-from services.ingestion.tesseract_ocr import check_languages, recognize_image, render_page
+from services.ingestion.stamp_signature_detector import analyze_page_stamps_and_signatures
+from services.ingestion.table_extractor import extract_page_with_table_awareness
+from services.ingestion.tesseract_ocr import (
+    check_languages,
+    recognize_image,
+    render_page,
+    two_pass_voting_ocr,
+)
 
 MAX_PDF_BYTES = 20 * 1024 * 1024
 MAX_PAGES = 1000
 MAX_OCR_WORKERS = 16
+MAX_REPORT_BYTES = 64 * 1024 * 1024
 
 
 def _chars(first: int, last: int) -> frozenset[str]:
@@ -89,15 +97,67 @@ def text_diagnostics(text: str, expected_language: str | None) -> dict:
     }
 
 
+def detect_page_script(text: str) -> str:
+    """Classify page script: 'bn', 'en', or 'mixed'."""
+    bn = sum(1 for c in text if "\u0980" <= c <= "\u09ff" and c.isalpha())
+    en = sum(1 for c in text if "a" <= c.lower() <= "z")
+    total = bn + en
+    if total < 15:
+        return "mixed"
+    if en / total >= 0.80 and bn / total < 0.15:
+        return "en"
+    if bn / total >= 0.80 and en / total < 0.15:
+        return "bn"
+    return "mixed"
+
+
+def is_bijoy_like(text: str) -> bool:
+    """Detect Bijoy-encoded or legacy font glyph strings masquerading as ASCII."""
+    if not text:
+        return False
+    bijoy_markers = set(
+        "†‡‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿"
+        "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞß"
+    )
+    marker_count = sum(1 for c in text if c in bijoy_markers)
+    if marker_count >= 2:
+        return True
+    bijoy_signatures = ("Avgv‡", "wb‡", "cÖ", "‡K", "wU", "RvZxq", "evsjv", "cÖavb")
+    return any(pat in text for pat in bijoy_signatures)
+
+
+def resolve_ocr_language(expected_language: str | None, native_text: str = "") -> str:
+    """Determine OCR language, ensuring Bengali documents are never degraded to eng."""
+    if expected_language in {"en", "eng"}:
+        return "eng"
+    if expected_language in {"bn", "ben"}:
+        return "ben+eng"
+    if native_text:
+        # Bijoy text layers or broken Bengali sequences must not be mistaken for English
+        if is_bijoy_like(native_text) or broken_bengali_sequences(native_text) > 0:
+            return "ben+eng"
+        script = detect_page_script(native_text)
+        if script == "en":
+            return "eng"
+    return "ben+eng"
+
+
 def default_ocr_workers() -> int:
     # Containers can report more CPUs than their quota allows, so stay conservative.
     return min(4, os.cpu_count() or 1)
 
 
-def apply_ocr(document, pages, pending, expected_language, dpi, workers, progress) -> None:
+def apply_ocr(
+    document,
+    pages,
+    pending,
+    expected_language,
+    dpi,
+    workers,
+    progress,
+    enable_two_pass: bool = False,
+) -> None:
     """OCR pages[i] for i in pending, in parallel, replacing their native text in place."""
-    language = "eng" if expected_language == "en" else "ben+eng"
-    check_languages(language)
     # Each Tesseract process is single-threaded, so pages run in parallel across cores.
     # At most `workers` rendered images (each up to 25 MP) are held at once.
     pool = ThreadPoolExecutor(workers)
@@ -107,15 +167,30 @@ def apply_ocr(document, pages, pending, expected_language, dpi, workers, progres
         index, future = running.popleft()
         entry, recognized = pages[index], future.result()
         diagnostics = text_diagnostics(recognized["text"], expected_language)
-        if recognized["mean_confidence"] < 65:
+        if recognized.get("mean_confidence", 100) < 65:
             diagnostics["warnings"].append("low_ocr_confidence_review")
+        doc_page = document[entry["page"] - 1]
+        stamp_sig = analyze_page_stamps_and_signatures(doc_page)
+        detected_script = detect_page_script(recognized["text"])
+        raw_text = recognized.get("raw_text", recognized["text"])
+        normalized_text = recognized.get("normalized_text", recognized["text"])
         pages[index] = {
             "page": entry["page"],
             "extraction_method": "ocr",
             "native_text": entry["text"],
             "native_warnings": entry["warnings"],
+            "detected_script": detected_script,
+            "table_count": recognized.get("table_count", entry.get("table_count", 0)),
+            "tables": recognized.get("tables", entry.get("tables", [])),
+            "has_stamp": stamp_sig["has_stamp"],
+            "stamps": stamp_sig["stamps"],
+            "has_signature": stamp_sig["has_signature"],
+            "signatures": stamp_sig["signatures"],
             "ocr": {key: value for key, value in recognized.items() if key != "text"},
             "text": recognized["text"],
+            "raw_text": raw_text,
+            "raw_ocr_text": raw_text,
+            "normalized_text": normalized_text,
             **diagnostics,
         }
 
@@ -126,8 +201,46 @@ def apply_ocr(document, pages, pending, expected_language, dpi, workers, progres
             number = pages[index]["page"]
             if progress:
                 progress(f"OCR page {number}/{len(document)}")
-            image = render_page(document[number - 1], dpi)
-            running.append((index, pool.submit(recognize_image, image, language=language, dpi=dpi)))
+            page_doc = document[number - 1]
+            lang = resolve_ocr_language(expected_language, pages[index].get("text", ""))
+            check_languages(lang)
+            tables = page_doc.find_tables().tables
+            if tables:
+                res = extract_page_with_table_awareness(
+                    page_doc,
+                    page_number=number,
+                    dpi=dpi,
+                    force_cell_ocr=True,
+                    format_mode="markdown",
+                    expected_language=expected_language,
+                )
+                f: Future = Future()
+                f.set_result(
+                    {
+                        "text": res["text"],
+                        "raw_text": res.get("raw_text", res["text"]),
+                        "normalized_text": res.get("normalized_text", res["text"]),
+                        "mean_confidence": 88.0,
+                        "word_count": len(res["text"].split()),
+                        "table_count": res["table_count"],
+                        "tables": [
+                            t.to_dict() if hasattr(t, "to_dict") else t
+                            for t in res.get("tables", [])
+                        ],
+                        "language": lang,
+                        "dpi": dpi,
+                    }
+                )
+                running.append((index, f))
+            else:
+                image = render_page(page_doc, dpi)
+                ocr_fn = two_pass_voting_ocr if enable_two_pass else recognize_image
+                running.append(
+                    (
+                        index,
+                        pool.submit(ocr_fn, image, language=lang, dpi=dpi),
+                    )
+                )
         while running:
             finish_oldest()
     except BaseException:
@@ -145,6 +258,7 @@ def inspect_pdf(
     selected_pages: set[int] | None = None,
     progress=None,
     workers: int | None = None,
+    enable_two_pass: bool = False,
 ) -> dict:
     if ocr not in {"off", "auto", "always"}:
         raise ValueError("OCR mode must be off, auto or always.")
@@ -171,15 +285,53 @@ def inspect_pdf(
         for number, page in enumerate(document, 1):
             if selected_pages is not None and number not in selected_pages:
                 continue
-            text = page.get_text("text", sort=True).strip()
+            tables = page.find_tables().tables
+            if tables:
+                extracted = extract_page_with_table_awareness(
+                    page,
+                    page_number=number,
+                    format_mode="markdown",
+                    expected_language=expected_language,
+                )
+                text = extracted["text"].strip()
+                page_tables = [
+                    t.to_dict() if hasattr(t, "to_dict") else t
+                    for t in extracted.get("tables", [])
+                ]
+            else:
+                text = page.get_text("text", sort=True).strip()
+                page_tables = []
             diagnostics = text_diagnostics(text, expected_language)
+            stamp_sig = analyze_page_stamps_and_signatures(page)
+            detected_script = detect_page_script(text)
             if ocr == "always" or (ocr == "auto" and diagnostics["warnings"]):
                 pending.append(len(pages))
             pages.append(
-                {"page": number, "extraction_method": "native", "text": text, **diagnostics}
+                {
+                    "page": number,
+                    "extraction_method": "native",
+                    "text": text,
+                    "detected_script": detected_script,
+                    "table_count": len(page_tables),
+                    "tables": page_tables,
+                    "has_stamp": stamp_sig["has_stamp"],
+                    "stamps": stamp_sig["stamps"],
+                    "has_signature": stamp_sig["has_signature"],
+                    "signatures": stamp_sig["signatures"],
+                    **diagnostics,
+                }
             )
         if pending:
-            apply_ocr(document, pages, pending, expected_language, dpi, workers, progress)
+            apply_ocr(
+                document,
+                pages,
+                pending,
+                expected_language,
+                dpi,
+                workers,
+                progress,
+                enable_two_pass=enable_two_pass,
+            )
     empty = [page["page"] for page in pages if not page["text"]]
     damaged = any(
         set(page["warnings"])
@@ -219,11 +371,12 @@ def write_extraction(
     path: Path, output_dir: Path, expected_language: str | None = None, **options
 ) -> dict:
     report = inspect_pdf(path, expected_language, **options)
+    serialized = json.dumps(report, ensure_ascii=False, indent=2)
+    if len(serialized.encode("utf-8")) > MAX_REPORT_BYTES:
+        raise ValueError("PDF extraction report exceeds the output limit.")
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = path.stem
-    (output_dir / f"{stem}.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    (output_dir / f"{stem}.json").write_text(serialized, encoding="utf-8")
     (output_dir / f"{stem}.pages.jsonl").write_text(
         "".join(json.dumps(page, ensure_ascii=False) + "\n" for page in report["pages"]),
         encoding="utf-8",

@@ -24,3 +24,13 @@ button:not(:disabled), select { cursor: pointer; }
 ::selection { background: #d1fae5; }
 .panel { border: 1px solid #e2e8e4; border-radius: 14px; background: white; }
 .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: #64756c; }
+
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.workflow-content { overflow-wrap: anywhere; }
+.workflow-content :where(input, select, textarea) { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+}

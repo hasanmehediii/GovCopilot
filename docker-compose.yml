@@ -5,7 +5,8 @@ x-python: &python
     context: .
     dockerfile: apps/api/Dockerfile
   environment: &environment
-    DATABASE_URL: postgresql+psycopg://govcopilot:govcopilot_local@db:5432/govcopilot
+    # Passwords come from .env (`npm.cmd run setup` generates them); nothing is hard-coded (#30).
+    DATABASE_URL: postgresql+psycopg://govcopilot:${POSTGRES_PASSWORD:-}@db:5432/govcopilot
     MCP_URL: http://mcp:3001/mcp
     MCP_HOST: 0.0.0.0
     MCP_PORT: 3001
@@ -13,7 +14,9 @@ x-python: &python
     OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
     EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
     ENABLE_EMBEDDINGS: ${ENABLE_EMBEDDINGS:-false}
-    REDIS_URL: redis://redis:6379/0
+    ENABLE_ACQUISITION_JOBS: ${ENABLE_ACQUISITION_JOBS:-false}
+    ACQUISITION_MAX_PENDING: ${ACQUISITION_MAX_PENDING:-100}
+    REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
   volumes:
     - ./data:/app/data
 
@@ -38,7 +41,9 @@ services:
     image: pgvector/pgvector@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
     environment:
       POSTGRES_USER: govcopilot
-      POSTGRES_PASSWORD: govcopilot_local
+      # Empty → a new database refuses to start. Existing volumes keep the password they
+      # were created with; see docs/guideline/backend-setup-checklist.md to change it.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
       POSTGRES_DB: govcopilot
     ports: ["127.0.0.1:5432:5432"]
     volumes:
@@ -51,9 +56,17 @@ services:
       retries: 20
   redis:
     image: redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    # Refuse to run without a password instead of accepting unauthenticated clients.
+    command:
+      - sh
+      - -c
+      - test -n "$$REDIS_PASSWORD" || { echo "Set REDIS_PASSWORD in .env (npm run setup)." >&2; exit 1; };
+        exec docker-entrypoint.sh redis-server --requirepass "$$REDIS_PASSWORD"
     ports: ["127.0.0.1:6379:6379"]
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -63,7 +76,7 @@ services:
     volumes: ["ollama:/root/.ollama"]
   migrate:
     <<: *python
-    profiles: ["app"]
+    profiles: ["app", "acquisition"]
     command: ["python", "-m", "alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"]
     depends_on:
       db: { condition: service_healthy }
@@ -74,10 +87,22 @@ services:
     ports: ["127.0.0.1:3001:3001"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+  acquisition-worker:
+    <<: *python
+    profiles: ["acquisition"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: ocr
+    command: ["python", "-m", "services.ingestion.worker"]
+    # Restart after crashes (e.g. OOM during OCR); a disabled feature exits 0 and stays down.
+    restart: on-failure
+    depends_on:
+      migrate: { condition: service_completed_successfully }
   api:
     <<: *python
     profiles: ["app"]
-    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }

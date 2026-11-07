@@ -1,6 +1,7 @@
 # Official-source collection and PDF extraction
 
-This milestone is an operator CLI, not a public URL-fetch endpoint. It uses static
+Collection is available as an operator CLI and an optional
+[background queue](acquisition-jobs.md), not a general public URL-fetch endpoint. It uses static
 HTML links, a sequential request rate of at most one per second (slower if robots
 requests it), robots.txt checks, timeouts, connection retries, redirect validation
 and bounded downloads. HTTP 429/500/502/503/504 responses are retried at most twice,
@@ -24,7 +25,8 @@ If the delivery host/path changes, review the new relationship and update
 
 Other Bangladesh sources in the design (BG Press, Bangladesh Laws, MoPA notices)
 remain future adapters. JavaScript-only listings, general HTML document indexing and
-scheduled crawling are not implemented here. Archive pages are followed through
+scheduled crawling are not implemented here. On-demand background jobs are available.
+Archive pages are followed through
 `?page=N`, which both archives serve as HTML although their page links are
 script-driven, until the listed total ("মোট N এন্ট্রি") is reached. Discovery saves
 HTML and visible-text snapshots for inspection; these are not approved RAG evidence.
@@ -60,8 +62,8 @@ Source IDs use letters, numbers, underscores or hyphens. Use a new ID for a new
 edition. Repeating unchanged content retains a single candidate row. The download
 limit is 20 MiB; extraction is limited to 1000 pages. HTML disguised as PDF, encrypted
 PDF and invalid files fail explicitly. PDFs are written to a `.part` file and renamed,
-so an interrupted download never leaves a partial PDF. The collector is a single-operator tool;
-concurrent writes to its candidate CSV are not supported.
+so an interrupted download never leaves a partial PDF. Supported CLI/worker writers
+serialize with a shared OS lock; direct concurrent writes to the candidate CSV remain unsupported.
 
 ## Output and review
 
@@ -100,6 +102,28 @@ docker compose --profile tools run --rm --no-deps tools python -m services.inges
 
 Extraction exits 0 for extracted text, 2 for OCR/review required, and 1 on failure.
 All source files and generated artifacts above are git-ignored. No PDF is committed.
+
+## Collector resource limits and safe retries
+
+The acquisition CLI and worker reject a new source ID when the same PDF SHA-256
+already exists in the candidate register, approved register or raw files. Reuse the
+original ID to retry: complete stored PDFs/exports are reused after checking the PDF
+hash. Changed bytes require a new edition ID. Candidate CSV cells are escaped for
+spreadsheet formula safety; provenance JSON retains the original title. Source IDs
+and filenames are decoded when reading the CSV for retries or approved ingestion.
+
+Each HTTP request has a 120-second monotonic deadline across redirects/retry waits,
+checked as bytes arrive. A blocked read retains at most a 30-second timeout;
+robots requests have their own budget. Public DNS checks run before every hop,
+including robots requests. Deployment egress restrictions remain necessary against
+DNS rebinding because the check does not pin the connection's address.
+
+Collector PDF extraction and worker OCR run in a child process: 180 seconds elapsed,
+120 seconds CPU and 1 GiB memory, with 64 MiB reports. Windows enforces aggregate
+CPU/memory via a Job Object; POSIX enforces per-process CPU/address-space limits.
+Failed/unsupported isolation is terminal and leaves existing exports untouched.
+These limits apply to acquisition, including queued OCR; the direct review CLI
+below and the indexer do not use this process wrapper.
 
 ## Repair scanned or garbled Bengali text with OCR
 

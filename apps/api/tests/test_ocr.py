@@ -204,8 +204,20 @@ def test_tsv_parser_preserves_lines_and_bengali():
     header = "block_num\tpar_num\tline_num\tconf\ttext\n"
     result = parse_tsv(header + "1\t1\t1\t90\tবাংলা\n1\t1\t1\t80\tপরীক্ষা\n1\t1\t2\t70\tনথি\n")
     assert result["text"] == "বাংলা পরীক্ষা\nনথি"
+    assert result["raw_text"] == "বাংলা পরীক্ষা\nনথি"
+    assert result["normalized_text"] == "বাংলা পরীক্ষা\nনথি"
     assert result["mean_confidence"] == 80
     assert result["word_count"] == 3
+
+
+def test_tsv_parser_preserves_raw_text_and_skips_bengali_norm_for_english():
+    header = "block_num\tpar_num\tline_num\tconf\ttext\n"
+    tsv_content = header + "1\t1\t1\t95\tRosy\n1\t1\t1\t90\tat\n1\t1\t2\t85\t81\n"
+    result = parse_tsv(tsv_content, language="eng")
+    assert result["raw_text"] == "Rosy at\n81"
+    assert result["text"] == "Rosy at\n81"
+    assert "২০১৯" not in result["text"]
+    assert "৪।" not in result["text"]
 
 
 def test_tsv_parser_rejects_plain_text_output():
@@ -251,3 +263,86 @@ def test_real_tesseract_recognizes_rendered_pixels(tmp_path):
     assert "Synthetic" in result["text"]
     assert "document" in result["text"]
     assert result["word_count"] >= 5
+
+
+def test_resolve_ocr_language_never_downgrades_bengali_or_bijoy():
+    from services.ingestion.ocr_pipeline import is_bijoy_like, resolve_ocr_language
+
+    # Bengali documents must never be degraded to English-only OCR
+    assert resolve_ocr_language("bn", "Random ASCII garbage text without Bengali") == "ben+eng"
+    assert resolve_ocr_language("bn", "Avgv‡ cÖavb wb‡qvM") == "ben+eng"
+    assert resolve_ocr_language("ben", "English-like words") == "ben+eng"
+
+    # Bijoy text layers must be detected and preserved as ben+eng even without expected_language
+    bijoy_sample = "Avgv‡ cÖavb wb‡qvM"
+    assert is_bijoy_like(bijoy_sample)
+    assert resolve_ocr_language(None, bijoy_sample) == "ben+eng"
+
+    # English documents stay English
+    assert resolve_ocr_language("en", "Normal English text") == "eng"
+    assert (
+        resolve_ocr_language(None, "Standard English publication paragraph without Bijoy glyphs.")
+        == "eng"
+    )
+
+
+def test_resolve_tessdata_dir_auto_populates_missing_tsv_configs(tmp_path, monkeypatch):
+    from services.common.config import ROOT
+    from services.ingestion.tesseract_ocr import resolve_tessdata_dir
+
+    custom_tessdata = tmp_path / "tessdata_best"
+    custom_tessdata.mkdir()
+    # Simulate a tessdata_best directory with only .traineddata files and NO configs
+    src = ROOT / "data/tessdata/ben.traineddata"
+    if not src.is_file():
+        src = ROOT / "eval/results/experiments/ocr/tessdata/ben.traineddata"
+    if src.is_file():
+        shutil.copy2(src, custom_tessdata / "ben.traineddata")
+    else:
+        (custom_tessdata / "ben.traineddata").write_bytes(b"dummy")
+
+    assert not (custom_tessdata / "configs/tsv").exists()
+
+    monkeypatch.setenv("TESSDATA_PREFIX", str(custom_tessdata))
+    resolved = resolve_tessdata_dir()
+    assert resolved == str(custom_tessdata)
+    assert (custom_tessdata / "configs/tsv").is_file()
+    assert "tessedit_create_tsv 1" in (custom_tessdata / "configs/tsv").read_text(encoding="utf-8")
+
+
+def test_tessdata_prefix_cleared_from_subprocess_env_when_invalid(tmp_path, monkeypatch):
+    """When TESSDATA_PREFIX points to an invalid directory, ensure it is removed from env."""
+    import subprocess
+
+    import services.ingestion.tesseract_ocr as tocr
+
+    bad_dir = tmp_path / "empty_dir"
+    bad_dir.mkdir()
+    monkeypatch.setenv("TESSDATA_PREFIX", str(bad_dir))
+    monkeypatch.setattr(tocr, "resolve_tessdata_dir", lambda: None)
+    monkeypatch.setattr(tocr, "tesseract_binary", lambda: "/usr/bin/tesseract")
+    monkeypatch.setattr(tocr, "check_languages", lambda lang: None)
+
+    # Verify subprocess does not retain bad TESSDATA_PREFIX in env
+    captured_envs = []
+
+    def mock_run(cmd, *args, **kwargs):
+        captured_envs.append(kwargs.get("env", {}))
+        return subprocess.CompletedProcess(
+            cmd,
+            0,
+            stdout=b"level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n",
+            stderr=b"",
+        )
+
+    monkeypatch.setattr(subprocess, "run", mock_run)
+    tocr.installed_languages.cache_clear()
+    try:
+        tocr.installed_languages("/usr/bin/tesseract", None)
+        assert len(captured_envs) > 0
+        assert "TESSDATA_PREFIX" not in captured_envs[-1]
+
+        tocr.recognize_image(b"dummy_image")
+        assert "TESSDATA_PREFIX" not in captured_envs[-1]
+    finally:
+        tocr.installed_languages.cache_clear()

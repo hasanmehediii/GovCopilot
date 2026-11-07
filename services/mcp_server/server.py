@@ -1,10 +1,19 @@
 import argparse
 
 from mcp.server import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 
 from services.common.config import get_settings
+from services.mcp_server.tools.acquisition_tools import (
+    cancel_source_acquisition,
+    get_source_acquisition,
+    list_source_acquisitions,
+    request_source_acquisition,
+)
 from services.mcp_server.tools.audit_tools import verify_audit_chain
 from services.mcp_server.tools.law_tools import (
+    get_document_metadata,
+    get_document_page,
     get_passage,
     list_documents,
     search_laws,
@@ -17,10 +26,16 @@ for tool in [
     system_status,
     search_laws,
     get_passage,
+    get_document_metadata,
+    get_document_page,
     list_documents,
     detect_pii,
     redact_text,
     verify_audit_chain,
+    request_source_acquisition,
+    list_source_acquisitions,
+    get_source_acquisition,
+    cancel_source_acquisition,
 ]:
     mcp.tool()(tool)
 
@@ -49,6 +64,11 @@ def main() -> None:
             port=settings.mcp_port,
             stateless_http=True,
             json_response=True,
+            # Explicit, because the SDK disables Host checks when binding to 0.0.0.0 (Docker).
+            # No browser origin is allowed: only the API gateway calls this server.
+            transport_security=TransportSecuritySettings(
+                allowed_hosts=settings.mcp_allowed_hosts, allowed_origins=[]
+            ),
         )
 
 

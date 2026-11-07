@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from services.common.config import ROOT, get_settings
@@ -15,6 +15,19 @@ from services.ingestion.manifest import read_manifest
 from services.ingestion.ocr_pipeline import extract_pages
 from services.ingestion.reviewed_text import load_reviewed_pages
 from services.rag.embeddings import embed
+
+
+def purge_deapproved_sources(approved_ids: set[str]) -> list[str]:
+    """Purge indexed documents and their chunks that are no longer in the approved manifest."""
+    purged = []
+    with Session(get_engine()) as session, session.begin():
+        indexed = session.scalars(select(Document)).all()
+        for doc in indexed:
+            if doc.id not in approved_ids:
+                session.execute(delete(Chunk).where(Chunk.document_id == doc.id))
+                session.delete(doc)
+                purged.append(doc.id)
+    return purged
 
 
 async def ingest_row(row: dict) -> dict:
@@ -41,7 +54,21 @@ async def ingest_row(row: dict) -> dict:
             and existing.embedding_model == embedding_model
             and existing.text_sha256 == text_sha256
         ):
-            return {"source_id": row["source_id"], "status": "unchanged"}
+            metadata_changed = (
+                existing.title != row["title"]
+                or existing.agency != row["agency"]
+                or existing.official_url != row["official_pdf_url"]
+                or existing.local_filename != row["local_filename"]
+            )
+            if not metadata_changed:
+                return {"source_id": row["source_id"], "status": "unchanged"}
+            with Session(get_engine()) as update_session, update_session.begin():
+                doc = update_session.get(Document, row["source_id"])
+                doc.title = row["title"]
+                doc.agency = row["agency"]
+                doc.official_url = row["official_pdf_url"]
+                doc.local_filename = row["local_filename"]
+            return {"source_id": row["source_id"], "status": "metadata_updated"}
     if reviewed_pages is not None:
         pages = reviewed_pages
     else:
@@ -56,6 +83,10 @@ async def ingest_row(row: dict) -> dict:
         existing = session.get(Document, row["source_id"])
         if existing:
             session.execute(delete(Chunk).where(Chunk.document_id == existing.id))
+            existing.title = row["title"]
+            existing.agency = row["agency"]
+            existing.official_url = row["official_pdf_url"]
+            existing.local_filename = row["local_filename"]
             existing.embedding_model = embedding_model
             existing.text_sha256 = text_sha256
         else:
@@ -89,14 +120,22 @@ async def ingest_row(row: dict) -> dict:
     return {"source_id": row["source_id"], "status": "indexed", "chunks": len(passages)}
 
 
-async def run(manifest: Path) -> None:
+async def run(manifest: Path) -> dict:
     rows = read_manifest(manifest)
     if not rows:
         print(
             "No approved documents. Add verified PDFs and provenance to data/source_register.csv."
         )
+    approved_ids = {row["source_id"] for row in rows}
+    purged = purge_deapproved_sources(approved_ids)
+    for doc_id in purged:
+        print(json.dumps({"source_id": doc_id, "status": "purged_deapproved"}, ensure_ascii=False))
+    results = []
     for row in rows:
-        print(json.dumps(await ingest_row(row), ensure_ascii=False))
+        result = await ingest_row(row)
+        print(json.dumps(result, ensure_ascii=False))
+        results.append(result)
+    return {"purged": purged, "ingested": results}
 
 
 def main() -> None:

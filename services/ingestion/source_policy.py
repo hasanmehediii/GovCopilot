@@ -1,10 +1,26 @@
 """Small, explicit publisher/attachment policy; never a general-purpose URL fetcher."""
 
+import ipaddress
+import socket
 from dataclasses import dataclass
 from urllib.parse import unquote, urlsplit
 
 STORAGE_HOST = "objectstorage.ap-dcc-gazipur-1.oraclecloud15.com"
 STORAGE_ROOT = "/n/axvjbnqprylg/b/V2Ministry/o/"
+
+
+def require_public_address(value: str) -> None:
+    """Fail closed on private, local, reserved or mixed DNS answers before each hop.
+
+    This is a DNS preflight, not connection pinning; deployment egress rules must
+    still prevent DNS rebinding between this check and the transport's resolution.
+    """
+    try:
+        answers = socket.getaddrinfo(urlsplit(value).hostname, 443, type=socket.SOCK_STREAM)
+    except OSError as error:
+        raise ValueError("Source hostname could not be resolved safely.") from error
+    if not answers or any(not ipaddress.ip_address(item[4][0]).is_global for item in answers):
+        raise ValueError("Source hostname resolves to a non-public IP address.")
 
 
 @dataclass(frozen=True)

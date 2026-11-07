@@ -1,8 +1,11 @@
 import asyncio
+import traceback
+from pathlib import Path as FilePath
 
 import httpx
 import structlog
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -10,11 +13,37 @@ from sqlalchemy import text
 from app.agents.compliance_graph import question_graph
 from app.services.mcp_client import call_tool, list_tools
 from services.common.config import get_settings
-from services.common.contracts import AskRequest, AskResponse, SearchResult
+from services.common.contracts import (
+    AskRequest,
+    AskResponse,
+    DocumentMetadata,
+    DocumentPage,
+    DocumentSummary,
+    SearchResult,
+)
 from services.common.database import get_engine
+from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
+from services.ingestion.job_contracts import AcquisitionRequest
 
 router = APIRouter()
 logger = structlog.get_logger()
+# Readiness requires these; Redis is optional in this baseline.
+REQUIRED_DEPENDENCIES = ["database", "mcp", "ollama"]
+
+
+def error_origin(error: BaseException) -> dict:
+    """Exception type and raise location only: messages can contain request text or PII."""
+    # The MCP client raises anyio task-group exception groups; report the first real cause.
+    frames = traceback.extract_tb(error.__traceback__)
+    while isinstance(error, BaseExceptionGroup) and error.exceptions:
+        error = error.exceptions[0]
+        frames = traceback.extract_tb(error.__traceback__) or frames
+    where = (
+        f"{FilePath(frames[-1].filename).name}:{frames[-1].lineno} in {frames[-1].name}"
+        if frames
+        else None
+    )
+    return {"error_type": type(error).__name__, "error_at": where}
 
 
 async def dependency_status() -> dict:
@@ -37,7 +66,21 @@ async def dependency_status() -> dict:
             result = await call_tool("system_status")
             return {"status": "ready", **result}
         except Exception:
-            return {"status": "unavailable", "detail": "Start the MCP server on port 3001."}
+            pass
+        # system_status also queries the database; tell a down server from a failed query.
+        try:
+            await list_tools()
+        except Exception:
+            return {
+                "status": "unavailable",
+                "reachable": False,
+                "detail": "Start the MCP server on port 3001.",
+            }
+        return {
+            "status": "unavailable",
+            "reachable": True,
+            "detail": "MCP server is running, but its database query failed. Check the database.",
+        }
 
     async def ollama():
         try:
@@ -86,7 +129,7 @@ async def health():
     dependencies = await dependency_status()
     return {
         "status": "ready"
-        if all(dependencies[key]["status"] == "ready" for key in ["database", "mcp", "ollama"])
+        if all(dependencies[key]["status"] == "ready" for key in REQUIRED_DEPENDENCIES)
         else "degraded",
         "service": "GovCopilot API",
         "version": "0.1.0",
@@ -95,18 +138,33 @@ async def health():
 
 
 @router.get("/ready", status_code=200)
-async def ready():
+async def ready(request: Request):
     health_result = await health()
     if health_result["status"] != "ready":
-        raise HTTPException(503, detail=health_result)
+        # Keep the shared envelope: message is always a string; details go in "health".
+        waiting = [
+            name
+            for name in REQUIRED_DEPENDENCIES
+            if health_result["dependencies"][name]["status"] != "ready"
+        ]
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": {
+                    "message": f"Not ready: {', '.join(waiting)}.",
+                    "trace_id": request.state.trace_id,
+                    "health": health_result,
+                }
+            },
+        )
     return health_result
 
 
 async def mcp_call(name: str, args: dict | None = None):
     try:
         return await call_tool(name, args)
-    except Exception:
-        logger.warning("mcp_unavailable", tool=name)
+    except Exception as error:
+        logger.warning("mcp_unavailable", tool=name, **error_origin(error))
         raise HTTPException(503, "MCP service unavailable. Start MCP and run database migrations.")
 
 
@@ -123,23 +181,110 @@ async def documents():
     return {"documents": await mcp_call("list_documents")}
 
 
+async def acquisition_call(name: str, arguments: dict) -> dict:
+    result = await mcp_call(name, arguments)
+    if not result["ok"]:
+        code = result["code"]
+        status = {
+            "job_not_found": 404,
+            "acquisition_disabled": 503,
+            "queue_full": 429,
+            "daily_limit": 429,
+            "invalid_limit": 422,
+        }.get(code, 409)
+        raise HTTPException(status, code)
+    return result
+
+
+@router.get("/acquisition/jobs")
+async def acquisition_jobs(limit: int = Query(default=20, ge=1, le=100)):
+    return await acquisition_call("list_source_acquisitions", {"limit": limit})
+
+
+@router.post("/acquisition/jobs")
+async def request_acquisition(body: AcquisitionRequest, response: Response):
+    result = await acquisition_call("request_source_acquisition", {"request": body.model_dump()})
+    response.status_code = 201 if result["created"] else 200
+    return result
+
+
+@router.get("/acquisition/jobs/{job_id}")
+async def acquisition_job(job_id: str):
+    return await acquisition_call("get_source_acquisition", {"job_id": job_id})
+
+
+@router.post("/acquisition/jobs/{job_id}/cancel")
+async def cancel_acquisition(job_id: str):
+    return await acquisition_call("cancel_source_acquisition", {"job_id": job_id})
+
+
+async def indexed_document(document_id: str) -> DocumentMetadata:
+    result = await mcp_call("get_document_metadata", {"document_id": document_id})
+    if result["document"] is None:
+        raise HTTPException(404, "Indexed document not found.")
+    return DocumentMetadata.model_validate(result["document"])
+
+
+@router.get("/documents/{document_id}", response_model=DocumentSummary)
+async def document_metadata(document_id: str):
+    return await indexed_document(document_id)
+
+
+@router.get("/documents/{document_id}/pages/{page}", response_model=DocumentPage)
+async def document_page(document_id: str, page: int = Path(ge=1, le=1000)):
+    result = await mcp_call("get_document_page", {"document_id": document_id, "page": page})
+    if result["page"] is None:
+        raise HTTPException(404, "Indexed source page not found.")
+    return result["page"]
+
+
+@router.get("/documents/{document_id}/pdf")
+async def source_pdf(document_id: str):
+    document = await indexed_document(document_id)
+    try:
+        content = await asyncio.to_thread(source_pdf_bytes, document)
+    except SourceSnapshotUnavailable as error:
+        raise HTTPException(409, str(error)) from error
+    return Response(
+        content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'inline; filename="source.pdf"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @router.get("/search", response_model=SearchResult)
 async def search(
-    q: str = Query(min_length=1, max_length=4000), top_k: int = Query(default=5, ge=1, le=10)
+    q: str = Query(min_length=1, max_length=4000),
+    top_k: int = Query(default=5, ge=1, le=10),
+    document_id: str | None = Query(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$"),
 ):
-    return await mcp_call("search_laws", {"query": q, "top_k": top_k})
+    return await mcp_call("search_laws", {"query": q, "top_k": top_k, "document_id": document_id})
+
+
+questions_in_progress = 0
 
 
 @router.post("/ask", response_model=AskResponse)
 async def ask(body: AskRequest, request: Request):
+    # The local model answers one question at a time; refuse instead of queueing without limit.
+    global questions_in_progress
+    if questions_in_progress >= get_settings().ask_max_concurrent:
+        raise HTTPException(429, "Too many questions in progress. Try again shortly.")
+    questions_in_progress += 1
     try:
         result = await question_graph.ainvoke(body.model_dump())
         response = result["response"]
         response.trace_id = request.state.trace_id
         return response
-    except Exception:
-        logger.warning("question_failed", trace_id=request.state.trace_id)
+    except Exception as error:
+        logger.warning("question_failed", trace_id=request.state.trace_id, **error_origin(error))
         raise HTTPException(503, "Question workflow unavailable. Check MCP and database readiness.")
+    finally:
+        questions_in_progress -= 1
 
 
 class RedactRequest(BaseModel):

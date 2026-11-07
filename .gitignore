@@ -29,11 +29,24 @@ next-env.d.ts
 # Local documents, generated corpus, and evaluation output.
 /data/raw/*
 !/data/raw/.gitkeep
+/data/benchmark_samples/*
+!/data/benchmark_samples/.gitkeep
 /data/processed/*
 !/data/processed/.gitkeep
-/data/reviewed/
+# Final reviewed text of public sources is shared through git (pinned by SHA-256 in the register).
+/data/reviewed/*
+!/data/reviewed/*.json
 /eval/results/*
 !/eval/results/.gitkeep
+# Experiment code, rules, references and logs are tracked; page images and engine outputs are not.
+!/eval/results/experiments/
+/eval/results/experiments/*/*
+!/eval/results/experiments/*/*.py
+!/eval/results/experiments/*/*.md
+!/eval/results/experiments/*/*.json
+!/eval/results/experiments/ocr/ref/
+!/eval/results/experiments/reextract/merged/
+!/eval/results/experiments/reextract/review-remaining/
 /outputs/
 *.db
 *.db-*
@@ -49,7 +62,10 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 .idea/
+.vscode/
+*.[pP][dD][fF]
 .cache/
 .python/
 /data/local/
+/data/tessdata/
 /logs/
