@@ -13,7 +13,9 @@ RUN npm run build
 FROM node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
-COPY --from=build --chown=node:node /app /app
+# Keep application code and dependencies outside the runtime user's write access.
+COPY --from=build --chown=root:root /app /app
+RUN chmod -R go-w /app
 USER node
 EXPOSE 3000
 CMD ["npm", "run", "start", "--workspace", "@govcopilot/web", "--", "--hostname", "0.0.0.0"]
