@@ -21,7 +21,8 @@ export function AskWorkspace() {
   const { locale, t: { ask: t, errors: errorsT } } = useMessages();
   const [question, setQuestion] = useState("");
   const [askedQuestion, setAskedQuestion] = useState("");
-  const [language, setLanguage] = useState<string>(locale);
+  const [languageChoice, setLanguageChoice] = useState<{ locale: string; value: string } | null>(null);
+  const language = languageChoice?.locale === locale ? languageChoice.value : locale;
   const [documentId, setDocumentId] = useState("");
   const [documents, setDocuments] = useState<SourceDocument[] | null>(null);
   const [documentsError, setDocumentsError] = useState<unknown>(null);
@@ -32,6 +33,9 @@ export function AskWorkspace() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const sourceTrigger = useRef<HTMLButtonElement | null>(null);
+  const askController = useRef<AbortController | null>(null);
+  if (languageChoice && languageChoice.locale !== locale) setLanguageChoice(null);
+  useEffect(() => () => askController.current?.abort(), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -54,13 +58,21 @@ export function AskWorkspace() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (askController.current) return;
+    const controller = new AbortController();
+    askController.current = controller;
     setPending(true); setError(null); setAnswer(null); setSource(null); setAskedQuestion(question.trim());
     try {
-      setAnswer(await api<Answer>("/ask", { method: "POST", body: JSON.stringify({
+      const result = await api<Answer>("/ask", { method: "POST", signal: controller.signal, body: JSON.stringify({
         question: question.trim(), language, document_id: documentId || null,
-      }) }));
-    } catch (error) { setError(error); }
-    finally { setPending(false); }
+      }) });
+      if (!controller.signal.aborted) setAnswer(result);
+    } catch (error) {
+      if (!controller.signal.aborted) setError(error);
+    } finally {
+      askController.current = null;
+      if (!controller.signal.aborted) setPending(false);
+    }
   }
 
   const num = (value: number) => formatNumber(locale, value);
@@ -91,7 +103,7 @@ export function AskWorkspace() {
         <label htmlFor="question" className="text-sm font-semibold">{t.question}</label>
         <textarea id="question" required maxLength={4000} disabled={pending} value={question} onChange={(event) => setQuestion(event.target.value)} rows={5} placeholder={t.placeholder} className="mt-4 w-full resize-y rounded-lg border border-slate-300 p-4 text-sm leading-relaxed outline-emerald-700" />
         <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row">
-          <select aria-label={t.answerLanguage} disabled={pending} value={language} onChange={(event) => setLanguage(event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm"><option value="bn">বাংলা</option><option value="en">English</option></select>
+          <select aria-label={t.answerLanguage} disabled={pending} value={language} onChange={(event) => setLanguageChoice({ locale, value: event.target.value })} className="rounded-lg border border-slate-200 px-3 py-2 text-sm"><option value="bn">বাংলা</option><option value="en">English</option></select>
           <Button disabled={pending || !question.trim()} type="submit" className="h-auto min-h-11 whitespace-normal py-3"><Search size={16} className="shrink-0" aria-hidden />{pending ? t.pending : t.submit}</Button>
         </div>
       </form>

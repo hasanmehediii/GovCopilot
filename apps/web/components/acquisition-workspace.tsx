@@ -19,8 +19,7 @@ type QueueState = { enabled: boolean; jobs: AcquisitionJob[]; max_pending: numbe
 export function AcquisitionWorkspace() {
   const { locale, t: { sources: t, errors: errorsT } } = useMessages();
   const num = (value: number) => formatNumber(locale, value);
-  const describeError = (error: unknown) => error instanceof ApiError && t.errors[error.message]
-    ? t.errors[error.message] : requestError(error, errorsT);
+  const describeError = (error: unknown) => requestError(error, errorsT, t.errors);
   const [queue, setQueue] = useState<QueueState | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -39,21 +38,30 @@ export function AcquisitionWorkspace() {
   const form = useRef<HTMLFormElement>(null);
   const sourceIdInput = useRef<HTMLInputElement>(null);
   const jobsHeading = useRef<HTMLHeadingElement>(null);
+  const hasActiveJobs = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let retryDelay = 2500;
     async function load() {
       try {
         const data = await api<QueueState>("/acquisition/jobs", { signal: controller.signal });
         if (controller.signal.aborted) return;
         setQueue(data); setLoadError(null);
+        hasActiveJobs.current = data.enabled && data.active_count > 0;
+        retryDelay = 2500;
         if (!data.enabled) setNotice(null);
         if (data.enabled && data.active_count > 0) {
           timer = setTimeout(load, 2500);
         }
       } catch (error) {
-        if (!controller.signal.aborted) setLoadError(error);
+        if (controller.signal.aborted) return;
+        setLoadError(error);
+        if (hasActiveJobs.current) {
+          retryDelay = Math.min(retryDelay * 2, 30_000);
+          timer = setTimeout(load, retryDelay);
+        }
       } finally { if (!controller.signal.aborted) setLoading(false); }
     }
     void load();
@@ -76,6 +84,7 @@ export function AcquisitionWorkspace() {
       });
       setNotice(result.created ? "created" : "existing");
       requestKey.current = null;
+      hasActiveJobs.current = true;
       setRefresh((value) => value + 1);
     } catch (error) {
       setError(error);
@@ -91,6 +100,11 @@ export function AcquisitionWorkspace() {
       setRefresh((value) => value + 1);
     } catch (error) {
       setError(error);
+      if (error instanceof ApiError && error.status === 409 && error.message === "job_not_queued") {
+        setLoading(true);
+        jobsHeading.current?.focus();
+        setRefresh((value) => value + 1);
+      }
     } finally { setBusy(false); }
   }
 
@@ -142,7 +156,7 @@ export function AcquisitionWorkspace() {
         {job.result?.candidates && <details className="mt-3"><summary className="cursor-pointer py-2 text-sm font-semibold">{t.showCandidates}</summary><div className="mt-3 space-y-4">{job.result.candidates.slice(0, 20).map((candidate) => <div key={`${candidate.source_page_url}:${candidate.official_pdf_url}`} className="min-w-0 border-t border-slate-100 pt-3">
           <p className="text-sm leading-7">{candidate.title || t.untitled}</p><div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2"><a href={candidate.source_page_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm text-emerald-800">{t.official} <ArrowUpRight size={12} className="shrink-0" aria-hidden /></a><button type="button" aria-label={`${t.choose}: ${candidate.title || t.untitled}`} disabled={busy || !queue.enabled || loadError != null} onClick={() => choose(candidate, job.site)} className="min-h-11 text-left text-sm font-semibold text-emerald-800 underline">{t.choose}</button></div>
         </div>)}</div><p className="mt-3 text-xs text-slate-500">{t.firstCandidates}</p></details>}
-        {job.status === "queued" && <button type="button" aria-label={`${t.cancel}: ${job.id}`} disabled={busy || loadError != null} onClick={() => cancel(job.id)} className="mt-3 min-h-11 text-left text-sm text-rose-700 underline">{t.cancel}</button>}
+        {job.status === "queued" && <button type="button" aria-label={`${t.cancel}: ${job.id}`} disabled={busy || loading || loadError != null} onClick={() => cancel(job.id)} className="mt-3 min-h-11 text-left text-sm text-rose-700 underline">{t.cancel}</button>}
         <p className="mt-3 font-mono text-xs text-slate-500">{t.jobId}: {job.id}</p>
       </article>)}</div>
     </section>

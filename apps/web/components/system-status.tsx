@@ -1,39 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, CircleDashed, RefreshCw, Database, Network, Cpu, Layers } from "lucide-react";
-import { api, type Health } from "@/lib/api";
+import { api, requestError, type Health } from "@/lib/api";
 import { formatNumber } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 
 const icons = { database: Database, mcp: Network, ollama: Cpu, redis: Layers };
 export function SystemStatus() {
-  const { locale, t: { status: t } } = useMessages();
+  const { locale, t: { status: t, errors: errorsT } } = useMessages();
   const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try { setHealth(await api<Health>("/health")); setError(""); }
-    catch (error) { setError(error instanceof Error ? error.message : t.unreachable); }
-    finally { setLoading(false); }
-  }, [t.unreachable]);
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     api<Health>("/health", { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setHealth(data); })
-      .catch((error) => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : t.unreachable); })
+      .then((data) => { if (!controller.signal.aborted) { setHealth(data); setError(null); } })
+      .catch((error) => { if (!controller.signal.aborted) { setHealth(null); setError(error); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [t.unreachable]);
+  }, [revision]);
   const num = (value = 0) => formatNumber(locale, value);
   return <section aria-label={t.label}>
     <div className="mb-4 flex items-center justify-between">
       <h2 className="text-base font-semibold">{t.title}</h2>
-      <Button variant="outline" size="sm" onClick={refresh} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : ""} />{t.refresh}</Button>
+      <Button variant="outline" size="sm" onClick={() => { setLoading(true); setError(null); setRevision((value) => value + 1); }} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : ""} />{t.refresh}</Button>
     </div>
-    {error && <p role="alert" className="mb-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">{error} {t.startBackend[0]}<code>npm run dev</code>{t.startBackend[1]}</p>}
+    <div role="alert">{error != null && <p className="mb-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">{requestError(error, errorsT)}</p>}</div>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {(["database", "mcp", "ollama", "redis"] as const).map((name) => {
         const item = health?.dependencies[name];

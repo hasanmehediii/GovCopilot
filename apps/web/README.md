@@ -8,6 +8,11 @@ components, Lucide icons, and local Noto Sans Bengali fonts are configured.
 The `/api/*` rewrite targets FastAPI at port 8000. Docker builds set `API_URL`
 to the internal API service. No secrets are exposed through NEXT_PUBLIC variables.
 
+Set `API_DOCS_URL` in the web server environment when the browser reaches the
+API documentation at a different address. It defaults to
+`http://127.0.0.1:8000/docs` for local development. In Docker, pass this variable
+to the web container using the browser-facing URL.
+
 Routes: `/dashboard`, `/ask`, `/rti`, `/simplify`, `/audit`, `/admin`, `/login`.
 The login and simplify routes describe pending implementation. No fake auth or
 approval workflow is presented.
