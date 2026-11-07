@@ -1,6 +1,7 @@
 import json
 
 import httpx
+from httpx import HTTPError, TimeoutException
 from pydantic import ValidationError
 
 from services.common.config import get_settings
@@ -114,7 +115,7 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
         check_numbers_supported(output.answer, citations, question)
         check_claim_grounding(output.answer, citations)
         return AskResponse(answer=output.answer, citations=citations, status="grounded", **base)
-    except httpx.TimeoutException:
+    except (getattr(httpx, "TimeoutException", TimeoutException), TimeoutException):
         return AskResponse(
             answer=MODEL_TIMEOUT_ANSWER[_language(language)],
             status="model_unavailable",
@@ -122,7 +123,7 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
             language=language,
             evidence=search.evidence,
         )
-    except httpx.HTTPError:
+    except (getattr(httpx, "HTTPError", HTTPError), HTTPError):
         return AskResponse(
             answer="Local answer model unavailable. Retrieved source excerpts are shown below.",
             status="model_unavailable",

@@ -53,13 +53,17 @@ QUESTION_REF_RE = re.compile(
     re.IGNORECASE,
 )
 
-UNGROUNDED_NEGATIONS = {
-    # English
-    "not", "no", "never", "neither", "nor", "none", "without", "unlimited",
-    # Bengali
-    "না", "নয়", "নয়", "নহে", "নেই", "নাই", "নি",
+ABSOLUTE_MODIFIERS = {
+    "without", "unlimited",
     "অননুমোদিত", "অনুমোদনহীন", "অনুমতিহীন", "ছাড়া", "ছাড়াই", "বিনা", "ব্যতীত",
 }
+
+DIRECT_NEGATIONS = {
+    "not", "no", "never", "neither", "nor", "none",
+    "না", "নয়", "নয়", "নহে", "নেই", "নাই", "নি",
+}
+
+UNGROUNDED_NEGATIONS = ABSOLUTE_MODIFIERS | DIRECT_NEGATIONS
 
 STOP_WORDS = {
     # English
@@ -287,13 +291,20 @@ def check_claim_grounding(answer: str, citations: list[Citation]) -> None:
         if not sentence_words:
             continue
 
-        # Check for ungrounded negative or absolute modifiers
-        sentence_all_words = set(re.findall(r"[\w\u0980-\u09ff]+", sentence.lower()))
-        for word in sentence_all_words:
-            if word in UNGROUNDED_NEGATIONS and word not in combined_lower:
+        # Check for ungrounded negative or absolute modifiers and negation reversals
+        sentence_tokens = re.findall(r"[\w\u0980-\u09ff]+", sentence.lower())
+        for i, tok in enumerate(sentence_tokens):
+            if tok in ABSOLUTE_MODIFIERS and tok not in combined_lower:
                 raise ValueError(
-                    f"Answer claim contains unsupported modifier '{word}' absent from citations."
+                    f"Answer claim contains unsupported modifier '{tok}' absent from citations."
                 )
+            if tok in DIRECT_NEGATIONS and tok not in combined_lower:
+                prev_tok = sentence_tokens[i - 1] if i > 0 else None
+                next_tok = sentence_tokens[i + 1] if i + 1 < len(sentence_tokens) else None
+                if (prev_tok and prev_tok in quote_words) or (next_tok and next_tok in quote_words):
+                    raise ValueError(
+                        f"Answer reverses meaning with ungrounded negation '{tok}' adjacent to cited terms."
+                    )
 
         # For sentences with fewer than 3 content words (short sentences):
         # They must have at least one content word in quote_words (cannot be 100% hallucinated)

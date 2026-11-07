@@ -286,7 +286,7 @@ def test_akram_security_review_grounding_bypass_cases():
     )
 
     # 1. Meaning reversal via negation
-    with pytest.raises(ValueError, match="unsupported modifier"):
+    with pytest.raises(ValueError, match="reverses meaning|unsupported modifier"):
         check_claim_grounding(
             "Officers are not entitled to 30 days of earned leave each year.", cited
         )
