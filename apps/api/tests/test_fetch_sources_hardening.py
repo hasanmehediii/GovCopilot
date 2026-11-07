@@ -1,5 +1,7 @@
-import pytest
 from pathlib import Path
+
+import pytest
+
 from eval.results.experiments.reextract.fetch_sources import safe_local_path
 
 
