@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     ollama_num_ctx: int = Field(default=8192, ge=2048, le=32768)
     embedding_model: str = "bge-m3"
     embedding_dimensions: int = 1024
+    embedding_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
     enable_embeddings: bool = False
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     redis_url: str = "redis://127.0.0.1:6379/0"

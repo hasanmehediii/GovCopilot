@@ -18,7 +18,16 @@ from services.rag.embeddings import embed
 
 def tokens(text: str) -> list[str]:
     normalized = unicodedata.normalize("NFC", text).lower()
-    return [part for part in re.split(r"[^\w\u0980-\u09ff]+", normalized) if part]
+    base_parts = [part for part in re.split(r"[^\w\u0980-\u09ff.]+", normalized) if part]
+    result = []
+    for part in base_parts:
+        part = part.strip(".")
+        if not part:
+            continue
+        result.append(part)
+        if "." in part:
+            result.extend([p for p in part.split(".") if p])
+    return result
 
 
 def cosine(a: list[float], b: list[float]) -> float:
@@ -35,22 +44,30 @@ def retrieve(query: str, top_k: int, document_id: str | None, vector) -> list[Ev
         if document_id:
             base = base.where(Document.id == document_id)
         if engine.dialect.name == "postgresql":
-            terms = list(dict.fromkeys(tokens(query)))[:64]
-            if not terms:
-                return []
-            document_vector = func.to_tsvector(literal_column("'simple'"), Chunk.text)
-            # Quoted tokenizer output is data, not user-supplied tsquery syntax.
-            search_query = func.to_tsquery(
-                literal_column("'simple'"), " | ".join(f"'{term}'" for term in terms)
-            )
-            rank = func.ts_rank_cd(document_vector, search_query)
-            lexical = list(
-                session.execute(
-                    base.where(document_vector.bool_op("@@")(search_query))
-                    .order_by(rank.desc(), Chunk.id)
-                    .limit(30)
+            # Build search tsquery using PostgreSQL's 'simple' parser
+            # so decimals (5.2), dates (01.02.2020), URLs, etc. match indexed lexemes
+            ts_query_str = session.scalar(
+                select(
+                    func.array_to_string(
+                        func.tsvector_to_array(
+                            func.to_tsvector(literal_column("'simple'"), query)
+                        ),
+                        " | ",
+                    )
                 )
             )
+            lexical = []
+            if ts_query_str:
+                search_query = func.to_tsquery(literal_column("'simple'"), ts_query_str)
+                document_vector = func.to_tsvector(literal_column("'simple'"), Chunk.text)
+                rank = func.ts_rank_cd(document_vector, search_query)
+                lexical = list(
+                    session.execute(
+                        base.where(document_vector.bool_op("@@")(search_query))
+                        .order_by(rank.desc(), Chunk.id)
+                        .limit(30)
+                    )
+                )
             dense = []
             if vector is not None:
                 distance = Chunk.embedding.cast(Vector(1024)).cosine_distance(vector)
