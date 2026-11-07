@@ -65,7 +65,10 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
                     "model": settings.ollama_model,
                     "stream": False,
                     "format": GroundedOutput.model_json_schema(),
-                    "options": {"temperature": 0},
+                    "options": {
+                        "temperature": 0,
+                        "num_ctx": settings.ollama_num_ctx,
+                    },
                     "messages": [
                         {
                             "role": "system",
@@ -82,18 +85,31 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
                 },
             )
             response.raise_for_status()
-            raw_content = response.json()["message"]["content"]
+            msg = response.json().get("message") or {}
+            raw_content = msg.get("content")
+            if not raw_content:
+                raise ValueError("Empty or null response content from Ollama.")
             try:
                 output = GroundedOutput.model_validate_json(raw_content)
             except ValidationError:
                 output = GroundedOutput.model_validate(json.loads(raw_content, strict=False))
-        if not output.citations:
+        if not output.citations or output.answer.strip().upper().startswith("NOT_FOUND"):
             # The model abstained. Its free text is not shown: it is unsupported by definition.
             return AskResponse(
                 answer=NO_ANSWER_IN_EXCERPTS[_language(language)], status="not_found", **base
             )
+        # Deduplicate citations and normalize IDs like [E1], e1 -> E1
+        deduped_citations = []
+        seen_citations = set()
         for citation in output.citations:
-            citation.chunk_id = short_ids.get(citation.chunk_id.strip(), citation.chunk_id)
+            norm_id = citation.chunk_id.strip().strip("[]").upper()
+            citation.chunk_id = short_ids.get(norm_id, citation.chunk_id)
+            pair = (citation.chunk_id, citation.quote.strip())
+            if pair not in seen_citations:
+                seen_citations.add(pair)
+                deduped_citations.append(citation)
+        output.citations = deduped_citations
+
         citations = validate_citations(output, search.evidence)
         check_numbers_supported(output.answer, citations, question)
         check_claim_grounding(output.answer, citations)
@@ -112,7 +128,7 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
             status="model_unavailable",
             **base,
         )
-    except (ValidationError, ValueError, KeyError):
+    except (ValidationError, ValueError, KeyError, TypeError):
         return AskResponse(
             answer="The generated answer failed citation validation. Review the source excerpts.",
             status="invalid_citations",

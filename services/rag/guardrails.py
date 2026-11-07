@@ -12,13 +12,13 @@ MIN_QUOTE_LENGTH = 5
 EDGE_MARKS = "\"'`“”‘’„«»‹›()[]{}।॥;:,.!?…-–—*"
 
 _DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
-_NUMBER = re.compile(r"[0-9০-৯]+")
+_NUMBER = re.compile(r"\d+")
 
-# Spelled-out number words in Bengali and English
+# Spelled-out number words in Bengali and English (excluding ambiguous words like 'নয়' / 'বার')
 BANGLA_WORD_NUMBERS = {
     "শূন্য": 0, "এক": 1, "দুই": 2, "তিন": 3, "চার": 4, "পাঁচ": 5,
-    "ছয়": 6, "ছয়": 6, "সাত": 7, "আট": 8, "নয়": 9, "নয়": 9, "দশ": 10,
-    "এগারো": 11, "এগার": 11, "বারো": 12, "বার": 12, "তেরো": 13, "তের": 13,
+    "ছয়": 6, "ছয়": 6, "সাত": 7, "আট": 8, "দশ": 10,
+    "এগারো": 11, "এগার": 11, "বারো": 12, "তেরো": 13, "তের": 13,
     "চৌদ্দ": 14, "পনেরো": 15, "পনের": 15, "ষোলো": 16, "ষোল": 16,
     "সতেরো": 17, "সতের": 17, "আঠারো": 18, "আঠার": 18, "উনিশ": 19,
     "বিশ": 20, "কুড়ি": 20, "কুড়ি": 20, "একুশ": 21, "বাইশ": 22,
@@ -27,6 +27,10 @@ BANGLA_WORD_NUMBERS = {
     "চল্লিশ": 40, "পঞ্চাশ": 50, "ষাট": 60, "সত্তর": 70, "আশি": 80,
     "নব্বই": 90, "শত": 100, "একশত": 100, "হাজার": 1000,
     "লাখ": 100000, "লক্ষ": 100000, "কোটি": 10000000,
+    # Ordinals and multipliers
+    "প্রথম": 1, "দ্বিতীয়": 2, "দ্বিতীয়": 2, "তৃতীয়": 3, "তৃতীয়": 3,
+    "চতুর্থ": 4, "পঞ্চম": 5, "ষষ্ঠ": 6, "সপ্তম": 7, "অষ্টম": 8,
+    "নবম": 9, "দশম": 10, "দ্বিগুণ": 2, "তিনগুণ": 3,
 }
 
 ENGLISH_WORD_NUMBERS = {
@@ -37,16 +41,23 @@ ENGLISH_WORD_NUMBERS = {
     "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
     "eighty": 80, "ninety": 90, "hundred": 100, "thousand": 1000,
     "million": 1000000, "billion": 1000000000,
+    # Ordinals and multipliers
+    "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5,
+    "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10,
+    "double": 2, "doubled": 2, "twice": 2, "triple": 3, "tripled": 3,
 }
 
 QUESTION_REF_RE = re.compile(
-    r"(?:প্রশ্ন\s*নং?\s*|প্রশ্ন\s*নম্বর\s*|question\s*#?\s*|q\s*#?\s*)([0-9০-৯]+)|"
-    r"([0-9০-৯]+)\s*(?:নং\s*প্রশ্ন|নম্বর\s*প্রশ্ন)",
+    r"\b(?:প্রশ্ন\s*(?:নং|নম্বর)?\s*|(?:question|q)\s*#?\s*)([0-9০-৯]+)\b|"
+    r"\b([0-9০-৯]+)\s*(?:নং\s*প্রশ্ন|নম্বর\s*প্রশ্ন)\b",
     re.IGNORECASE,
 )
 
 UNGROUNDED_NEGATIONS = {
-    "without", "never", "unlimited",
+    # English
+    "not", "no", "never", "neither", "nor", "none", "without", "unlimited",
+    # Bengali
+    "না", "নয়", "নয়", "নহে", "নেই", "নাই", "নি",
     "অননুমোদিত", "অনুমোদনহীন", "অনুমতিহীন", "ছাড়া", "ছাড়াই", "বিনা", "ব্যতীত",
 }
 
@@ -58,12 +69,28 @@ STOP_WORDS = {
     "down", "out", "over", "under", "again", "further", "once", "here", "there",
     "all", "any", "both", "each", "few", "more", "most", "other", "some", "such",
     "than", "too", "very", "can", "will", "just", "should", "now", "it", "its",
-    # Bengali
+    # Bengali (excluding negations like না, নি)
     "এই", "সেই", "একটি", "এবং", "ও", "বা", "কিন্তু", "হবে", "হইতে", "হলো", "হল",
-    "করা", "করে", "হলে", "জন্য", "এর", "দেওয়া", "দেয়া", "থাকে", "থাকবে", "না",
-    "নি", "কি", "কী", "হয়", "হয়ে", "টি", "টা", "কে", "তে", "রে", "থেকে", "চেয়ে",
+    "করা", "করে", "হলে", "জন্য", "এর", "দেওয়া", "দেয়া", "থাকে", "থাকবে",
+    "কি", "কী", "হয়", "হয়ে", "টি", "টা", "কে", "তে", "রে", "থেকে", "চেয়ে",
     "পর্যন্ত",
 }
+
+
+def normalize_unicode_digits(text: str) -> str:
+    """Normalize any Unicode Nd decimal digit (e.g. Arabic-Indic, fullwidth) to ASCII 0-9."""
+    res = []
+    for ch in text:
+        if unicodedata.category(ch) == "Nd":
+            res.append(str(unicodedata.decimal(ch)))
+        else:
+            res.append(ch)
+    return "".join(res)
+
+
+def strip_question_references(text: str) -> str:
+    """Remove explicit question reference phrases from text."""
+    return QUESTION_REF_RE.sub(" ", text)
 
 
 def question_reference_numbers(text: str) -> set[int]:
@@ -72,7 +99,8 @@ def question_reference_numbers(text: str) -> set[int]:
     for m in QUESTION_REF_RE.finditer(text):
         num_str = m.group(1) or m.group(2)
         if num_str:
-            refs.add(int(num_str.translate(_DIGITS)))
+            num_norm = normalize_unicode_digits(num_str)
+            refs.add(int(num_norm))
     return refs
 
 
@@ -139,9 +167,12 @@ def validate_citations(output: GroundedOutput, evidence: list[Evidence]) -> list
 
 
 def numbers_in(value: str) -> set[int]:
-    """Extract Bangla and ASCII digits and spelled-out number words as integers."""
-    result = {int(match.translate(_DIGITS)) for match in _NUMBER.findall(value)}
-    words = re.findall(r"[\w\u0980-\u09ff]+", value.lower())
+    """Extract digits (Unicode Nd) and spelled-out number words as integers."""
+    # Strip citation markers like [E1], E3 before number extraction
+    cleaned = re.sub(r"\[?[Ee]\d+\]?", "", value)
+    normalized = normalize_unicode_digits(cleaned)
+    result = {int(match) for match in _NUMBER.findall(normalized)}
+    words = re.findall(r"[\w\u0980-\u09ff]+", normalized.lower())
     for word in words:
         if word in BANGLA_WORD_NUMBERS:
             result.add(BANGLA_WORD_NUMBERS[word])
@@ -150,24 +181,90 @@ def numbers_in(value: str) -> set[int]:
     return result
 
 
+def check_number_associations(answer: str, citations: list[Citation]) -> None:
+    """Verify that numbers in the answer are not swapped between entities or units.
+
+    For example, rejecting 'Section 10 allows 3 days' when the quote says
+    'Section 3 allows 10 days'.
+    """
+    all_word_nums = set(BANGLA_WORD_NUMBERS.keys()) | set(ENGLISH_WORD_NUMBERS.keys())
+
+    def extract_directed_bigrams(text: str) -> dict[int, set[tuple[str, str]]]:
+        clean = re.sub(r"\[?[Ee]\d+\]?", "", text)
+        clean = normalize_unicode_digits(clean)
+        tokens = re.findall(r"[\w\u0980-\u09ff]+", clean.lower())
+        bigrams: dict[int, set[tuple[str, str]]] = {}
+        for i, tok in enumerate(tokens):
+            if tok.isdigit():
+                num = int(tok)
+            elif tok in BANGLA_WORD_NUMBERS:
+                num = BANGLA_WORD_NUMBERS[tok]
+            elif tok in ENGLISH_WORD_NUMBERS:
+                num = ENGLISH_WORD_NUMBERS[tok]
+            else:
+                continue
+
+            bgs = set()
+            p = i - 1
+            while p >= 0 and (tokens[p] in all_word_nums or tokens[p].isdigit()):
+                p -= 1
+            if p >= 0 and len(tokens[p]) >= 2:
+                bgs.add(("prev", tokens[p]))
+
+            n = i + 1
+            while n < len(tokens) and (tokens[n] in all_word_nums or tokens[n].isdigit()):
+                n += 1
+            if n < len(tokens) and len(tokens[n]) >= 2:
+                bgs.add(("next", tokens[n]))
+
+            if num not in bigrams:
+                bigrams[num] = set()
+            bigrams[num].update(bgs)
+        return bigrams
+
+    answer_clean = strip_question_references(answer)
+    ans_bigrams = extract_directed_bigrams(answer_clean)
+    if len(ans_bigrams) < 2:
+        return
+
+    # Collect quote bigrams across all citations
+    quote_bigrams: dict[int, set[tuple[str, str]]] = {}
+    for citation in citations:
+        q_bgs = extract_directed_bigrams(citation.quote)
+        for num, bgs in q_bgs.items():
+            if num not in quote_bigrams:
+                quote_bigrams[num] = set()
+            quote_bigrams[num].update(bgs)
+
+    # Check if multiple numbers are also present in citations with associations
+    for num, ans_bgs in ans_bigrams.items():
+        if num in quote_bigrams and ans_bgs and quote_bigrams[num]:
+            overlap = ans_bgs & quote_bigrams[num]
+            if not overlap:
+                raise ValueError(
+                    f"Number {num} in answer is not associated with its cited context/units."
+                )
+
+
 def check_numbers_supported(answer: str, citations: list[Citation], question: str = "") -> None:
     """Reject an answer that states a number found in neither its quotes nor cited titles.
 
-    Numbers from the question only count if explicitly used in a question reference phrase,
+    Numbers from the question only count within explicit question references in the answer,
     preventing user questions like 'Is the leave 90 days?' from bypassing factual checks.
     """
     allowed = set()
     for citation in citations:
         allowed |= numbers_in(citation.quote) | numbers_in(citation.title)
 
-    # Permit question numbers only when explicitly referencing the question number itself
-    q_nums_in_question = numbers_in(question)
-    q_nums_in_answer = question_reference_numbers(answer)
-    allowed |= (q_nums_in_question & q_nums_in_answer)
-
-    unsupported = numbers_in(answer) - allowed
+    # Strip question reference markers (e.g. '৫ নম্বর প্রশ্ন') from the answer before
+    # validating factual claims
+    answer_factual = strip_question_references(answer)
+    unsupported = numbers_in(answer_factual) - allowed
     if unsupported:
         raise ValueError(f"Answer states numbers absent from its citations: {sorted(unsupported)}")
+
+    # Check for number swapping between entities/units when multiple numbers exist
+    check_number_associations(answer, citations)
 
 
 def check_claim_grounding(answer: str, citations: list[Citation]) -> None:
@@ -187,17 +284,27 @@ def check_claim_grounding(answer: str, citations: list[Citation]) -> None:
     sentences = [s.strip() for s in re.split(r"[।\n.!?]+", answer) if s.strip()]
     for sentence in sentences:
         sentence_words = extract_content_words(sentence)
-        if len(sentence_words) < 3:
+        if not sentence_words:
             continue
 
         # Check for ungrounded negative or absolute modifiers
-        for word in re.findall(r"[\w\u0980-\u09ff]+", sentence.lower()):
+        sentence_all_words = set(re.findall(r"[\w\u0980-\u09ff]+", sentence.lower()))
+        for word in sentence_all_words:
             if word in UNGROUNDED_NEGATIONS and word not in combined_lower:
                 raise ValueError(
                     f"Answer claim contains unsupported modifier '{word}' absent from citations."
                 )
 
-        # Check overlap
+        # For sentences with fewer than 3 content words (short sentences):
+        # They must have at least one content word in quote_words (cannot be 100% hallucinated)
+        if len(sentence_words) < 3:
+            if not (sentence_words & quote_words):
+                raise ValueError(
+                    f"Short answer sentence {sentence!r} is not grounded in cited quotes."
+                )
+            continue
+
+        # Check overlap for longer sentences
         overlap = len(sentence_words & quote_words) / len(sentence_words)
         if overlap < 0.20:
             raise ValueError(
