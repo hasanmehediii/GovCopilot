@@ -26,6 +26,8 @@ def run_tesseract_tsv(
     env = {**os.environ, "OMP_THREAD_LIMIT": "1"}
     if tessdata:
         env["TESSDATA_PREFIX"] = tessdata
+    else:
+        env.pop("TESSDATA_PREFIX", None)
 
     cmd = [
         binary,

@@ -18,6 +18,20 @@ def test_detect_cell_script():
     assert detect_cell_script("1234567890") == "ben+eng"
     assert detect_cell_script("") == "ben+eng"
 
+    # Issue #48: In Bengali documents or Bijoy cells, never downgrade to English only
+    assert detect_cell_script("fefSefras pore Hf age", expected_language="bn") == "ben+eng"
+    assert detect_cell_script("Avgv‡ cÖavb wb‡qvM", expected_language="bn") == "ben+eng"
+    assert detect_cell_script("Thematic Area", expected_language="bn") == "ben+eng"
+    assert detect_cell_script("গণপ্রজাতন্ত্রী বাংলাদেশ সরকার", expected_language="bn") == "ben"
+
+    # English documents stay English
+    assert detect_cell_script("Thematic Area", expected_language="en") == "eng"
+    assert detect_cell_script("fefSefras pore Hf age", expected_language="en") == "eng"
+
+    # Auto-detection with Bijoy markers when language is unspecified
+    assert detect_cell_script("Avgv‡ cÖavb wb‡qvM", expected_language=None) == "ben+eng"
+    assert detect_cell_script("© HLT, AHIZFA © Jud SHAFT", expected_language=None) == "ben+eng"
+
 
 def test_extracted_table_markdown():
     cells = [
@@ -102,3 +116,31 @@ def test_inspect_pdf_with_table_does_not_crash(tmp_path):
     assert len(page_report["tables"]) == 1
     assert isinstance(page_report["tables"][0], dict)
     assert "Header 1" in page_report["text"]
+
+
+def test_table_extractor_preserves_bengali_language_on_bijoy_tables(tmp_path):
+    """Ensure Bijoy tables in Bengali documents never use eng language."""
+    path = tmp_path / "bijoy_table.pdf"
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.draw_line((50, 50), (250, 50))
+        page.draw_line((50, 100), (250, 100))
+        page.draw_line((50, 150), (250, 150))
+        page.draw_line((50, 50), (50, 150))
+        page.draw_line((150, 50), (150, 150))
+        page.draw_line((250, 50), (250, 150))
+        # Bijoy encoded strings
+        page.insert_text((60, 80), "µg")
+        page.insert_text((160, 80), "weeiY")
+        page.insert_text((60, 130), "fefSefras pore Hf age")
+        page.insert_text((160, 130), "© HLT, AHIZFA © Jud SHAFT")
+        doc.save(path)
+
+    with pymupdf.open(path) as doc:
+        tables = extract_tables_from_page(
+            doc[0], page_number=1, force_cell_ocr=False, expected_language="bn"
+        )
+        assert len(tables) == 1
+        for cell in tables[0].cells:
+            assert cell.language in {"ben", "ben+eng"}
+            assert cell.language != "eng"

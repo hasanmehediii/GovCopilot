@@ -2,6 +2,7 @@
 
 import csv
 import io
+import logging
 import os
 import shutil
 import subprocess
@@ -16,6 +17,8 @@ from services.ingestion.quality_assessment import (
     assess_image_quality,
     preprocess_image_adaptive,
 )
+
+logger = logging.getLogger(__name__)
 
 TSV_FIELDS = {"block_num", "par_num", "line_num", "conf", "text"}
 
@@ -90,6 +93,26 @@ def resolve_tessdata_dir() -> str | None:
         ]
     )
 
+    system_config_dirs = [
+        ROOT / "data" / "tessdata" / "configs",
+        ROOT / "eval" / "results" / "experiments" / "ocr" / "tessdata" / "configs",
+        Path("/usr/share/tesseract-ocr/5/tessdata/configs"),
+        Path("/usr/share/tesseract-ocr/4.00/tessdata/configs"),
+        Path("/usr/share/tessdata/configs"),
+        Path("/opt/homebrew/share/tessdata/configs"),
+        Path("/opt/homebrew/opt/tesseract/share/tessdata/configs"),
+        Path("/usr/local/share/tessdata/configs"),
+    ]
+    bin_path = shutil.which("tesseract")
+    if bin_path:
+        bin_dir = Path(bin_path).resolve().parent.parent
+        system_config_dirs.extend(
+            [
+                bin_dir / "share" / "tessdata" / "configs",
+                bin_dir / "share" / "tesseract-ocr" / "5" / "tessdata" / "configs",
+            ]
+        )
+
     for candidate in candidates:
         if not (candidate / "ben.traineddata").is_file():
             continue
@@ -98,15 +121,12 @@ def resolve_tessdata_dir() -> str | None:
             candidate / "tessconfigs" / "tsv"
         ).is_file()
         if not has_tsv:
-            for repo_configs in [
-                ROOT / "data" / "tessdata" / "configs",
-                ROOT / "eval" / "results" / "experiments" / "ocr" / "tessdata" / "configs",
-            ]:
-                if repo_configs.is_dir():
+            for config_src in system_config_dirs:
+                if config_src.is_dir():
                     try:
                         target = candidate / "configs"
                         target.mkdir(parents=True, exist_ok=True)
-                        for item in repo_configs.iterdir():
+                        for item in config_src.iterdir():
                             if item.is_file() and not (target / item.name).exists():
                                 shutil.copy2(item, target / item.name)
                         has_tsv = (candidate / "configs" / "tsv").is_file()
@@ -114,6 +134,17 @@ def resolve_tessdata_dir() -> str | None:
                             break
                     except (OSError, PermissionError):
                         pass
+
+            if not has_tsv:
+                try:
+                    target = candidate / "configs"
+                    target.mkdir(parents=True, exist_ok=True)
+                    tsv_file = target / "tsv"
+                    if not tsv_file.exists():
+                        tsv_file.write_text("tessedit_create_tsv 1\n", encoding="utf-8")
+                    has_tsv = tsv_file.is_file()
+                except (OSError, PermissionError):
+                    pass
 
         if has_tsv:
             return str(candidate)
@@ -133,6 +164,8 @@ def installed_languages(binary: str, tessdata_prefix: str | None) -> frozenset[s
     env = {**os.environ}
     if tessdata_prefix:
         env["TESSDATA_PREFIX"] = tessdata_prefix
+    else:
+        env.pop("TESSDATA_PREFIX", None)
     result = subprocess.run(
         [binary, "--list-langs"], env=env, capture_output=True, timeout=30, check=False
     )
@@ -183,6 +216,17 @@ def recognize_image(
     env = {**os.environ, "OMP_THREAD_LIMIT": "1"}
     if tessdata:
         env["TESSDATA_PREFIX"] = tessdata
+        logger.debug("Using tessdata directory: %s", tessdata)
+    else:
+        if "TESSDATA_PREFIX" in env:
+            bad_prefix = env.pop("TESSDATA_PREFIX")
+            logger.warning(
+                "Configured TESSDATA_PREFIX '%s' is invalid or missing required configs; "
+                "falling back to system default tessdata.",
+                bad_prefix,
+            )
+        else:
+            logger.debug("Using system default tessdata.")
     try:
         result = subprocess.run(
             [

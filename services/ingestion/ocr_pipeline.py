@@ -212,6 +212,7 @@ def apply_ocr(
                     dpi=dpi,
                     force_cell_ocr=True,
                     format_mode="markdown",
+                    expected_language=expected_language,
                 )
                 f: Future = Future()
                 f.set_result(
@@ -287,7 +288,10 @@ def inspect_pdf(
             tables = page.find_tables().tables
             if tables:
                 extracted = extract_page_with_table_awareness(
-                    page, page_number=number, format_mode="markdown"
+                    page,
+                    page_number=number,
+                    format_mode="markdown",
+                    expected_language=expected_language,
                 )
                 text = extracted["text"].strip()
                 page_tables = [

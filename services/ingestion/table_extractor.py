@@ -76,10 +76,32 @@ class ExtractedTable:
         }
 
 
-def detect_cell_script(text: str) -> str:
-    """Heuristic script detection: ben, eng, or ben+eng."""
+def detect_cell_script(text: str, expected_language: str | None = None) -> str:
+    """Heuristic script detection: ben, eng, or ben+eng.
+
+    Ensures Bengali documents and Bijoy-encoded cells are never degraded to eng.
+    """
+    if expected_language in {"en", "eng"}:
+        return "eng"
+
+    from services.ingestion.ocr_pipeline import broken_bengali_sequences, is_bijoy_like
+
+    if expected_language in {"bn", "ben"}:
+        if not text:
+            return "ben+eng"
+        bn_count = sum(1 for c in text if "\u0980" <= c <= "\u09ff" and c.isalpha())
+        en_count = sum(1 for c in text if "a" <= c.lower() <= "z")
+        total = bn_count + en_count
+        if total > 0 and bn_count / total >= 0.85:
+            return "ben"
+        return "ben+eng"
+
     if not text:
         return "ben+eng"
+
+    if is_bijoy_like(text) or broken_bengali_sequences(text) > 0:
+        return "ben+eng"
+
     bn_count = sum(1 for c in text if "\u0980" <= c <= "\u09ff" and c.isalpha())
     en_count = sum(1 for c in text if "a" <= c.lower() <= "z")
     total = bn_count + en_count
@@ -97,6 +119,7 @@ def extract_tables_from_page(
     page_number: int = 1,
     dpi: int = 300,
     force_cell_ocr: bool = True,
+    expected_language: str | None = None,
 ) -> list[ExtractedTable]:
     """Detect and extract structured tables from a page using PyMuPDF and cell-level OCR."""
     tables_found = page.find_tables()
@@ -113,11 +136,16 @@ def extract_tables_from_page(
         return []
 
     # Check overall page native text health
-    from services.ingestion.ocr_pipeline import broken_bengali_sequences
+    from services.ingestion.ocr_pipeline import broken_bengali_sequences, is_bijoy_like
 
     page_native = page.get_text("text").strip()
     page_broken = broken_bengali_sequences(page_native)
-    should_ocr_cells = force_cell_ocr or (not page_native) or (page_broken >= 2)
+    page_bijoy = is_bijoy_like(page_native)
+    should_ocr_cells = force_cell_ocr or (not page_native) or (page_broken >= 2) or page_bijoy
+
+    effective_expected_lang = expected_language
+    if not effective_expected_lang and (page_bijoy or page_broken >= 2):
+        effective_expected_lang = "bn"
 
     results = []
     for t_idx, tab in enumerate(tables_found.tables, 1):
@@ -145,7 +173,9 @@ def extract_tables_from_page(
                         min(page.rect.height, y1 + pad),
                     )
                     cell_pix = page.get_pixmap(dpi=dpi, clip=clip)
-                    lang = detect_cell_script(native_cell_text)
+                    lang = detect_cell_script(
+                        native_cell_text, expected_language=effective_expected_lang
+                    )
                     try:
                         ocr_res = recognize_image(cell_pix.tobytes("png"), language=lang, dpi=dpi)
                         raw_text = ocr_res["text"].strip()
@@ -155,7 +185,7 @@ def extract_tables_from_page(
                         conf = 100.0 if raw_text else 0.0
                 else:
                     raw_text = native_cell_text
-                    lang = detect_cell_script(raw_text)
+                    lang = detect_cell_script(raw_text, expected_language=effective_expected_lang)
                     conf = 100.0
 
                 # Clean cell bullet artifacts and normalize
@@ -199,26 +229,35 @@ def extract_page_with_table_awareness(
     dpi: int = 300,
     force_cell_ocr: bool = False,
     format_mode: str = "reading_order",
+    expected_language: str | None = None,
 ) -> dict:
     """Extract a complete page preserving table structures in reading order."""
     tables = extract_tables_from_page(
-        page, page_number=page_number, dpi=dpi, force_cell_ocr=force_cell_ocr
+        page,
+        page_number=page_number,
+        dpi=dpi,
+        force_cell_ocr=force_cell_ocr,
+        expected_language=expected_language,
     )
+    from services.ingestion.ocr_pipeline import resolve_ocr_language
+
+    page_native = page.get_text("text", sort=True).strip()
+    page_lang = resolve_ocr_language(expected_language, page_native)
+
     if not tables:
-        native_text = page.get_text("text", sort=True).strip()
-        if native_text and not force_cell_ocr:
+        if page_native and not force_cell_ocr:
             return {
                 "page": page_number,
                 "has_tables": False,
                 "table_count": 0,
                 "tables": [],
-                "text": native_text,
+                "text": page_native,
                 "mean_confidence": 100.0,
-                "word_count": len(native_text.split()),
+                "word_count": len(page_native.split()),
             }
         try:
             pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY, alpha=False)
-            res = recognize_image(pix.tobytes("pnm"), language="ben+eng", dpi=dpi)
+            res = recognize_image(pix.tobytes("pnm"), language=page_lang, dpi=dpi)
             return {
                 "page": page_number,
                 "has_tables": False,
@@ -234,9 +273,9 @@ def extract_page_with_table_awareness(
                 "has_tables": False,
                 "table_count": 0,
                 "tables": [],
-                "text": native_text,
-                "mean_confidence": 100.0 if native_text else 0.0,
-                "word_count": len(native_text.split()),
+                "text": page_native,
+                "mean_confidence": 100.0 if page_native else 0.0,
+                "word_count": len(page_native.split()),
             }
 
     # If tables are present, extract non-table sections and insert table content
@@ -253,10 +292,11 @@ def extract_page_with_table_awareness(
                 seg_text = native_seg
             else:
                 try:
+                    seg_lang = resolve_ocr_language(expected_language, native_seg)
                     pix = page.get_pixmap(
                         dpi=dpi, clip=clip, colorspace=pymupdf.csGRAY, alpha=False
                     )
-                    res = recognize_image(pix.tobytes("pnm"), language="ben+eng", dpi=dpi)
+                    res = recognize_image(pix.tobytes("pnm"), language=seg_lang, dpi=dpi)
                     seg_text = res["text"].strip()
                 except RuntimeError:
                     seg_text = native_seg
@@ -278,8 +318,9 @@ def extract_page_with_table_awareness(
             seg_text = native_seg
         else:
             try:
+                seg_lang = resolve_ocr_language(expected_language, native_seg)
                 pix = page.get_pixmap(dpi=dpi, clip=clip, colorspace=pymupdf.csGRAY, alpha=False)
-                res = recognize_image(pix.tobytes("pnm"), language="ben+eng", dpi=dpi)
+                res = recognize_image(pix.tobytes("pnm"), language=seg_lang, dpi=dpi)
                 seg_text = res["text"].strip()
             except RuntimeError:
                 seg_text = native_seg

@@ -296,13 +296,45 @@ def test_resolve_tessdata_dir_auto_populates_missing_tsv_configs(tmp_path, monke
     src = ROOT / "data/tessdata/ben.traineddata"
     if not src.is_file():
         src = ROOT / "eval/results/experiments/ocr/tessdata/ben.traineddata"
-    if not src.is_file():
-        pytest.skip("No reference ben.traineddata in repo.")
+    if src.is_file():
+        shutil.copy2(src, custom_tessdata / "ben.traineddata")
+    else:
+        (custom_tessdata / "ben.traineddata").write_bytes(b"dummy")
 
-    shutil.copy2(src, custom_tessdata / "ben.traineddata")
     assert not (custom_tessdata / "configs/tsv").exists()
 
     monkeypatch.setenv("TESSDATA_PREFIX", str(custom_tessdata))
     resolved = resolve_tessdata_dir()
     assert resolved == str(custom_tessdata)
     assert (custom_tessdata / "configs/tsv").is_file()
+    assert "tessedit_create_tsv 1" in (custom_tessdata / "configs/tsv").read_text(encoding="utf-8")
+
+
+def test_tessdata_prefix_cleared_from_subprocess_env_when_invalid(tmp_path, monkeypatch):
+    """When TESSDATA_PREFIX points to an invalid directory, ensure it is removed from env."""
+    import subprocess
+
+    import services.ingestion.tesseract_ocr as tocr
+
+    bad_dir = tmp_path / "empty_dir"
+    bad_dir.mkdir()
+    monkeypatch.setenv("TESSDATA_PREFIX", str(bad_dir))
+    monkeypatch.setattr(tocr, "resolve_tessdata_dir", lambda: None)
+
+    # Verify installed_languages does not retain bad TESSDATA_PREFIX in env
+    captured_envs = []
+    real_run = subprocess.run
+
+    def mock_run(cmd, *args, **kwargs):
+        captured_envs.append(kwargs.get("env", {}))
+        return real_run(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", mock_run)
+    tocr.installed_languages.cache_clear()
+    try:
+        bin_path = tocr.tesseract_binary()
+        tocr.installed_languages(bin_path, None)
+        assert len(captured_envs) > 0
+        assert "TESSDATA_PREFIX" not in captured_envs[-1]
+    finally:
+        tocr.installed_languages.cache_clear()
