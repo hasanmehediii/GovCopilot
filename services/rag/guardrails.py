@@ -303,7 +303,8 @@ def check_claim_grounding(answer: str, citations: list[Citation]) -> None:
                 next_tok = sentence_tokens[i + 1] if i + 1 < len(sentence_tokens) else None
                 if (prev_tok and prev_tok in quote_words) or (next_tok and next_tok in quote_words):
                     raise ValueError(
-                        f"Answer reverses meaning with ungrounded negation '{tok}' adjacent to cited terms."
+                        f"Answer reverses meaning with ungrounded negation '{tok}' "
+                        "adjacent to cited terms."
                     )
 
         # For sentences with fewer than 3 content words (short sentences):
