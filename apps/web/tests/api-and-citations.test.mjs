@@ -79,6 +79,33 @@ test("acquisition conflict is not described as a changed PDF", () => {
   assert.equal(requestError(new ApiError("idempotency_conflict", 409), messages.en.errors), messages.en.errors.request);
 });
 
+test("busy, oversized and blocked requests have distinct localized guidance", () => {
+  for (const { errors } of Object.values(messages)) {
+    for (const [status, key] of [[429, "busy"], [413, "tooLarge"], [403, "forbidden"]]) {
+      const result = requestError(new ApiError("internal detail", status, "trace-1"), errors);
+      assert.equal(result, `${errors[key]} ${errors.trace}: trace-1`);
+      assert.notEqual(errors[key], errors.request);
+    }
+  }
+});
+
+test("422 exposes valid field messages and retains the request ID", async (t) => {
+  const message = "Publisher page is outside the selected official source.";
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    error: { message: "Invalid request.", trace_id: "trace-422", fields: [{ message }, null, { message: 42 }] },
+  }, { status: 422 }));
+  await assert.rejects(api("/acquisition/jobs"), (error) =>
+    requestError(error, messages.en.errors) === `${message} Request ID: trace-422`);
+});
+
+test("acquisition daily limit preserves localized guidance and trace", () => {
+  for (const { errors, sources } of Object.values(messages)) {
+    assert.ok(sources.errors.daily_limit);
+    const result = requestError(new ApiError("daily_limit", 429, "limit-trace"), errors, sources.errors);
+    assert.equal(result, `${sources.errors.daily_limit} ${errors.trace}: limit-trace`);
+  }
+});
+
 test("Bangla and English dictionaries have matching keys and value types", () => {
   function compare(left, right, at = "messages") {
     assert.equal(typeof left, typeof right, at);

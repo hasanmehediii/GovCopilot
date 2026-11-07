@@ -2,18 +2,23 @@ import type { Messages } from "@/lib/i18n";
 
 // Frontend transport errors only; the backend response contract is unchanged.
 export class ApiError extends Error {
-  constructor(message: string, public status: number, public traceId?: string) {
+  constructor(message: string, public status: number, public traceId?: string, public fieldMessages: string[] = []) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-export function requestError(error: unknown, t: Messages["errors"]): string {
+export function requestError(error: unknown, t: Messages["errors"], codes?: Record<string, string>): string {
   if (error instanceof ApiError) {
-    const message = error.status === 0 ? t.network
+    const translated = codes && Object.hasOwn(codes, error.message) ? codes[error.message] : undefined;
+    const message = translated ?? (error.status === 0 ? t.network
       : error.status >= 500 ? t.unavailable
+      : error.status === 429 ? t.busy
+      : error.status === 413 ? t.tooLarge
+      : error.status === 403 ? t.forbidden
+      : error.status === 422 && error.fieldMessages.length ? error.fieldMessages.join(" ")
       : error.status === 404 ? t.notFound
-      : error.status === 200 ? t.invalidResponse : t.request;
+      : error.status === 200 ? t.invalidResponse : t.request);
     return error.traceId ? `${message} ${t.trace}: ${error.traceId}` : message;
   }
   return t.request;
@@ -34,7 +39,10 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const traceId = data?.error?.trace_id ?? response.headers.get("X-Trace-Id") ?? undefined;
   if (!response.ok) throw new ApiError(
     typeof data?.error?.message === "string" ? data.error.message : "The service is unavailable. Check the dashboard.",
-    response.status, traceId,
+    response.status, traceId, response.status === 422 && Array.isArray(data?.error?.fields)
+      ? data.error.fields.flatMap((field: { message?: unknown } | null) =>
+        typeof field?.message === "string" && field.message.trim() ? [field.message.trim()] : [])
+      : [],
   );
   if (data === null) throw new ApiError("The service returned an unreadable response.", 200, traceId);
   return data as T;

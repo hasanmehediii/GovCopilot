@@ -71,6 +71,9 @@ const en = {
     unavailable: "The service is unavailable. Check the dashboard and try again.",
     invalidResponse: "The service returned an unreadable response. Try again.",
     request: "The request could not be completed. Check the inputs and try again.",
+    busy: "Too many requests are in progress. Try again shortly.",
+    tooLarge: "The request is too large. Reduce the input and try again.",
+    forbidden: "This request was blocked. Check your access or contact the operator.",
     notFound: "The requested item was not found.",
     sourceChanged: "This saved PDF is unavailable or no longer matches the indexed version.",
     trace: "Request ID",
@@ -121,6 +124,7 @@ const en = {
       ocr: "Running Bengali OCR", needs_review: "Human review required", succeeded: "Discovery complete", failed: "Job failed", cancelled: "Cancelled",
     } as Record<string, string>,
     errors: {
+      daily_limit: "The daily source collection limit has been reached. Try again tomorrow.",
       acquisition_disabled: "Source collection is disabled. Ask the operator to enable it.", queue_full: "The queue is full. Try again after some jobs finish.",
       idempotency_conflict: "This request key belongs to a different job. Refresh and submit a new request.", job_not_queued: "Only queued jobs can be cancelled.",
       job_not_found: "This collection job was not found. Refresh the job list.", invalid_limit: "The job-list request is invalid.",
@@ -137,6 +141,8 @@ const en = {
   redaction: {
     title: "PII redaction preview",
     intro: "Use synthetic text only. Preview masks email, BD mobile numbers, and NID candidates; names and addresses are not detected.",
+    warning: "This is a pattern-based preview. Human review is required.",
+    complete: "Redaction preview ready.",
     label: "Synthetic request text", submit: "Preview redaction", pending: "Redacting…", failed: "Preview failed.",
   },
   simplify: {
@@ -148,6 +154,14 @@ const en = {
     title: "Check the local audit chain",
     intro: "Search and PII tools record metadata in a persisted hash chain. Raw request text is excluded. This development chain is not externally anchored and does not provide production audit guarantees.",
     verify: "Verify chain", pending: "Verifying…", failed: "Verification failed.",
+    anchored: "Local anchor verified", unanchored: "No local anchor verified", failedEvent: "Failed event",
+    resetAnchor: "After reviewing the chain, an operator can restore the anchor with",
+    reasons: {
+      anchored_event_missing: "An event recorded in the local anchor is missing.",
+      anchor_mismatch: "An event does not match the local anchor.",
+      anchor_unreadable: "The local anchor could not be read. Ask the operator to inspect it.",
+      anchor_missing: "The local audit anchor is missing.",
+    } as Record<string, string>,
     valid: "Chain verified", invalid: "Chain mismatch detected", checked: (count: string) => `${count} events checked`,
   },
   admin: {
@@ -233,6 +247,9 @@ const bn: Messages = {
     unavailable: "সার্ভিস এখন পাওয়া যাচ্ছে না। ড্যাশবোর্ডে অবস্থা দেখে আবার চেষ্টা করুন।",
     invalidResponse: "সার্ভিসের প্রতিক্রিয়া পড়া যাচ্ছে না। আবার চেষ্টা করুন।",
     request: "অনুরোধ সম্পন্ন হয়নি। দেওয়া তথ্য পরীক্ষা করে আবার চেষ্টা করুন।",
+    busy: "একসঙ্গে অনেক অনুরোধ চলছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    tooLarge: "অনুরোধটি খুব বড়। ইনপুট ছোট করে আবার চেষ্টা করুন।",
+    forbidden: "অনুরোধটি আটকে দেওয়া হয়েছে। আপনার প্রবেশাধিকার যাচাই করুন বা অপারেটরের সঙ্গে যোগাযোগ করুন।",
     notFound: "অনুরোধ করা তথ্য পাওয়া যায়নি।",
     sourceChanged: "সংরক্ষিত PDF পাওয়া যাচ্ছে না অথবা ইনডেক্স করা সংস্করণের সঙ্গে মিলছে না।",
     trace: "অনুরোধ আইডি",
@@ -281,6 +298,7 @@ const bn: Messages = {
       ocr: "বাংলা OCR চলছে", needs_review: "মানুষের পর্যালোচনা প্রয়োজন", succeeded: "অনুসন্ধান সম্পূর্ণ", failed: "কাজ ব্যর্থ হয়েছে", cancelled: "বাতিল হয়েছে",
     },
     errors: {
+      daily_limit: "উৎস সংগ্রহের দৈনিক সীমা পূর্ণ হয়েছে। আগামীকাল আবার চেষ্টা করুন।",
       acquisition_disabled: "উৎস সংগ্রহ বন্ধ আছে। অপারেটরকে চালু করতে বলুন।", queue_full: "কাজের সারি পূর্ণ। কিছু কাজ শেষ হলে আবার চেষ্টা করুন।",
       idempotency_conflict: "এই অনুরোধের চাবি অন্য কাজের জন্য ব্যবহৃত হয়েছে। পৃষ্ঠা হালনাগাদ করে নতুন অনুরোধ দিন।", job_not_queued: "শুধু অপেক্ষমাণ কাজ বাতিল করা যায়।",
       job_not_found: "এই সংগ্রহের কাজ পাওয়া যায়নি। তালিকা হালনাগাদ করুন।", invalid_limit: "কাজের তালিকার অনুরোধ সঠিক নয়।",
@@ -297,6 +315,8 @@ const bn: Messages = {
   redaction: {
     title: "ব্যক্তিগত তথ্য (PII) আড়াল করার প্রিভিউ",
     intro: "শুধু বানানো (synthetic) টেক্সট ব্যবহার করুন। প্রিভিউ ইমেইল, বাংলাদেশি মোবাইল নম্বর আর সম্ভাব্য NID আড়াল করে; নাম ও ঠিকানা শনাক্ত করে না।",
+    warning: "এই প্রিভিউ নির্দিষ্ট প্যাটার্নের ভিত্তিতে তৈরি। মানুষের পর্যালোচনা প্রয়োজন।",
+    complete: "তথ্য আড়াল করার প্রিভিউ প্রস্তুত।",
     label: "বানানো আবেদনের টেক্সট", submit: "আড়াল করে দেখুন", pending: "আড়াল করা হচ্ছে…", failed: "প্রিভিউ ব্যর্থ হয়েছে।",
   },
   simplify: {
@@ -308,6 +328,14 @@ const bn: Messages = {
     title: "লোকাল অডিট চেইন যাচাই করুন",
     intro: "সার্চ আর PII tool-গুলো একটি সংরক্ষিত hash chain-এ metadata লিখে রাখে। অনুরোধের মূল টেক্সট রাখা হয় না। এই ডেভেলপমেন্ট চেইন বাইরের কোনো নির্ভরযোগ্য উৎসের সাথে যুক্ত নয়, তাই প্রোডাকশন অডিটের নিশ্চয়তা দেয় না।",
     verify: "চেইন যাচাই করুন", pending: "যাচাই হচ্ছে…", failed: "যাচাই ব্যর্থ হয়েছে।",
+    anchored: "লোকাল অ্যাঙ্কর যাচাই হয়েছে", unanchored: "কোনো লোকাল অ্যাঙ্কর যাচাই হয়নি", failedEvent: "যাচাইয়ে ব্যর্থ ইভেন্ট",
+    resetAnchor: "চেইন পর্যালোচনার পরে অপারেটর এই কমান্ড দিয়ে অ্যাঙ্কর পুনরুদ্ধার করতে পারেন",
+    reasons: {
+      anchored_event_missing: "লোকাল অ্যাঙ্করে রেকর্ড করা একটি ইভেন্ট পাওয়া যাচ্ছে না।",
+      anchor_mismatch: "একটি ইভেন্ট লোকাল অ্যাঙ্করের সঙ্গে মেলেনি।",
+      anchor_unreadable: "লোকাল অ্যাঙ্কর পড়া যায়নি। অপারেটরকে এটি পরীক্ষা করতে বলুন।",
+      anchor_missing: "লোকাল অডিট অ্যাঙ্কর পাওয়া যায়নি।",
+    },
     valid: "চেইন ঠিক আছে", invalid: "চেইনে অমিল পাওয়া গেছে", checked: (count) => `${count}টি ইভেন্ট যাচাই হয়েছে`,
   },
   admin: {
