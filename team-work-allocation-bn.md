@@ -1,261 +1,170 @@
-# GovCopilot: পাঁচজনের কাজ ও দায়িত্ব
+# GovCopilot: পাঁচজনের নতুন কাজের পরিকল্পনা
 
-তারিখ: ৪ নভেম্বর ২০২৬ · সদস্য: Mehedi, Akram, Sojib, Farhan ও Nafisha
+তারিখ: ৭ নভেম্বর ২০২৬ (Asia/Dhaka)। সদস্য: **Mehedi, Akram, Sojib, Farhan ও Nafisha**।
 
-**Mehedi delivery update — ৭ নভেম্বর ২০২৬:** প্রথম পাইলটের
-[scope/source priorities ও acceptance checklist](docs/product/pilot-scope-bn.md),
-[সাক্ষাৎকার ও user-test form](docs/product/user-validation-bn.md),
-[বাস্তব ডেমো runbook](docs/demo-script.md) এবং `npm.cmd run demo:check` প্রস্তুত।
-[কাজের evidence ও বাকি মানবীয় ধাপ](docs/status/mehedi-delivery-2026-11-07.md)
-আলাদা রাখা হয়েছে। সাক্ষাৎকার, কর্মকর্তা acceptance ও domain review সম্পন্ন নয়।
-নিচের assignment মূল দায়িত্বের রেকর্ড; তার সব pending statement বর্তমান status নয়।
+এই ফাইলে আগের allocation সম্পূর্ণ প্রতিস্থাপন করা হয়েছে। নিচের কাজগুলো নতুন
+assignment; কাজ দেওয়া মানেই কাজ সম্পন্ন নয়। বিস্তারিত বর্তমান পর্যালোচনা:
+[Project review ও local LLM নির্দেশনা](docs/status/project-review-2026-11-07.md)।
 
-## আমাদের পরবর্তী লক্ষ্য
+## পরবর্তী লক্ষ্য
 
-একজন কর্মকর্তা যাচাইকৃত সরকারি নথি নির্বাচন করে প্রশ্ন করবেন, সূত্রসহ উত্তর
-পাবেন এবং মূল PDF পৃষ্ঠা দেখে সেটি যাচাই করতে পারবেন। টিম বাস্তব প্রশ্নে ফল মেপে
-দেখাবে; এরপর summary, নিয়ন্ত্রিত agent flow এবং review/approval workflow এগোবে।
+একই setup থেকে ছয়টি সঠিক সরকারি PDF ও reviewed text index করা, বাস্তব বাংলা
+প্রশ্নে উত্তর ও উদ্ধৃতির অর্থগত শুদ্ধতা মাপা, এবং দুইজন কর্মকর্তাকে দিয়ে প্রশ্ন
+থেকে মূল PDF যাচাই পর্যন্ত কাজ করানো। নতুন বড় feature-এর আগে এই flow নির্ভরযোগ্য করতে হবে।
 
-প্রথম ব্যবহার-পরিস্থিতি হিসেবে একটি নির্দিষ্ট কাজ বেছে নিতে হবে—যেমন প্রশিক্ষণ
-নীতিমালার তথ্য খোঁজা। সেই কাজের প্রয়োজনীয় নথি দিয়েই প্রথম সম্পূর্ণ flow যাচাই হবে।
+## এখন কোথায় আছি
 
-## বর্তমানে কী আছে
-
-| অংশ | অবস্থা |
+| অংশ | বর্তমান প্রমাণ ও বাকি কাজ |
 | --- | --- |
-| Frontend, API, MCP server/client, database ও migrations | ভিত্তি তৈরি আছে |
-| Document filter, cited Q&A, PDF source viewer, trace ও evaluation runner | বাস্তবায়িত; `dev`-এ যুক্ত |
-| Background discovery/download, job status, recovery ও optional OCR | বাস্তবায়িত; operator setup ও মানব review প্রয়োজন |
-| বাস্তব corpus-এর মানব review ও golden questions | সম্পূর্ণ করা বাকি |
-| Authentication, resource permissions, summary ও approval workflow | পরবর্তী implementation |
+| Q&A, API/MCP, citation, source viewer, acquisition queue | implementation আছে; নতুন করে foundation তৈরির কাজ নেই |
+| এই checkout-এর runtime | preflight ব্যর্থ; web/API/MCP ও configured Ollama পাওয়া যায়নি; database unavailable |
+| ছয়টি approved register row | hash/text pin আছে; এখানে পাঁচটি expected PDF অনুপস্থিত; reviewed JSON ছয়টিরই আছে, কিন্তু শুধু উপস্থিতি review/hash validity প্রমাণ নয় |
+| OCR re-extraction | ৮৪ পৃষ্ঠার finalization recorded; review AI-assisted, স্বাধীন মানব/domain acceptance বাকি; runtime-এ সঠিক version index হয়েছে কি না যাচাই প্রয়োজন |
+| Golden questions | active set ২০ answerable + ১০ unanswerable; MOPA-002 coverage ও আলাদা held-out set বাকি |
+| পুরোনো Qwen2.5 3B baseline | recall@5 ১৯/২০; grounded ৮/২০; unanswerable abstention ১০/১০; এটি নতুন checkout-এর benchmark নয়, grounded-ও correctness score নয় |
+| নতুন code checks | backend ২৮৩ passed/১০ skipped; frontend unit ১৪ passed; lint, typecheck ও build passed |
 
-বিদ্যমান feature-এর ওপর কাজ করতে হবে। নতুন করে একই MCP server, scraper বা Q&A
-ভিত্তি তৈরি করার প্রয়োজন নেই। বর্তমান code ও status documents অনুসরণ করতে হবে।
+পুরোনো Nafisha review notes-এর source ID/page/metadata এবং ৩৩-question দাবি
+[register correction](docs/status/register-correction-2026-11-06.md)-এর সঙ্গে মেলে না।
+সেগুলো সংশোধন না করে নতুন acceptance evidence হিসেবে ব্যবহার করা যাবে না।
 
 ## দায়িত্বের সারসংক্ষেপ
 
-| সদস্য | মূল দায়িত্ব | প্রধান deliverable |
+| সদস্য | প্রথম deliverable | এরপর development |
 | --- | --- | --- |
-| **Mehedi** | Product scope, coordination, integration planning ও user validation | নির্দিষ্ট use case, acceptance checklist, feedback ও demo plan |
-| **Akram** | Backend, security, workflow state ও deployment reliability | পরিচয়/অনুমতি, নিরাপদ API/MCP, নির্ভরযোগ্য worker ও approval state |
-| **Sojib** | Retrieval, AI workflow, citation quality ও evaluation | বাস্তব corpus-এ মাপা Q&A baseline, summary এবং সীমিত agent flow |
-| **Farhan** | Frontend, source/review experience ও UI verification | কর্মকর্তার ব্যবহারযোগ্য বাংলা interface এবং desktop/mobile flow |
-| **Nafisha** | Source preparation, OCR review, labelled questions ও documentation | যাচাইকৃত corpus package এবং source/page-সহ evaluation labels |
+| **Mehedi** | বাস্তব pilot sessions, issue ownership ও acceptance decision | PII preview acceptance; পরের milestone-এর product scope |
+| **Akram** | অন্য সদস্য চালাতে পারেন এমন runtime ও recovery runbook | authentication, role/resource permission, production operations |
+| **Sojib** | reviewed corpus reindex, মাপা model comparison ও failure analysis | clause-aware retrieval, reranker integration, grounded summary API |
+| **Farhan** | real backend/model/PDF দিয়ে desktop/mobile/browser acceptance | bilingual gaps, summary ও authenticated review UI |
+| **Nafisha** | ছয়টি PDF/text/hash package, corrected review records ও labels | held-out questions, claim review, amendment/source relations |
 
-**PII preview ownership (৬ নভেম্বর ২০২৬, issue #36):** `services/pii/`-এর
-implementation ও format regression tests-এর দায়িত্ব **Mehedi**; security review-এর
-দায়িত্ব **Akram**। RTI preview-তে মানব review প্রয়োজন। Secure vault, PDF redaction
-ও production PII recognition আলাদা ভবিষ্যৎ কাজ।
+## Mehedi — pilot, integration ও acceptance
 
-## Mehedi — Product ও টিম সমন্বয়
+1. বিদ্যমান [pilot scope](docs/product/pilot-scope-bn.md),
+   [session form](docs/product/user-validation-bn.md) ও [demo runbook](docs/demo-script.md)
+   ব্যবহার করে অন্তত দুইজন সংশ্লিষ্ট কর্মকর্তার session আয়োজন করুন। প্রস্তুত template
+   আবার লেখার পরিবর্তে actual task, feedback ও ফল লিখুন।
+2. প্রত্যেক failure-এর প্রশ্ন, trace ID, corpus/model version ও primary owner backlog-এ
+   রাখুন। Akram/Sojib/Farhan/Nafisha-এর evidence একত্র করে AC-01..10-এর ফল লিখুন।
+3. Nafisha ও domain reviewer-এর সঙ্গে accepted answer, wrong clause, unsupported claim
+   এবং useful abstention-এর অর্থ আগে ঠিক করুন। Benchmark-এর পরে সুবিধামতো মানদণ্ড বদলাবেন না।
+4. বিদ্যমান PII preview synthetic cases-এ যাচাই করুন; Akram security review দেবেন।
+   preview-কে secure vault বা সম্পূর্ণ PDF redaction হিসেবে উপস্থাপন করবেন না।
+5. বাস্তব demo rehearsal করুন; reliability ও officer feedback দেখে summary,
+   PolicyDiff বা ActionDesk-এর পরবর্তী কাজের অগ্রাধিকার লিখুন।
 
-### এখনকার কাজ
+**সম্পূর্ণ হওয়ার শর্ত:** দুইটি actual session record ও acceptance decision থাকবে;
+ব্যবহারকারী না পাওয়া গেলে pending কারণ লিখতে হবে। প্রতিটি open blocker-এর owner থাকবে।
+**হস্তান্তর:** acceptance ফল সবাইকে; পরের feature-এর scope Akram/Sojib/Farhan-কে।
 
-1. প্রথম ব্যবহারকারী ও তাঁর একটি নির্দিষ্ট কাজ নির্বাচন করা। কী প্রশ্ন করবেন এবং
-   কী output প্রয়োজন, তার সংক্ষিপ্ত বর্ণনা লেখা।
-2. সম্ভব হলে ২–৩ জন সংশ্লিষ্ট কর্মকর্তার সঙ্গে কথা বলে বর্তমান কাজের ধাপ,
-   সময় লাগে কোথায় এবং কীভাবে তাঁরা উত্তর যাচাই করেন—তা নথিভুক্ত করা।
-3. Nafisha-এর সঙ্গে ওই কাজের উপযোগী নথির তালিকা চূড়ান্ত করা।
-4. প্রতিটি task-এর owner, dependency এবং acceptance criteria backlog-এ রাখা।
-5. Acquisition feature-এর review ও `dev` integration সমন্বয় করা। Akram-এর
-   technical review এবং সংশ্লিষ্ট checks-এর ফল দেখে integration করা।
-6. Demo script তৈরি করা: প্রশ্ন → উত্তর → উদ্ধৃতি → মূল পৃষ্ঠা → তথ্য না পাওয়া
-   গেলে সিস্টেমের আচরণ।
+## Akram — runtime, identity ও operations
 
-### কাজ সম্পূর্ণ ধরা হবে যখন
+1. API/MCP/worker-এর একই database/data volume, migrations, Ollama connectivity ও
+   configured models যাচাই করুন। Nafisha-এর missing PDF package restore করার পথ
+   runbook-এ রাখুন; original hash বজায় রাখতে হবে।
+2. আরেক সদস্যকে setup দিয়ে `corpus:status`, `demo:check`, health এবং বাস্তব MCP
+   round trip চালাতে দিন। Native ও Docker command আলাদা করে লিখুন।
+3. PostgreSQL integration, Docker OCR এবং opt-in Windows/Docker fencing checks
+   উপযুক্ত environment-এ চালিয়ে evidence দিন; native suite-এর skipped tests-কে pass বলবেন না।
+4. worker restart, database outage/recovery এবং backup থেকে restore drill যাচাই করুন।
+   নতুন bug থাকলে সীমিত fix করুন; আগের hardening আবার implementation task নয়।
+5. পরের development: login/session, server-side roles ও document/resource permission
+   API, MCP এবং PDF access-এ প্রয়োগ করুন। Farhan-কে contract ও denied-access examples দিন।
+6. shared deployment-এর জন্য HTTPS, secrets handling, monitoring ও measured concurrency
+   ঠিক করুন; অনুমতিসহ durable draft/review/approval state পরের workflow milestone-এ দিন।
 
-- টিম একই ব্যবহারকারী, সমস্যা এবং প্রথম milestone নিয়ে একমত থাকবে।
-- ব্যবহারকারী কীভাবে feature গ্রহণযোগ্য বলবেন, তার লিখিত checklist থাকবে।
-- Feedback, known limitations ও পরের কাজের অগ্রাধিকার পাওয়া যাবে।
+**সম্পূর্ণ হওয়ার শর্ত:** অন্য সদস্যের reproducible setup, failure/recovery ও restore
+record থাকবে। Identity milestone-এ unauthorized API/MCP/PDF request প্রত্যাখ্যাত হবে।
+**হস্তান্তর:** runtime Sojib/Farhan-কে; permission contract Farhan-কে; test limits Mehedi-কে।
 
-**হস্তান্তর:** Scope ও acceptance checklist সবাইকে; source priorities Nafisha-কে;
-integration decision-এর জন্য Akram, Sojib ও Farhan-এর verification evidence সংগ্রহ।
+## Sojib — answer quality, retrieval ও model comparison
 
-## Akram — Backend, নিরাপত্তা ও workflow
+1. Nafisha-এর সঠিক PDF/text/hash package এবং Akram-এর runtime পেয়ে reviewed text
+   reindex করুন। BGE-M3 vectors সত্যিই তৈরি হয়েছে কি না ও search `hybrid` কি না দেখুন;
+   শুধু `.env`-এ true থাকাই যথেষ্ট নয়। Corpus lock নিন।
+2. বর্তমান `qwen2.5:3b` baseline পুনরায় মাপুন। একই corpus/questions-এ আগে
+   `qwen2.5:7b`, তারপর hardware সাপোর্ট করলে `qwen2.5:14b` তুলনা করুন।
+   এগুলো comparison candidate; বাংলা accuracy improvement এখনো মাপা হয়নি।
+3. model tag/digest, Ollama version, hardware, prompt/settings, corpus/golden hash,
+   timeout ও p50/p95 latency সংরক্ষণ করুন। আলাদা output-এ প্রতিটি run রাখুন।
+4. Nafisha-এর সঙ্গে প্রতিটি failed case ভাগ করুন: missing/wrong text, wrong passage,
+   wrong clause, malformed JSON, citation mismatch, unsupported claim, over-abstention
+   অথবা timeout। Human correctness ও automatic grounded count আলাদা রিপোর্ট করুন।
+5. বর্তমান chunker page-preserving character windows ব্যবহার করে। Clause/heading-aware
+   chunking ও `services/rag/reranker.py`-কে retrieval path-এ opt-in হিসেবে যুক্ত করে
+   top-1/page recall, wrong-clause rate ও latency মাপুন। Improvement না হলে baseline রাখুন।
+6. ছোট, প্রাসঙ্গিক evidence context, answer length/token limit ও context budget পরীক্ষা করুন।
+   JSON schema, quote validation, unsupported-number checks ও abstention বজায় রাখুন।
+7. নতুন model নিলে thinking control, context size ও structured-output compatibility
+   পরীক্ষা করুন; বর্তমান generator explicit `think`/`num_ctx`/`num_predict` দেয় না।
+8. আলাদা held-out set-এ ফল নিশ্চিত হওয়ার পর source/page-সহ concise summary API
+   implement করুন; frontend contract Farhan-কে দিন। Fine-tuning পরে বিবেচনা করুন।
 
-### এখনকার কাজ
+**সম্পূর্ণ হওয়ার শর্ত:** নতুন snapshot, retrieval/answer reports, held-out ফল ও
+human claim review থাকবে; missing artifacts বা down services থাকলে benchmark দাবি নয়।
+**হস্তান্তর:** model/setup recommendation Akram-কে; real response cases Farhan-কে;
+quality report ও limitations Mehedi-কে।
 
-1. Acquisition queue-এর API/MCP contract, migration `0003`, idempotency,
-   cancellation, worker recovery এবং shared collector lock review করা।
-2. API, MCP ও worker যেন একই database/data volume ব্যবহার করে, তার setup যাচাই করা।
-   Migration, restart এবং dependency failure-এর আচরণ পরীক্ষা করা।
-3. প্রয়োজনীয় backend correction আলাদা task/branch-এ করা; existing Q&A contract
-   compatibility বজায় রাখা।
-4. Sojib-এর সঙ্গে document filter, source version এবং evaluation-এর প্রয়োজনীয়
-   backend contract ঠিক করা। Farhan-কে request/response ও error examples দেওয়া।
+## Farhan — বাস্তব browser flow ও পরের UI
 
-### পরের implementation
+1. একই live corpus/runtime-এ `/ask` document filter, বাংলা/ইংরেজি answer,
+   citation jump, highlighted quote ও সঠিক মূল PDF/page পরীক্ষা করুন।
+2. বাস্তব grounded, evidence-সহ abstention, invalid citation, model timeout এবং service
+   unavailable response দেখুন। বিদ্যমান synthetic regression checks-এর সঙ্গে এই
+   integration evidence যোগ করুন।
+3. `/sources`-এ discover → download → queued/running/completed/cancelled/failed flow
+   পরীক্ষা করুন। completed download-এর পর manual review boundary স্পষ্ট থাকতে হবে।
+4. Bangla-only source/viewer copy dictionary-তে আনুন; mobile PDF behaviour, long
+   Bengali text/title, keyboard focus এবং screen-reader labels বাস্তব device/browser-এ যাচাই করুন।
+5. Sojib-এর summary contract ও Akram-এর auth contract পাওয়ার পর `/simplify`, login
+   ও permission-aware screens implement করুন। বর্তমান informational page-কে completed feature নয়।
 
-- Authentication, role-based access এবং document/resource permission। API, MCP
-  ও file access—সব জায়গায় permission প্রয়োগ করতে হবে।
-- Durable draft → review → request changes → approval state এবং প্রয়োজনীয় audit metadata।
-- Worker lifecycle, bounded retries, migration compatibility, monitoring এবং
-  পরীক্ষিত backup/restore ব্যবস্থা।
-- নতুন write tool বা approval action-এর জন্য backend validation ও অনুমোদনের নিয়ম।
+**সম্পূর্ণ হওয়ার শর্ত:** desktop/mobile, browser, trace ID, actual result ও remaining
+issue-সহ acceptance record থাকবে; UI tests, lint, typecheck ও production build pass করবে।
+**হস্তান্তর:** API/timeout findings Akram/Sojib-কে; wording/device ফল Mehedi/Nafisha-কে।
 
-### কাজ সম্পূর্ণ ধরা হবে যখন
+## Nafisha — corpus provenance, labels ও মানব review
 
-- Duplicate request থেকে duplicate active job তৈরি হবে না; restart-এ কাজ হারাবে না।
-- অনুমতি ছাড়া protected document, tool বা approval action ব্যবহার করা যাবে না।
-- Negative-path, migration ও integration tests থাকবে; setup/recovery runbook থেকে
-  অন্য সদস্য environment চালাতে পারবেন।
+1. `data/source_register.csv`-এর ছয় source-এর original PDF সংগ্রহ/restore করুন:
+   MOPA-001..005 এবং CAB-008। এখানে MOPA-002/003/004/005 ও CAB-008-এর expected
+   PDF নেই। Original bytes না মিললে register/hash নীরবে বদলাবেন না; নতুন version review করুন।
+2. PDF checksum, reviewed JSON checksum, complete original page mapping এবং provenance
+   যাচাই করুন। AI-assisted extraction review ও নিজে করা মানব review আলাদা করে লিখুন।
+3. `data/ocr_review_log.md` ও নিজের পুরোনো status note-এর ভুল title, page range,
+   metadata এবং question count সংশোধন করুন। MOPA-006-কে Conduct Rules 1979 ধরবেন না;
+   নতুন নথি আনলে সঠিক নতুন identity দিন।
+4. active ৩০টি golden প্রশ্নের expected page/answer points cross-check করুন;
+   MOPA-002-এর প্রশ্ন এবং অন্তত ১০টি আলাদা held-out প্রশ্ন (answerable ও unanswerable)
+   লিখুন। Held-out ফল দেখে সেই set-এ prompt tune করবেন না।
+5. Sojib-এর নতুন উত্তরগুলো PDF-এর সঙ্গে claim ধরে মিলান, বিশেষ করে সংখ্যা, শর্ত,
+   ব্যতিক্রম, wrong clause এবং amendment/base-policy সম্পর্ক। ভুলের case ID ও correction দিন।
+6. pilot প্রয়োজন নিশ্চিত হলে Conduct Rules বা নতুন official source যোগ করুন;
+   source ID, publisher URL, hash ও review ছাড়া pending প্রশ্ন active করবেন না।
 
-**প্রধান code area:** `apps/api/`, `services/common/`, `services/mcp_server/`,
-`services/ingestion/jobs.py`, `services/ingestion/worker.py`, `docker-compose.yml`।
+**সম্পূর্ণ হওয়ার শর্ত:** অন্য সদস্য একই PDF/text package restore করতে পারবেন;
+review notes প্রকৃত পৃষ্ঠার সঙ্গে মিলবে; labels ও claim-review record পাওয়া যাবে।
+**হস্তান্তর:** corpus/labels Sojib-কে; wording/page feedback Farhan-কে; review decision Mehedi-কে।
 
-**হস্তান্তর:** Farhan-কে স্থিতিশীল API contract; Sojib-কে tool boundaries;
-Mehedi-কে integration ও operational readiness-এর evidence।
+## কাজের ক্রম ও milestone
 
-## Sojib — AI, retrieval ও evaluation
-
-### এখনকার কাজ
-
-1. Nafisha-এর প্রস্তুত approved corpus ingestion করে source/page mapping যাচাই করা।
-2. Local model ও embeddings-এর configuration নথিভুক্ত করে বাস্তব প্রশ্নে Q&A চালানো।
-3. Corpus lock নিয়ে ২০টি উত্তরযোগ্য ও ১০টি উত্তরহীন প্রশ্নে baseline evaluation করা।
-4. ভুলগুলো OCR, chunking, retrieval, generation ও citation—এই কারণ অনুযায়ী বিশ্লেষণ
-   করা; প্রয়োজনীয় correction এবং before/after ফল সংরক্ষণ করা।
-5. উদ্ধৃতি মেলার পাশাপাশি উত্তরটির প্রতিটি গুরুত্বপূর্ণ বক্তব্য evidence-এ
-   সমর্থিত কি না, Nafisha ও প্রয়োজনীয় domain reviewer-এর সঙ্গে যাচাই করা।
-
-### পরের implementation
-
-- Source-linked বাংলা/ইংরেজি summary; নথিতে নেই এমন শর্ত বা সময়সীমা যেন যোগ না হয়।
-- Baseline মাপার পরে bounded agentic retrieval: query rewrite, সীমিত search/read,
-  step/time budget এবং failure fallback।
-- Context budget, model selection ও retrieval ranking-এর উন্নতি; একই held-out set-এ
-  তুলনা করা। উন্নতি হয়েছে কি না, ফল দেখে সিদ্ধান্ত নিতে হবে।
-- Citation, prompt injection, tool allowlist ও abstention-এর পরীক্ষাগুলো সম্প্রসারণ।
-
-### কাজ সম্পূর্ণ ধরা হবে যখন
-
-- Report-এ corpus/model configuration, recall, abstention, citation integrity,
-  failures ও latency থাকবে।
-- Evidence অনুপস্থিত থাকলে সিস্টেম যথাযথভাবে বিরত থাকবে।
-- নতুন AI flow-এর ফল baseline-এর সঙ্গে তুলনা করা যাবে; quote matching-কে answer
-  correctness বলা হবে না।
-
-**প্রধান code area:** `services/rag/`, `apps/api/app/agents/`, `eval/`,
-`services/ingestion/legal_chunker.py`, `services/ingestion/embed_and_index.py`।
-
-**হস্তান্তর:** Akram-কে backend/tool contract-এর পরিবর্তন; Farhan-কে answer/summary
-states ও trace format; Mehedi-কে যাচাইকৃত ফল ও demo-এর সীমা।
-
-## Farhan — Frontend ও ব্যবহারকারীর অভিজ্ঞতা
-
-### এখনকার কাজ
-
-1. `/ask`-এ নথি নির্বাচন, বাংলা প্রশ্ন, answer status, citation, source viewer ও
-   trace-এর সম্পূর্ণ user flow যাচাই করা।
-2. `/sources`-এ discovery → candidate নির্বাচন → download request → progress →
-   review-required flow পরীক্ষা করা। Disabled, empty, loading ও failed state-ও দেখা।
-3. বাংলা label, দীর্ঘ title/source ID, keyboard navigation এবং mobile layout-এর
-   সমস্যা ঠিক করা।
-4. Mehedi-এর user feedback থেকে UI task তৈরি করা; Akram ও Sojib-এর contract অনুযায়ী
-   integration করা।
-
-### পরের implementation
-
-- Source-linked summary screen এবং প্রয়োজনীয় citation navigation।
-- Authentication প্রস্তুত হলে login ও role অনুযায়ী navigation/action controls।
-- Backend approval state প্রস্তুত হলে draft editor, reviewer comments ও
-  approve/request-changes interface।
-
-### কাজ সম্পূর্ণ ধরা হবে যখন
-
-- একজন ব্যবহারকারী নির্দেশনা ছাড়া মূল প্রশ্নোত্তর ও নথি সংগ্রহের flow শেষ করতে পারবেন।
-- Service failure এবং তথ্য না পাওয়ার অবস্থা আলাদা বোঝা যাবে।
-- Desktop/mobile browser checks, lint, typecheck ও build পাস করবে। UI-তে action
-  লুকানোকে backend permission-এর বিকল্প ধরা যাবে না।
-
-**প্রধান code area:** `apps/web/app/`, `apps/web/components/`, `apps/web/lib/api.ts`।
-
-**হস্তান্তর:** Akram/Sojib-কে পুনরুৎপাদনযোগ্য integration bug; Mehedi-কে reviewযোগ্য
-screenshots ও demo flow; Nafisha-কে usability checklist।
-
-## Nafisha — Corpus, OCR review ও প্রশ্নের labels
-
-### এখনকার কাজ
-
-1. Mehedi-এর নির্বাচিত কাজের জন্য অন্তত ছয়টি প্রাসঙ্গিক সরকারি PDF-এর inventory
-   তৈরি করা। Existing candidates দিয়ে শুরু করা যাবে; শুধু সংখ্যা পূরণ করতে
-   অপ্রাসঙ্গিক নথি যোগ করা যাবে না।
-2. Title, agency, publisher page, exact PDF URL ও edition যাচাই করা। অজানা issue বা
-   effective date ফাঁকা রাখা।
-3. প্রতিটি PDF-এর extracted/OCR text মূল পৃষ্ঠার সঙ্গে মেলানো। শব্দ, সংখ্যা,
-   তারিখ, নাম ও table-এর ভুল আলাদা review log-এ রাখা এবং সংশোধন করা।
-4. Reviewed artifact ও hash-এর package তৈরি করা। প্রকৃত review শেষ হলে নির্ধারিত
-   reviewer-এর মাধ্যমে register approval সম্পন্ন করা।
-5. নথি পড়ে ২০টি উত্তরযোগ্য ও ১০টি উত্তরহীন প্রশ্ন তৈরি করা; expected source/page,
-   supporting quote ও answer points লেখা। Sojib-এর সঙ্গে labels যাচাই করা।
-6. Farhan-এর UI checklist ব্যবহার করে বাংলা লেখা ও user flow পরীক্ষা করা এবং
-   Mehedi-এর demo/presentation-এর জন্য source-backed উদাহরণ প্রস্তুত করা।
-
-### কাজ সম্পূর্ণ ধরা হবে যখন
-
-- প্রতিটি নির্বাচিত নথির metadata, page mapping ও text-review record পাওয়া যাবে।
-- Corpus package-এ মূল PDF, reviewed artifact ও সংশ্লিষ্ট hashes একসঙ্গে থাকবে।
-- Golden questions-এ উত্তর আছে/নেই—এই label অন্য reviewer যাচাই করতে পারবেন।
-- কোনো synthetic প্রশ্ন বা তথ্যকে প্রকৃত সরকারি বিধান হিসেবে উপস্থাপন করা হবে না।
-
-**প্রধান artifact:** `data/source_register.csv`, `data/reviewed/`,
-`eval/golden_qa.jsonl` এবং corpus/question review notes। Raw PDF ও reviewed files
-git-ignored থাকবে; approved metadata ও প্রশ্ন commit করার আগে provenance পরীক্ষা করতে হবে।
-
-**হস্তান্তর:** Sojib-কে versioned corpus ও labels; Mehedi-কে source inventory,
-review progress ও অস্পষ্টতার তালিকা; Farhan-কে বাংলা/UI feedback।
-
-## কাজের ক্রম ও dependency
-
-| ধাপ | কাজ | দায়িত্ব ও হস্তান্তর | ধাপ শেষ হওয়ার শর্ত |
+| ধাপ | কাজ | Owner ও dependency | শেষ হওয়ার প্রমাণ |
 | --- | --- | --- | --- |
-| ১ | Use case ও source scope | Mehedi → সবাই; Nafisha source inventory শুরু করবেন | ব্যবহারকারী, কাজ ও প্রয়োজনীয় নথির তালিকা নির্দিষ্ট |
-| ২ | Corpus review ও environment | Nafisha corpus প্রস্তুত করবেন; Akram queue/runtime যাচাই করবেন; Farhan বিদ্যমান UI পরীক্ষা করবেন | অনুমোদিত artifact ও চালু environment পাওয়া যাবে |
-| ৩ | বাস্তব Q&A baseline | Nafisha → Sojib; Akram integration support; Farhan UI correction | মূল source page-সহ Q&A চলে এবং evaluation report তৈরি হয় |
-| ৪ | User validation | Mehedi session আয়োজন; Farhan flow দেখাবেন; Nafisha findings লিখবেন; Akram/Sojib সংশোধন করবেন | Feedback থেকে অগ্রাধিকারযুক্ত correction list পাওয়া যায় |
-| ৫ | পরবর্তী feature | Sojib summary; Akram identity/permissions; Farhan সংশ্লিষ্ট screens; Mehedi ও Nafisha acceptance review | Evidence-linked output ও permission checks যাচাই হয় |
-| ৬ | নিয়ন্ত্রিত workflow সম্প্রসারণ | Baseline ফলের ভিত্তিতে Sojib agent flow; identity প্রস্তুত হলে Akram approval state ও Farhan review UI | নতুন flow-এর পরীক্ষা, মানব নিয়ন্ত্রণ ও পরিমাপ পাওয়া যায় |
+| ১ | সঠিক artifacts restore + runtime প্রস্তুত | Nafisha + Akram, একসঙ্গে শুরু | ছয়টি source-এর valid files; migrated DB; API/MCP/Ollama ready |
+| ২ | reviewed reindex + corpus lock + baseline | Sojib; ধাপ ১ | corpus status/preflight pass; version-pinned evaluation |
+| ৩ | model/retrieval comparison + মানব claim review | Sojib + Nafisha; ধাপ ২ | held-out comparison, latency ও correctness findings |
+| ৪ | real browser/PDF/source-job acceptance | Farhan; ধাপ ১ থেকে শুরু, ধাপ ৩-এর responses ব্যবহার | desktop/mobile evidence ও resolved failures |
+| ৫ | rehearsal + officer sessions + সিদ্ধান্ত | Mehedi; ধাপ ১–৪, session recruitment আগে শুরু | AC-01..10 results ও next milestone |
+| ৬ | identity, summary ও operations | Akram + Sojib + Farhan; প্রয়োজনমতো parallel, release scope Mehedi ঠিক করবেন | permission tests, cited summary, restore/monitoring evidence |
 
-## প্রথম কাজের তালিকা
+এরপরের backlog: **PolicyDiff**, **ActionDesk-এর durable human review/approval**,
+**সম্পূর্ণ RTI ও secure PII vault/PDF redaction**, **আরও source adapters ও version refresh**।
+Workload prediction ও legislative drafting-এর আগে উপযুক্ত data ও domain validation লাগবে।
 
-| সদস্য | প্রথম task |
-| --- | --- |
-| Mehedi | একটি use case, acceptance checklist ও অগ্রাধিকারযুক্ত source list লিখবেন |
-| Akram | Acquisition branch review করে setup/migration/worker checklist ও প্রয়োজনীয় correction দেবেন |
-| Sojib | Evaluation runner ও model environment চালিয়ে golden-set format ও baseline run plan প্রস্তুত করবেন |
-| Farhan | `/ask` ও `/sources`-এর desktop/mobile checklist এবং UI issue list তৈরি করবেন |
-| Nafisha | Existing দুটি PDF-এর review শুরু করে ছয়টি উপযুক্ত নথির inventory ও প্রথম source-labelled প্রশ্ন প্রস্তুত করবেন |
+## সবার কাজ জমা দেওয়ার নিয়ম
 
-## একসঙ্গে কাজ করার নিয়ম
-
-- প্রতিটি task-এর একজন primary owner থাকবে; input/output ও acceptance criteria
-  লিখে নেওয়ার পর implementation শুরু হবে।
-- Backend/AI contract পরিবর্তন করার আগে Akram, Sojib ও Farhan request/response
-  examples মিলিয়ে নেবেন।
-- Feature/fix branch সর্বশেষ `dev` থেকে হবে। সংশ্লিষ্ট feature-এর integration
-  সমন্বয় করতে হবে; shared branch history rewrite করা যাবে না।
-- PR-এ কী বদলেছে, কেন বদলেছে, কীভাবে যাচাই হয়েছে এবং কী সীমা আছে—তা লিখতে হবে।
-- Mehedi integration সমন্বয় করবেন; backend পরিবর্তনে Akram, AI/evaluation পরিবর্তনে
-  Sojib, UI পরিবর্তনে Farhan এবং corpus/labels-এ Nafisha-এর review যুক্ত থাকবে।
-- প্রতিদিনের update হবে: **সম্পন্ন কাজ, তার evidence, বর্তমান বাধা, পরের task**।
-- কোনো কাজ `implemented` হওয়া আর বাস্তব data-তে `verified` হওয়া আলাদা। মাপা হয়নি
-  এমন accuracy, সময় সাশ্রয় বা production-readiness দাবি করা যাবে না।
-- নথির ভাষা যাচাই ও আইনি ব্যাখ্যার যাচাই আলাদা। প্রয়োজনীয় ব্যাখ্যা সংশ্লিষ্ট
-  domain reviewer/কর্মকর্তার কাছে নেওয়ার ব্যবস্থা Mehedi সমন্বয় করবেন।
-
-## একসঙ্গে milestone সম্পূর্ণ ধরা হবে যখন
-
-1. নির্বাচিত কাজের জন্য অনুমোদিত corpus ও reviewed questions থাকবে।
-2. কর্মকর্তা ওয়েব অ্যাপ থেকে প্রশ্ন করে সূত্রসহ উত্তর পাবেন এবং মূল পৃষ্ঠা খুলতে পারবেন।
-3. তথ্য না পাওয়া, model unavailable ও service failure আলাদা দেখা যাবে।
-4. বাস্তব evaluation report এবং প্রয়োজনীয় মানব answer review পাওয়া যাবে।
-5. অন্য সদস্য runbook অনুসরণ করে environment চালিয়ে একই flow পুনরুৎপাদন করতে পারবেন।
-
-## প্রয়োজনীয় নির্দেশনা
-
-- [বর্তমান roadmap](docs/status/roadmap.md)
-- [যাচাইযোগ্য Q&A runbook](docs/guideline/verified-qa.md)
-- [Background collection runbook](docs/guideline/acquisition-jobs.md)
-- [Source collection ও OCR review](docs/guideline/source-pipeline.md)
-- [Development workflow](docs/guideline/development-workflow.md)
-- [Agent design proposal](docs/guideline/agent-design.md)
+- প্রতিটি task-এ objective, owner, dependency, changed files, commands, actual result ও
+  limitations লিখুন। পুরোনো experiment result নতুন runtime-এর result নয়।
+- Human approval, source review, officer interview ও benchmark score বানিয়ে পূরণ নয়।
+- `grounded` অর্থ citation/heuristic checks pass; উত্তর অর্থগতভাবে ঠিক কি না reviewer বলবেন।
+- বর্তমান branch `dev`; repository workflow অনুযায়ী task branch ও review evidence দিন।
+  এই allocation update কোনো commit/push/merge বা release approval নয়।
