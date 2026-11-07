@@ -52,11 +52,14 @@ AI (Sojib) and frontend (Farhan) agree on updated examples here first.
   | Status | When | `message` |
   | --- | --- | --- |
   | 400 | `Host` is not in `API_ALLOWED_HOSTS` (default `127.0.0.1`, `localhost`, `[::1]`, `api`) | `Unknown host.` |
-  | 403 | A browser marks the request `Sec-Fetch-Site: cross-site` (another website) | `Cross-site requests are not allowed.` |
+  | 403 | A browser sends `Sec-Fetch-Site` other than `same-origin` or `none`, i.e. another website (`cross-site`) or another localhost port (`same-site`) (#52) | `Cross-site requests are not allowed.` |
   | 413 | The body is larger than `API_MAX_BODY_BYTES` (default 256 KB) | `Request body is too large.` |
 
-  The web app's own `/api` calls are same-origin and pass. Open the app as `127.0.0.1` or
-  `localhost`; another host name needs `API_ALLOWED_HOSTS` in `.env`.
+  The web app's own `/api` calls are same-origin and pass; scripts send no `Sec-Fetch-Site` and
+  pass. Open the app as `127.0.0.1` or `localhost`; another host name needs `API_ALLOWED_HOSTS`
+  in `.env` (in Docker keep `"api"` in the list).
+- Every API response also carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Content-Security-Policy: frame-ancestors 'none'` and `Referrer-Policy: no-referrer` (#52).
 - Acquisition job timestamps (`created_at`, `updated_at`, `run_after`, `started_at`,
   `finished_at`) are **Unix seconds as floats**. Use `new Date(value * 1000)`.
 
@@ -358,6 +361,12 @@ the upgrade. Extra failure results:
 | `anchored_event_missing` | The newest recorded event is gone: recent events were deleted |
 | `anchor_mismatch` | The recorded event was rewritten |
 | `anchor_unreadable` | The anchor file is damaged; `checked` is 0 |
+| `anchor_missing` | Events exist but no anchor records them: the anchor was deleted, or the database predates #26 (#50) |
+
+Every anchor entry records the chain's first-event hash, so the same database written through
+different `DATABASE_URL` spellings is checked across all of them. A missing anchor is never
+re-created silently; after a reviewed reset run `npm run audit:reset-anchor` (refuses a broken
+chain). `npm run audit:verify` prints the same result as this endpoint.
 
 ## Acquisition jobs
 

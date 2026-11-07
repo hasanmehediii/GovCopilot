@@ -71,8 +71,10 @@ Revision ইতিহাস: `0001` documents/chunks/audit, `0002` reviewed text
 - [ ] বন্ধ করা: `docker compose --profile app down` (data volume থাকে)।
       `down -v` database volume মুছে ফেলে; real data থাকলে চালিও না।
       ইচ্ছাকৃতভাবে database মুছলে audit anchor-এ পুরোনো শেষ event থেকে যায়, তাই
-      `/api/audit/verify` `anchored_event_missing` দেখাবে। শুধু ইচ্ছাকৃত reset-এর পরে
-      `data/local/audit-anchor.json` মুছে দাও ([#26](https://github.com/hasanmehediii/GovCopilot/issues/26))।
+      `/api/audit/verify` `anchored_event_missing` দেখাবে। Anchor file **মুছবে না**
+      ([#50](https://github.com/hasanmehediii/GovCopilot/issues/50)); টিমকে জানিয়ে, কে কেন করল লিখে রেখে
+      `npm.cmd run audit:reset-anchor` চালাও। এটি broken chain হলে reset করে না।
+      Docker database-এর জন্য: `docker compose run --rm --no-deps api python -m services.mcp_server.audit reset-anchor`।
 
 Docker-এর PostgreSQL আর host-এর SQLite আলাদা database। একটিতে ingest করলে অন্যটিতে আসে না।
 
@@ -157,15 +159,19 @@ database চালু আছে কি না ও migration হয়েছে �
 নামে সাড়া দেয় (অন্য website থেকে DNS rebinding আটকাতে, [#25](https://github.com/hasanmehediii/GovCopilot/issues/25))।
 অন্য নামে app খুললে `.env`-এ `API_ALLOWED_HOSTS`-এ সেই নাম যোগ করো।
 
-**`403 Cross-site requests are not allowed.`।** অন্য website থেকে browser-এর request বন্ধ।
-নিজের web app (`/api` proxy) বা curl/script-এ এটা হয় না।
+**`403 Cross-site requests are not allowed.`।** Browser থেকে শুধু নিজের web app (`/api` proxy,
+`same-origin`) বা সরাসরি address bar (`none`) চলে। অন্য website বা localhost-এর অন্য port
+(`same-site`) থেকে বন্ধ ([#52](https://github.com/hasanmehediii/GovCopilot/issues/52))। curl/script-এ এটা হয় না।
+Docker-এ `API_ALLOWED_HOSTS` বদলালে `"api"` রাখো, নাহলে web container API পাবে না।
 
 **`413 Request body is too large.` বা `/api/ask` `429`।** Body সীমা `API_MAX_BODY_BYTES`
 (default 256 KB); একসাথে সর্বোচ্চ `ASK_MAX_CONCURRENT` (default 2) প্রশ্ন
 ([#27](https://github.com/hasanmehediii/GovCopilot/issues/27))। ধীর CPU-তে একটা উত্তর শেষ হলে আবার চেষ্টা করো।
 
-**Audit verify `anchor_unreadable` / `anchor_mismatch` / `anchored_event_missing`।** Audit
-log বদলানো বা মোছা হয়েছে, অথবা anchor file নষ্ট। ফাইল মুছে সমস্যা ঢেকো না; আগে টিমকে জানাও।
+**Audit verify `anchor_unreadable` / `anchor_mismatch` / `anchored_event_missing` / `anchor_missing`।**
+Audit log বদলানো বা মোছা হয়েছে, অথবা anchor file নষ্ট বা মুছে গেছে। ফাইল মুছে সমস্যা ঢেকো না;
+আগে টিমকে জানাও। পুরোনো database-এ (anchor তৈরির আগের) `anchor_missing` এলে review শেষে একবার
+`npm.cmd run audit:reset-anchor`।
 
 **Worker container `Exited (0)`।** Feature বন্ধ; log-এ
 `Worker unavailable: acquisition_disabled` থাকবে। `.env` ঠিক করে আবার `up -d` দাও।

@@ -29,6 +29,19 @@ app.add_middleware(
 )
 
 
+# Fetch Metadata: only the web app's own pages (proxied as same-origin) or direct navigation.
+# Other localhost ports are "same-site" and other websites "cross-site"; both are refused.
+# Scripts and curl send no header and are allowed.
+BROWSER_SITES_ALLOWED = {"same-origin", "none"}
+# API responses must never be framed or MIME-sniffed; the source viewer uses blob URLs.
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+}
+
+
 def error_response(request: Request, status: int, message: str) -> JSONResponse:
     trace_id = request.state.trace_id
     return JSONResponse(
@@ -99,11 +112,13 @@ async def trace_request(request: Request, call_next):
     # DNS name (unknown Host) and browser requests marked cross-site (e.g. <img> or forms).
     if host_name(request.headers.get("host", "")) not in get_settings().api_allowed_hosts:
         response = error_response(request, 400, "Unknown host.")
-    elif request.headers.get("sec-fetch-site") == "cross-site":
+    elif request.headers.get("sec-fetch-site", "same-origin").lower() not in BROWSER_SITES_ALLOWED:
         response = error_response(request, 403, "Cross-site requests are not allowed.")
     else:
         response = await call_next(request)
     response.headers["X-Trace-Id"] = request.state.trace_id
+    for header, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(header, value)
     logger.info(
         "http_request",
         method=request.method,
