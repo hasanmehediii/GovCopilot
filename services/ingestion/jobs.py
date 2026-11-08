@@ -160,7 +160,9 @@ def list_jobs(limit: int = 20) -> dict:
             jobs = [
                 public_job(job)
                 for job in session.scalars(
-                    select(AcquisitionJob).order_by(AcquisitionJob.created_at.desc()).limit(limit)
+                    select(AcquisitionJob)
+                    .order_by(AcquisitionJob.created_at.desc(), AcquisitionJob.id.desc())
+                    .limit(limit)
                 )
             ]
     return {

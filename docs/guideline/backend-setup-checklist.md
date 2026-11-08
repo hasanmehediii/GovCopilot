@@ -36,12 +36,13 @@ Database schema বদলালে (নতুন branch pull করার পর
         `docker compose cp db:/tmp/backup.sql .\backup.sql`
 - [ ] `npm.cmd run db:migrate`
 - [ ] যাচাই: `node scripts/python.mjs -m alembic -c apps/api/alembic.ini current` →
-      সর্বশেষ revision-এর পাশে `(head)` দেখাবে। বর্তমানে `0003 (head)`।
+      সর্বশেষ revision-এর পাশে `(head)` দেখাবে। বর্তমানে `0004 (head)`। Database head-এ না থাকলে
+      `/api/health`-এ database `migration_required` দেখায় ([#60](https://github.com/hasanmehediii/GovCopilot/issues/60))।
 - [ ] Docker-এ `migrate` service API/MCP/worker-এর আগে নিজে থেকে চলে; যাচাই:
       `docker compose --profile app ps -a migrate` → `Exited (0)`।
 
 Revision ইতিহাস: `0001` documents/chunks/audit, `0002` reviewed text hash,
-`0003` acquisition jobs ও idempotency keys। Downgrade শুধু disposable database-এ
+`0003` acquisition jobs ও idempotency keys, `0004` acquisition jobs-এর `created_at` index। Downgrade শুধু disposable database-এ
 পরীক্ষার জন্য; real data-তে downgrade করার আগে backup ও টিমের সম্মতি লাগবে।
 
 ## ৩. Docker-এ PostgreSQL দিয়ে চালানো
