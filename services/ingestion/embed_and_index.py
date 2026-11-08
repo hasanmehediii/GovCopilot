@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import tempfile
 from pathlib import Path
 
 from sqlalchemy import delete, select
@@ -12,9 +13,23 @@ from services.common.database import get_engine
 from services.common.models import Chunk, Document
 from services.ingestion.legal_chunker import chunk_pages
 from services.ingestion.manifest import read_manifest
-from services.ingestion.ocr_pipeline import extract_pages
+from services.ingestion.pdf_sandbox import write_extraction
 from services.ingestion.reviewed_text import load_reviewed_pages
 from services.rag.embeddings import embed
+
+
+def extract_pages_sandboxed(
+    path: Path, expected_language: str | None = None
+) -> list[tuple[int, str]]:
+    """Extract pages safely within the resource-limited PDF sandbox process."""
+    with tempfile.TemporaryDirectory(prefix="embed-extract-") as tmp:
+        report = write_extraction(path, Path(tmp), expected_language=expected_language)
+        if report["status"] != "extracted":
+            raise ValueError(
+                f"Extraction {report['status']}: blank/damaged pages require review; "
+                "run the separate OCR review command before deciding whether to index."
+            )
+        return [(page["page"], page["text"]) for page in report.get("pages", [])]
 
 
 def purge_deapproved_sources(approved_ids: set[str]) -> list[str]:
@@ -73,7 +88,7 @@ async def ingest_row(row: dict) -> dict:
         pages = reviewed_pages
     else:
         language = "bn" if any("\u0980" <= char <= "\u09ff" for char in row["title"]) else None
-        pages = extract_pages(path, expected_language=language)
+        pages = extract_pages_sandboxed(path, expected_language=language)
     passages = list(chunk_pages(pages))
     vectors = []
     if settings.enable_embeddings:

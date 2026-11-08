@@ -74,6 +74,8 @@ class SignatureDetection:
 
 def detect_colored_stamps(page: pymupdf.Page, dpi: int = 150) -> list[StampDetection]:
     """Detect official ink stamps (blue, violet, red, green) via RGB saturation clustering."""
+    if page.rect.width * page.rect.height * (dpi / 72) ** 2 > 25_000_000:
+        raise ValueError("Page exceeds the 25-megapixel rendering limit.")
     try:
         pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csRGB, alpha=False)
     except Exception:

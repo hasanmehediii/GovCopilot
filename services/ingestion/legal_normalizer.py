@@ -32,17 +32,17 @@ LEGAL_LEXICON_PHRASES = [
 
 # Legal Enumeration / Clause Sub-bullets
 CLAUSE_REPLACEMENTS = [
-    (re.compile(r"(?:(?<=^)|(?<=\s))গে\)", re.MULTILINE), "(গ)"),
-    (re.compile(r"(?:(?<=^)|(?<=\s))চে\)", re.MULTILINE), "(চ)"),
-    (re.compile(r"(?:(?<=^)|(?<=\s))৬৩\)", re.MULTILINE), "(ঙ)"),
-    (re.compile(r"(?:(?<=^)|(?<=\s))([ক-হ])\)", re.MULTILINE), r"(\1)"),
-    (re.compile(r"^\s*S[\|।]\s+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "১। "),
-    (re.compile(r"^\s*ol\s+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৩। "),
-    (re.compile(r"^\s*81\s+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৪। "),
-    (re.compile(r"^\s*8\)\s*(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৪) "),
-    (re.compile(r"^\s*ul\s+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৬। "),
-    (re.compile(r"^\s*>\|\s+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৯। "),
-    (re.compile(r"^\s*so[!|]\s+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "১০। "),
+    (re.compile(r"(?:(?<=^)|(?<=[ \t]))গে\)", re.MULTILINE), "(গ)"),
+    (re.compile(r"(?:(?<=^)|(?<=[ \t]))চে\)", re.MULTILINE), "(চ)"),
+    (re.compile(r"(?:(?<=^)|(?<=[ \t]))৬৩\)", re.MULTILINE), "(ঙ)"),
+    (re.compile(r"(?:(?<=^)|(?<=[ \t]))([ক-হ])\)", re.MULTILINE), r"(\1)"),
+    (re.compile(r"^[ \t]*S[\|।][ \t]+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "১। "),
+    (re.compile(r"^[ \t]*ol[ \t]+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৩। "),
+    (re.compile(r"^[ \t]*81[ \t]+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৪। "),
+    (re.compile(r"^[ \t]*8\)[ \t]*(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৪) "),
+    (re.compile(r"^[ \t]*ul[ \t]+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৬। "),
+    (re.compile(r"^[ \t]*>\|[ \t]+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "৯। "),
+    (re.compile(r"^[ \t]*so[!|][ \t]+(?=[\u0980-\u09ff\(\"])", re.MULTILINE), "১০। "),
 ]
 
 
