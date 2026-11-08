@@ -58,6 +58,9 @@ AI (Sojib) and frontend (Farhan) agree on updated examples here first.
   The web app's own `/api` calls are same-origin and pass; scripts send no `Sec-Fetch-Site` and
   pass. Open the app as `127.0.0.1` or `localhost`; another host name needs `API_ALLOWED_HOSTS`
   in `.env` (in Docker keep `"api"` in the list).
+- The read-only docs pages (`/docs`, `/redoc`, `/openapi.json`) are exempt from the
+  `Sec-Fetch-Site` rule so the web app's "API docs" link opens (#60).
+- A blank `q` on `/api/search` is a 422 validation error, not 503 (#60).
 - Every API response also carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
   `Content-Security-Policy: frame-ancestors 'none'` and `Referrer-Policy: no-referrer` (#52).
 - Acquisition job timestamps (`created_at`, `updated_at`, `run_after`, `started_at`,
@@ -84,6 +87,10 @@ AI (Sojib) and frontend (Farhan) agree on updated examples here first.
 | `POST /api/acquisition/jobs/{id}/cancel` | 200 (repeat cancel also 200) | 404, 409 job not queued, 503 |
 
 ## Health
+
+`dependencies.database` is `ready` only when the schema is at the latest migration; otherwise it
+is `migration_required` with `revision` and `expected` (run `npm run db:migrate`), and
+`/api/ready` returns 503 (#60). The MCP entry reports the same for its own database.
 
 `GET /api/health`. `status` is `ready` only when database, MCP and Ollama are all ready;
 otherwise `degraded`. Redis is optional.
