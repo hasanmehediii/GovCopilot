@@ -219,6 +219,7 @@ GovCopilot/
 ├── .github/workflows/       # CI
 ├── .env.example             # Configuration template
 ├── docker-compose.yml       # Infrastructure/app/acquisition/tools/test profiles
+├── run.py                   # One-command start of the whole local stack
 ├── package.json             # Root commands and npm workspace
 ├── pyproject.toml           # Python package/dependencies
 ├── package-lock.json        # Locked Node dependencies
@@ -276,6 +277,21 @@ Python launcher is not required. Use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
 `dev` starts web, API, and MCP together; **Ctrl+C** stops them. Convenience
 launchers are `./scripts/run.sh --setup` and `.\scripts\run.ps1 -Setup`.
+
+**One command for everything:** `python run.py` (Python 3.10+, standard library only)
+runs first-time setup when needed, applies migrations, starts PostgreSQL in Docker when
+`DATABASE_URL` points to it, starts Ollama (a running instance, a native install, or the
+Docker service, starting Docker Desktop if needed) and pulls the answer model if missing,
+then launches web, API, MCP and, when `ENABLE_ACQUISITION_JOBS=true`, the acquisition
+worker. It waits until everything answers and prints the URLs and status; **Ctrl+C**
+stops everything it started (including uvicorn's reload child on Windows).
+
+```powershell
+python run.py            # everything
+python run.py --open     # also open the browser when ready
+python run.py --restart  # Windows: stop old GovCopilot processes holding 3000/3001/8000
+python run.py --help     # --no-ollama, --no-worker, --stop-ollama, --setup
+```
 
 | Service | Local address |
 | --- | --- |
