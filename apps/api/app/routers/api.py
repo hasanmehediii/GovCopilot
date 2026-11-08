@@ -8,7 +8,6 @@ from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
-from sqlalchemy import text
 
 from app.agents.compliance_graph import question_graph
 from app.services.mcp_client import call_tool, list_tools
@@ -21,7 +20,7 @@ from services.common.contracts import (
     DocumentSummary,
     SearchResult,
 )
-from services.common.database import get_engine
+from services.common.database import get_engine, schema_status
 from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
 from services.ingestion.job_contracts import AcquisitionRequest
 
@@ -51,20 +50,17 @@ async def dependency_status() -> dict:
 
     async def database():
         try:
-
-            def ping():
-                with get_engine().connect() as connection:
-                    connection.execute(text("SELECT 1 FROM documents LIMIT 1"))
-
-            await asyncio.to_thread(ping)
-            return {"status": "ready", "driver": get_engine().dialect.name}
+            schema = await asyncio.to_thread(schema_status)
+            return {**schema, "driver": get_engine().dialect.name}
         except Exception:
             return {"status": "unavailable", "detail": "Run npm run db:migrate; check database."}
 
     async def mcp_status():
         try:
             result = await call_tool("system_status")
-            return {"status": "ready", **result}
+            # The MCP server may use another database (or schema) than the API.
+            status = "ready" if result.get("database") == "ready" else "unavailable"
+            return {"status": status, **result}
         except Exception:
             pass
         # system_status also queries the database; tell a down server from a failed query.
@@ -258,7 +254,8 @@ async def source_pdf(document_id: str):
 
 @router.get("/search", response_model=SearchResult)
 async def search(
-    q: str = Query(min_length=1, max_length=4000),
+    # Must contain a non-space character: a blank query would fail inside MCP as a fake outage.
+    q: str = Query(min_length=1, max_length=4000, pattern=r"\S"),
     top_k: int = Query(default=5, ge=1, le=10),
     document_id: str | None = Query(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$"),
 ):
