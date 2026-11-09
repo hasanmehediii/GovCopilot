@@ -39,7 +39,17 @@ def collector_lock(root: Path):
     path = root / "data/local/acquisition.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
     _ensure_runtime(path.parent)
-    with path.open("a+b") as stream:
+    try:
+        stream = path.open("a+b")
+    except PermissionError as error:
+        # E.g. a lock file created by a root container before images ran as `app` (#30).
+        # Without this, Docker's restart: on-failure loops on a bare traceback.
+        raise CollectorRuntimeError(
+            f"{path} is not writable by this user (uid {getattr(os, 'getuid', lambda: '?')()}). "
+            "It was probably created by an older root container. With ALL collectors/workers "
+            "stopped, delete this file; it is recreated on the next start."
+        ) from error
+    with stream:
         stream.seek(0, os.SEEK_END)
         if stream.tell() == 0:
             stream.write(b"0")
