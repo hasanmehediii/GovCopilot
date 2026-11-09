@@ -13,9 +13,18 @@ API documentation at a different address. It defaults to
 `http://127.0.0.1:8000/docs` for local development. In Docker, pass this variable
 to the web container using the browser-facing URL.
 
-Routes: `/dashboard`, `/ask`, `/rti`, `/simplify`, `/audit`, `/admin`, `/login`.
+Routes: `/dashboard`, `/docs`, `/ask`, `/sources`, `/rti`, `/simplify`, `/audit`, `/admin`, `/login`.
 The login and simplify routes describe pending implementation. No fake auth or
 approval workflow is presented.
+
+`/docs` is the Bangla/English project guide, linked from the main navigation and
+dashboard. It covers the problem, feature status, usage walkthrough, interactive
+Q&A/source pipelines, safeguards, recorded evaluation, live service status,
+proposed business model, roadmap, team and operator reference. The guide renders
+without a working backend; the embedded service panel reports actual API health
+or an unavailable state. Historical benchmarks and business hypotheses are
+separate from live metrics. Content and its source trail are maintained in
+`lib/docs-content.ts` and should be updated when implementation or acceptance changes.
 
 Checks: `npm run lint`, `npm run typecheck`, `npm run build`.
 
