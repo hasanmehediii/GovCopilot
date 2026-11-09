@@ -296,10 +296,46 @@ def free_ports(args) -> None:
         time.sleep(2)
         busy = busy_ports()
     if busy:
+        owners = port_owners(busy)
+        if owners and not any("GovCopilot" in owner for owner in owners):
+            fail(
+                f"Ports {busy} are used by another program: {'; '.join(owners)}. "
+                "Stop it first; --restart only stops GovCopilot processes."
+            )
         hint = "run again with --restart" if WINDOWS else "stop the process using it"
         fail(
             f"Ports {busy} are already in use (is GovCopilot already running?). Close it or {hint}."
         )
+
+
+def port_owners(ports: list[int]) -> list[str]:
+    """Windows: 'port: name (command line)' for each listener, to tell GovCopilot from others."""
+    if not WINDOWS:
+        return []
+    script = (
+        "Get-NetTCPConnection -State Listen -LocalPort "
+        + ",".join(map(str, ports))
+        + " -ErrorAction SilentlyContinue | Sort-Object LocalPort,OwningProcess -Unique | "
+        "ForEach-Object { "
+        '$p = Get-CimInstance Win32_Process -Filter "ProcessId=$($_.OwningProcess)"; '
+        '"$($_.LocalPort): $($p.Name) pid $($_.OwningProcess) ($($p.CommandLine))" }'
+    )
+    try:
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", script],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=20,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    owners = []
+    for line in result.stdout.splitlines():
+        line = line.strip()
+        if line:
+            owners.append(line if len(line) <= 160 else line[:157] + "...")
+    return owners
 
 
 def pump(stream, prefix: str) -> None:
