@@ -16,7 +16,7 @@ const en = {
     footerLine1: "Independent development prototype.", footerLine2: "Not an official government service.",
     workspace: "WORKSPACE", environment: "Local development", apiDocs: "API docs",
   },
-  nav: { label: "Main navigation", dashboard: "Overview", ask: "Ask the Law", sources: "Source collection", rti: "RTI workspace", simplify: "Simplify", audit: "Audit trail", admin: "Configuration" },
+  nav: { label: "Main navigation", dashboard: "Overview", docs: "Project guide", ask: "Ask the Law", sources: "Source collection", rti: "RTI workspace", simplify: "Simplify", audit: "Audit trail", admin: "Configuration" },
   dashboard: {
     eyebrow: "Your evidence workspace", title: "Clarity for public service.",
     intro: "Find the source, understand the context, and keep people in control. Your local GovCopilot development environment starts here.",
@@ -192,7 +192,7 @@ const bn: Messages = {
     footerLine1: "স্বতন্ত্র ডেভেলপমেন্ট প্রোটোটাইপ।", footerLine2: "এটি কোনো অফিসিয়াল সরকারি সেবা নয়।",
     workspace: "কর্মক্ষেত্র", environment: "লোকাল ডেভেলপমেন্ট", apiDocs: "API ডক",
   },
-  nav: { label: "প্রধান মেনু", dashboard: "ড্যাশবোর্ড", ask: "আইন জিজ্ঞাসা", sources: "উৎস সংগ্রহ", rti: "তথ্য অধিকার (RTI)", simplify: "সহজ ভাষা", audit: "অডিট ট্রেইল", admin: "কনফিগারেশন" },
+  nav: { label: "প্রধান মেনু", dashboard: "ড্যাশবোর্ড", docs: "প্রকল্প পরিচিতি", ask: "আইন জিজ্ঞাসা", sources: "উৎস সংগ্রহ", rti: "তথ্য অধিকার (RTI)", simplify: "সহজ ভাষা", audit: "অডিট ট্রেইল", admin: "কনফিগারেশন" },
   dashboard: {
     eyebrow: "আপনার প্রমাণভিত্তিক কর্মক্ষেত্র", title: "জনসেবায় স্পষ্টতা।",
     intro: "উৎস খুঁজুন, প্রেক্ষাপট বুঝুন, সিদ্ধান্ত রাখুন মানুষের হাতে। আপনার লোকাল GovCopilot ডেভেলপমেন্ট পরিবেশ এখান থেকেই শুরু।",

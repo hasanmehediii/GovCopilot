@@ -16,6 +16,7 @@ function load(relative) {
 }
 const { api, ApiError, requestError } = load("api.ts");
 const { messages } = load("i18n.ts");
+const { docsContent } = load("docs-content.ts");
 const { quoteSegments, normalizeQuote } = load("citations.ts");
 
 test("API preserves request fields and returns the backend payload unchanged", async (t) => {
@@ -115,6 +116,7 @@ test("Bangla and English dictionaries have matching keys and value types", () =>
     }
   }
   compare(messages.en, messages.bn);
+  compare(docsContent.en, docsContent.bn, "docsContent");
 });
 
 test("citation highlight preserves the source text across Bengali normalization and whitespace", () => {
