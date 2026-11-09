@@ -16,3 +16,5 @@ data/processed
 data/local
 logs
 eval/results
+# test_fetch_sources_hardening.py imports this script; keep the rest of the results out.
+!eval/results/experiments/reextract/fetch_sources.py
