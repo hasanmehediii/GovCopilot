@@ -1,5 +1,9 @@
 # Project status
 
+Latest operations record: **2026-11-09 Akram runtime/recovery** (allocation tasks 1–4):
+corpus restore, backup/restore and worker/database drills. See the
+[record](akram-runtime-ops-2026-11-09.md) and [runbook](../guideline/runtime-runbook-bn.md).
+
 Latest product handoff: **2026-11-07 Mehedi pilot package**. The
 [Bangla pilot scope/acceptance checklist](../product/pilot-scope-bn.md),
 [user-validation form](../product/user-validation-bn.md), expanded
