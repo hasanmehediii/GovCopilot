@@ -67,5 +67,6 @@ Thumbs.db
 .cache/
 .python/
 /data/local/
+/data/backups/
 /data/tessdata/
 /logs/
