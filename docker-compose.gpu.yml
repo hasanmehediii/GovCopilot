@@ -1,0 +1,14 @@
+# Opt-in NVIDIA GPU for Ollama. Without it Ollama runs on CPU only, and on a laptop CPU
+# one answer can take ~150 s, close to OLLAMA_TIMEOUT_SECONDS (160).
+# Needs an NVIDIA driver; on Windows, Docker Desktop with the WSL 2 backend.
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d ollama
+# Check: docker compose exec ollama ollama ps  → PROCESSOR shows GPU.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
