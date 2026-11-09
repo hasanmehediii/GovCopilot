@@ -136,6 +136,15 @@ docker compose exec ollama ollama ps        # PROCESSOR-এ GPU দেখাত�
 বর্তমান Ollama-র CUDA 12/13-এর জন্য NVIDIA driver ≥ 525 লাগে। পুরোনো driver-এ GPU
 container-এ পৌঁছালেও Ollama CPU-তে চলে (log: `inference compute ... library=cpu`)।
 
+App stack চালানোর সময়ও GPU file দাও। না দিলে `ollama` আবার CPU-তে তৈরি হয়:
+`docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile app up -d`।
+
+একই laptop-এ driver 621.14 (RTX 3050, 4 GB) দিয়ে মাপা হয়েছে:
+- প্রথম প্রশ্ন (model load সহ) ৬৮ সেকেন্ড।
+- তারপর প্রতি প্রশ্ন ৪–১২ সেকেন্ড।
+- একসঙ্গে দুই প্রশ্ন ৭ সেকেন্ড।
+- কোনো timeout হয়নি। `ollama ps` → `100% GPU`।
+
 ## ৮. অন্য সদস্যের যাচাই record
 
 অন্য একজন সদস্য নিজের machine-এ ধাপ ২–৬ চালিয়ে এই table পূরণ করবেন। Record না থাকলে

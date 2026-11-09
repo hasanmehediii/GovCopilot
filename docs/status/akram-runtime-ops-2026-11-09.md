@@ -72,11 +72,23 @@ Docker, measured: `readiness` → ready 6/6; `/api/mcp/tools` → 13 tools; `/ap
 - **Answer latency:** Docker Ollama on CPU only took 150.8 s, 153.1 s and 160.1 s for three golden questions (`QA-MOPA-003-01..03`). Results were `not_found`, `invalid_citations` and `model_unavailable` (`model_timeout`). These are at the `OLLAMA_TIMEOUT_SECONDS=160` limit; one cold run also took 160 s.
   - Two concurrent questions (`ASK_MAX_CONCURRENT=2`) share the same CPU.
   - Answer correctness is not judged here.
-- **GPU:** the GPU reaches the container (`nvidia-smi` works), but this Ollama build needs CUDA 12/13, i.e. driver ≥ 525. With driver 516.54 it runs on CPU (`library=cpu`).
-  - The GPU override is therefore only partly verified: the device is passed through, but inference on the GPU was not measured.
+- **GPU, old driver:** with driver 516.54 the GPU reached the container, but Ollama ran on CPU (`library=cpu`). This Ollama build needs CUDA 12/13, i.e. driver ≥ 525.
+- **GPU, after the driver update** (driver 621.14, CUDA 13.5; `docker-compose.gpu.yml`):
+  - Ollama log shows `library=CUDA … cuda_v13`, and `ollama ps` shows `qwen2.5:3b 2.3 GB 100% GPU`. GPU memory used is 2.4 of 4 GB.
+  - Same three questions, same Docker stack and PostgreSQL index:
+
+| Question | CPU only | GPU |
+| --- | --- | --- |
+| `QA-MOPA-003-01` (first, model load) | 150.8 s | 68.3 s |
+| `QA-MOPA-003-02` | 153.1 s | 7.6 s |
+| `QA-MOPA-003-03` | 160.1 s (timeout) | 4.5 s |
+| `QA-MOPA-003-01` again (warm) | — | 11.8 s |
+| `-02` and `-03` at the same time | — | 6.5 s and 7.2 s (wall 7.2 s) |
+
+  - No timeouts on the GPU.
+  - All GPU answers were `not_found` with 0 citations. Answer correctness is outside this record; it is the same retrieval/answer path as on the CPU. Reported to Sojib in #75.
 
 ## Not done / next
 
 - A teammate's reproducible-setup record (task 2) and `demo:check` with the web service.
-- A GPU latency measurement after a driver update.
 - Tasks 5–6: login/session, server-side roles and document permissions for API/MCP/PDF; HTTPS, secrets, monitoring and measured concurrency for shared deployment.
