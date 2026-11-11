@@ -581,8 +581,12 @@ Root `npm test` runs Python tests; web regressions run separately. Server tests
 require the production build. Backend checks use isolated databases and synthetic
 fixtures to cover MCP round trips, guardrails, ingestion, OCR, acquisition/recovery,
 PII, and audit tampering. Some platform, OCR-data, PostgreSQL, and cross-runtime
-tests require extra setup and may skip with a reason. CI checks backend lint/tests,
-frontend lint/typecheck/regressions/build/server tests, and Compose configuration.
+tests require extra setup and may skip with a reason. CI checks Python 3.11/3.13,
+real PostgreSQL integration and OCR, frontend lint/typecheck/regressions/production
+server tests, release automation, workflow syntax, Compose configuration, and all
+Docker targets. Successful CI for a merged `dev` -> `main` PR publishes sequential
+`GovCopilot V1`, `V2`, etc. releases and versioned API/web/OCR images to GHCR. See
+[releases, published-image setup and recovery](docs/guideline/releases.md).
 
 Docker backend checks:
 
