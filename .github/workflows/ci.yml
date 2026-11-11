@@ -2,96 +2,193 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
-      - dev
+    branches: [main, dev]
   pull_request:
-    branches:
-      - main
-      - dev
+    branches: [main, dev]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# Preserve every main push so each release merge can finish CI.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: "0.11.24"
+  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
   backend:
-    name: Backend (Lint & Test)
+    name: Backend (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
     steps:
-      - name: Checkout code
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ matrix.python }}
           enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+          cache-dependency-glob: uv.lock
+      # The default dependencies and dev tools suffice; ML extras download PyTorch.
+      - name: Install locked Python dependencies
+        run: uv sync --locked
+      - name: Install Bengali and English OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ben tesseract-ocr-eng
+          uv run --no-sync python -c 'from services.ingestion.tesseract_ocr import check_languages; check_languages("ben+eng")'
+      - name: Lint Python
+        run: uv run --no-sync ruff check apps/api services eval
+      - name: Backend unit and integration tests
+        run: uv run --no-sync pytest -q -ra --junitxml=output/pytest.xml
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: backend-python-${{ matrix.python }}
+          path: output/pytest.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+  postgres:
+    name: PostgreSQL migrations, retrieval and queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        env:
+          POSTGRES_USER: govcopilot
+          POSTGRES_PASSWORD: ci-only-disposable-password
+          POSTGRES_DB: govcopilot_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U govcopilot -d govcopilot_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_POSTGRES_URL: postgresql+psycopg://govcopilot:ci-only-disposable-password@127.0.0.1:5432/govcopilot_test
+      PGPASSWORD: ci-only-disposable-password
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
           python-version: "3.11"
-
-      - name: Install Python dependencies
-        run: |
-          uv sync --frozen --all-extras --all-groups
-
-      - name: Run Ruff Lint Check
-        run: |
-          uv run ruff check apps/api services eval
-
-      - name: Run Backend Pytest
-        run: |
-          uv run pytest -q
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Enable pgvector in disposable database
+        run: psql -h 127.0.0.1 -U govcopilot -d govcopilot_test -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+      - name: Test PostgreSQL and migration round trips
+        run: uv run --no-sync pytest apps/api/tests/test_postgres.py -q -ra
 
   frontend:
-    name: Frontend (Lint, Typecheck & Build)
+    name: Frontend (Lint, Typecheck & Test)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Checkout code
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Set up Node.js
-        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
-          cache: "npm"
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-fund
+      - run: npm run lint --workspace @govcopilot/web
+      - run: npm run typecheck --workspace @govcopilot/web
+      - run: npm run test --workspace @govcopilot/web
+      - name: Test release eligibility, numbering and retries
+        run: node --test scripts/ci/release.test.cjs
+      # This suite builds Next.js with its isolated upstream URL, then starts production.
+      - name: Production build and web server regressions
+        run: npm run test:server --workspace @govcopilot/web
 
-      - name: Install Node dependencies
-        run: |
-          npm ci
-
-      - name: Run ESLint
-        run: |
-          npm run lint --workspace @govcopilot/web
-
-      - name: Run TypeScript Typecheck
-        run: |
-          npm run typecheck --workspace @govcopilot/web
-
-      - name: Run Frontend Regression Tests
-        run: |
-          npm run test --workspace @govcopilot/web
-
-      - name: Run Next.js Build
-        run: |
-          npm run build --workspace @govcopilot/web
-
-      - name: Run Web Server Regression Tests
-        run: |
-          npm run test:server --workspace @govcopilot/web
-
-  docker-config:
-    name: Docker Compose Validation
+  workflow-config:
+    name: Workflow and Compose validation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout code
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Validate Docker Compose Configuration
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate Actions syntax and shell scripts
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color
+      - name: Validate all Compose profiles and GPU override
+        env:
+          GOVCOPILOT_VERSION: v1
         run: |
-          docker compose config --quiet
+          docker compose --profile '*' config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile '*' config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.ghcr.yml --profile '*' config --quiet
+
+  docker-images:
+    name: Docker (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            dockerfile: apps/api/Dockerfile
+            target: runtime
+          - image: ocr
+            dockerfile: apps/api/Dockerfile
+            target: ocr
+          - image: test
+            dockerfile: apps/api/Dockerfile
+            target: test
+          - image: web
+            dockerfile: apps/web/Dockerfile
+            target: runtime
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build without publishing
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          load: true
+          push: false
+          tags: govcopilot-ci:${{ matrix.image }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - name: Verify container permissions and runtime
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          case "$IMAGE" in
+            api)
+              docker run --rm govcopilot-ci:api python -c 'import os, app.main, services.mcp_server.server; assert os.getuid() != 0'
+              ;;
+            ocr)
+              docker run --rm govcopilot-ci:ocr python -c 'import os; from services.ingestion.tesseract_ocr import check_languages; assert os.getuid() != 0; check_languages("ben+eng")'
+              ;;
+            test)
+              docker run --rm --tmpfs /tmp:rw,nosuid,size=512m \
+                -e 'PYTEST_ADDOPTS=-o cache_dir=/tmp/pytest-cache -ra' govcopilot-ci:test
+              ;;
+            web)
+              docker run -d --name web-ci -p 127.0.0.1:3000:3000 govcopilot-ci:web
+              trap 'docker logs web-ci; docker rm -f web-ci' EXIT
+              curl --fail --silent --show-error --retry 20 --retry-all-errors \
+                --retry-delay 2 --retry-max-time 60 --max-time 5 \
+                http://127.0.0.1:3000/ask -o /dev/null
+              docker exec web-ci node -e 'if (process.getuid() === 0) process.exit(1)'
+              ;;
+          esac

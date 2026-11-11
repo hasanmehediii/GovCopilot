@@ -50,7 +50,6 @@ def test_words_ending_in_bracket_not_corrupted_issue_47():
         assert normalized == case, f"Expected {case!r}, got {normalized!r}"
 
 
-
 def test_normalize_administrative_list_numbers():
     raw_list = """S| প্রথম ব্যক্তি
 ২। দ্বিতীয় ব্যক্তি
@@ -92,3 +91,14 @@ def test_normalize_english_text_not_mutated():
     mixed = "Official contact is Ms. Rosy Akter for the department."
     assert "Rosy" in normalize_bengali_legal_text(mixed)
     assert "২০১৯" not in normalize_bengali_legal_text(mixed)
+
+
+def test_no_redos_on_repeated_newlines():
+    # Issue #55: ReDoS prevention with crafted newline inputs
+    import time
+
+    crafted = "ক" + "\n" * 20000
+    t0 = time.time()
+    normalize_bengali_legal_text(crafted)
+    elapsed = time.time() - t0
+    assert elapsed < 0.2, f"Normalization took too long ({elapsed}s), possible ReDoS"

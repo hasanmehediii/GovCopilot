@@ -49,3 +49,9 @@ test("host-side startup is loopback-only while Docker explicitly overrides the b
   const cmd = JSON.parse(docker.split("\n").find((line) => line.startsWith("CMD ")).slice(4));
   assert.deepEqual(cmd, ["npm", "run", "start", "--workspace", "@govcopilot/web", "--", "--hostname", "0.0.0.0"]);
 });
+
+test("Docker runs as node with root-owned application files and no group or other writes", () => {
+  const docker = fs.readFileSync(new URL("../Dockerfile", import.meta.url), "utf8");
+  const runtime = docker.split(/^FROM /m).at(-1);
+  assert.match(runtime, /^COPY --from=build --chown=root:root \/app \/app\r?\nRUN chmod -R go-w \/app\r?\nUSER node$/m);
+});

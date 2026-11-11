@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, BookOpenText, FileCheck2, Languages, ShieldCheck, Settings2, FolderDown } from "lucide-react";
+import { LayoutDashboard, BookOpenText, FileCheck2, Languages, ShieldCheck, Settings2, FolderDown, NotebookText } from "lucide-react";
 import { useMessages } from "@/components/locale-provider";
 import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/dashboard", key: "dashboard", icon: LayoutDashboard },
+  { href: "/docs", key: "docs", icon: NotebookText },
   { href: "/ask", key: "ask", icon: BookOpenText },
   { href: "/sources", key: "sources", icon: FolderDown },
   { href: "/rti", key: "rti", icon: FileCheck2 },

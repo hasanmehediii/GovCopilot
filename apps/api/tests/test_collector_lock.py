@@ -136,3 +136,18 @@ def test_cli_runtime_conflict_stops_before_network_or_output(tmp_path, monkeypat
     assert stopped.value.code == 1
     assert "Collector runtime conflict" in capsys.readouterr().err
     assert not (tmp_path / "data/processed").exists()
+
+
+def test_unwritable_lock_file_is_a_clear_runtime_error(tmp_path, monkeypatch):
+    # A lock file left by a pre-#30 root container: the `app` user cannot open it.
+    real_open = locks.Path.open
+
+    def denied(self, *args, **kwargs):
+        if self.name == "acquisition.lock":
+            raise PermissionError(13, "Permission denied", str(self))
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(locks.Path, "open", denied)
+    with pytest.raises(locks.CollectorRuntimeError, match="older root container"):
+        with locks.collector_lock(tmp_path):
+            pass

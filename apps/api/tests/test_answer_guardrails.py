@@ -195,3 +195,152 @@ async def test_generator_handles_ollama_timeout_explicitly(monkeypatch):
     assert answer.status == "model_unavailable"
     assert "model_timeout" in answer.warnings
     assert "too long" in answer.answer
+
+
+@pytest.mark.asyncio
+async def test_not_found_answer_with_citations_treated_as_abstention(monkeypatch):
+    # Issue #62: Abstention with citations must return status="not_found"
+    content = json.dumps(
+        {
+            "answer": "NOT_FOUND",
+            "citations": [{"chunk_id": "E1", "quote": "সর্বনিম্ন ৩ (তিন) মাস"}],
+        }
+    )
+    fake_chat(monkeypatch, content)
+    answer = await generator.generate_answer("মেয়াদ?", "bn", SearchResult(evidence=[evidence()]))
+    assert answer.status == "not_found"
+    assert not answer.citations
+
+
+@pytest.mark.asyncio
+async def test_null_message_content_handled_gracefully(monkeypatch):
+    # Issue #62: Null Ollama response content returns invalid_citations
+    def respond(request):
+        return httpx.Response(200, json={"message": {"content": None}})
+
+    client = httpx.AsyncClient
+    monkeypatch.setattr(
+        generator.httpx,
+        "AsyncClient",
+        lambda **kwargs: client(transport=httpx.MockTransport(respond), **kwargs),
+    )
+    answer = await generator.generate_answer("q", "en", SearchResult(evidence=[evidence()]))
+    assert answer.status == "invalid_citations"
+
+
+@pytest.mark.asyncio
+async def test_bracketed_and_case_insensitive_chunk_ids_mapped(monkeypatch):
+    # Issue #62: [E1] and lowercase e1 mapped properly
+    content = json.dumps(
+        {"answer": "মেয়াদ ৩ মাস", "citations": [{"chunk_id": "[e1]", "quote": "সর্বনিম্ন ৩ (তিন) মাস"}]}
+    )
+    fake_chat(monkeypatch, content)
+    answer = await generator.generate_answer("মেয়াদ?", "bn", SearchResult(evidence=[evidence()]))
+    assert answer.status == "grounded"
+    assert answer.citations[0].chunk_id == "CHUNK-A"
+
+
+@pytest.mark.asyncio
+async def test_ollama_request_includes_num_ctx(monkeypatch):
+    # Issue #49: Ollama context window configuration
+    seen = []
+    fake_chat(
+        monkeypatch,
+        json.dumps(
+            {"answer": "৩ মাস", "citations": [{"chunk_id": "E1", "quote": "সর্বনিম্ন ৩ (তিন) মাস"}]}
+        ),
+        seen,
+    )
+    await generator.generate_answer("মেয়াদ?", "bn", SearchResult(evidence=[evidence()]))
+    assert seen[0]["options"]["num_ctx"] == 8192
+
+
+def test_bangla_negation_noy_not_treated_as_number():
+    # Issue #62: 'নয়' (is not) must not trigger unsupported number 9
+    ev = evidence(chunk_id="C1", text="এই ক্ষেত্রে অর্জিত ছুটি প্রযোজ্য হইবে না।")
+    cited = validate_citations(
+        output(quote="প্রযোজ্য হইবে না", chunk_id="C1"),
+        [ev],
+    )
+    # 'নয়' in answer should NOT extract number 9
+    check_numbers_supported("এই ক্ষেত্রে অর্জিত ছুটি প্রযোজ্য নয়।", cited)
+
+
+def test_excerpt_labels_stripped_from_number_check():
+    # Issue #62: [E3] or E3 repeated in answer must not extract 3
+    ev = evidence(chunk_id="C1", text="প্রার্থীকে বাংলাদেশের নাগরিক হইতে হইবে।")
+    cited = validate_citations(
+        output(quote="প্রার্থীকে বাংলাদেশের নাগরিক হইতে হইবে", chunk_id="C1"),
+        [ev],
+    )
+    check_numbers_supported("প্রার্থীকে নাগরিক হতে হবে [E3]।", cited)
+
+
+def test_akram_security_review_grounding_bypass_cases():
+    # Issue #31: Verified against reviewer test cases
+    quote_text = "Officers are entitled to 30 days of earned leave each year."
+    ev = evidence(chunk_id="C1", text=quote_text)
+    cited = validate_citations(
+        output(quote=quote_text, chunk_id="C1"),
+        [ev],
+    )
+
+    # 1. Meaning reversal via negation
+    with pytest.raises(ValueError, match="reverses meaning|unsupported modifier"):
+        check_claim_grounding(
+            "Officers are not entitled to 30 days of earned leave each year.", cited
+        )
+
+    # 2. Question-reference allowance bypass
+    with pytest.raises(ValueError, match="90"):
+        check_numbers_supported(
+            "Officers are entitled to 90 days of earned leave (question 90).",
+            cited,
+            "Is leave 90 days?",
+        )
+
+    # 3. Word boundary on 'q' (Iraq)
+    with pytest.raises(ValueError, match="90"):
+        check_numbers_supported(
+            "Officers in Iraq 90 days.",
+            cited,
+            "Iraq 90",
+        )
+
+    # 4. Fullwidth digits
+    with pytest.raises(ValueError, match="90"):
+        check_numbers_supported(
+            "Officers are entitled to ９０ days.",
+            cited,
+        )
+
+    # 5. Arabic-Indic digits
+    with pytest.raises(ValueError, match="90"):
+        check_numbers_supported(
+            "Officers are entitled to ٩٠ days.",
+            cited,
+        )
+
+    # 6. Ordinals and multipliers
+    with pytest.raises(ValueError, match="5"):
+        check_numbers_supported(
+            "Officers get the fifth grade leave each year.",
+            cited,
+        )
+
+    # 7. Un-grounded short sentences
+    ungrounded_text = (
+        "Officers dismissed. Pension revoked. "
+        "Officers are entitled to 30 days of earned leave each year."
+    )
+    with pytest.raises(ValueError, match="not grounded"):
+        check_claim_grounding(ungrounded_text, cited)
+
+    # 10. Number swap between entities
+    ev_swap = evidence(chunk_id="C2", text="Section 3 allows 10 days of leave.")
+    cited_swap = validate_citations(
+        output(quote="Section 3 allows 10 days of leave.", chunk_id="C2"),
+        [ev_swap],
+    )
+    with pytest.raises(ValueError, match="not associated with its cited context"):
+        check_numbers_supported("Section 10 allows 3 days of leave.", cited_swap)

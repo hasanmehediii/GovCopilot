@@ -1,5 +1,9 @@
 # Project status
 
+Latest operations record: **2026-11-09 Akram runtime/recovery** (allocation tasks 1–4):
+corpus restore, backup/restore and worker/database drills. See the
+[record](akram-runtime-ops-2026-11-09.md) and [runbook](../guideline/runtime-runbook-bn.md).
+
 Latest product handoff: **2026-11-07 Mehedi pilot package**. The
 [Bangla pilot scope/acceptance checklist](../product/pilot-scope-bn.md),
 [user-validation form](../product/user-validation-bn.md), expanded
@@ -384,3 +388,23 @@ non-root write to `./data` and Tesseract work; empty passwords → `db`/`redis` 
 and question numbers, #32 OCR normaliser keeps no raw text (Sojib); #33 CI permissions (Sojib);
 #34 web security headers and Host check (Farhan); #35 collector hardening, #36 PII formats
 (Mehedi).
+
+## Second security review and fixes (2026-11-08)
+
+Akram reviewed `dev` at `5251b3d` (40 commits after the first review) with three parallel passes.
+No High-severity issue; all earlier fixes held (Host allowlists rejected 15+ bypasses on API, MCP
+and web; body limit, ask cap, CSP nonce, CI pinning). `npm audit --omit=dev` and `pip-audit`
+(152 locked packages): 0 known vulnerabilities.
+
+Fixed on `fix/security-hardening-2` (backend area):
+
+| Issue | Change |
+| --- | --- |
+| #50 | Missing anchor with existing events → `anchor_missing` (never re-created silently); `audit:reset-anchor` command (refuses a broken chain); entries record the genesis hash and verify checks every URL spelling of the same chain; anchor updates under an OS file lock |
+| #51 | Redis healthcheck via `REDISCLI_AUTH` (no password in `ps`); `.env` security limits passed to containers; `**/.env` in `.dockerignore`; `.env` written with mode 0600 |
+| #52 | Browser requests allowed only with `Sec-Fetch-Site` `same-origin`/`none`; security headers on every API response; `hide_parameters=True` so SQL errors never log query text |
+
+Reported to owners: #31 reopened (grounding bypasses: negation, swapped numbers, other digit
+scripts), #53 PDF sandbox privilege separation (Mehedi, Medium), #54 collector header deadline /
+IPv6 / PII formats (Mehedi), #55 ReDoS, stamp render cap, indexing outside sandbox (Sojib),
+#56 CI Node 20 / persist-credentials / fetch_sources (Sojib), #57 web runtime file ownership (Farhan).

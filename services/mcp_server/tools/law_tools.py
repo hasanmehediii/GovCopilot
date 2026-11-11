@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from services.common.config import get_settings
 from services.common.contracts import DocumentMetadata, DocumentPage, PagePassage
-from services.common.database import get_engine
+from services.common.database import get_engine, schema_status
 from services.common.models import Chunk, Document
 from services.mcp_server.audit import log_event
 from services.rag.retriever import hybrid_search
@@ -127,11 +127,13 @@ def list_documents() -> list[dict]:
 
 def system_status() -> dict:
     """Report database/corpus readiness without requiring an LLM."""
+    schema = schema_status()
     with Session(get_engine()) as session:
         documents = session.scalar(select(func.count()).select_from(Document))
         chunks = session.scalar(select(func.count()).select_from(Chunk))
     return {
-        "database": "ready",
+        "database": schema["status"],
+        "schema_revision": schema["revision"],
         "documents": documents,
         "chunks": chunks,
         "retrieval": "hybrid" if get_settings().enable_embeddings else "lexical",

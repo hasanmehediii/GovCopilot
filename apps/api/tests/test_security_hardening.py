@@ -98,6 +98,109 @@ async def test_ask_refuses_questions_beyond_the_concurrency_cap(database, monkey
     assert routes.questions_in_progress == 0
 
 
+@pytest.mark.asyncio
+async def test_ask_disconnect_cancels_workflow_and_releases_slot(monkeypatch):
+    import app.routers.api as routes
+
+    from services.common.contracts import AskResponse
+
+    monkeypatch.setenv("ASK_MAX_CONCURRENT", "1")
+    get_settings.cache_clear()
+    started = asyncio.Event()
+    disconnected = asyncio.Event()
+    cleaning_up = asyncio.Event()
+    finish_cleanup = asyncio.Event()
+
+    async def graph(state):
+        if state["question"] == "disconnect me":
+            started.set()
+            try:
+                await asyncio.Future()
+            finally:
+                cleaning_up.set()
+                await finish_cleanup.wait()
+        return {"response": AskResponse(answer="ok", status="not_found", language="en")}
+
+    async def disconnectable_app(scope, receive, send):
+        body_complete = False
+
+        async def client_receive():
+            nonlocal body_complete
+            if body_complete:
+                await disconnected.wait()
+                return {"type": "http.disconnect"}
+            message = await receive()
+            body_complete = not message.get("more_body", False)
+            return message
+
+        await app(scope, client_receive, send)
+
+    monkeypatch.setattr(routes.question_graph, "ainvoke", graph)
+    async with (
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=disconnectable_app), base_url="http://testserver"
+        ) as dropping_client,
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+        ) as client,
+    ):
+        first = asyncio.create_task(
+            dropping_client.post("/api/ask", json={"question": "disconnect me"})
+        )
+        try:
+            await asyncio.wait_for(started.wait(), timeout=2)
+            disconnected.set()
+            await asyncio.wait_for(cleaning_up.wait(), timeout=2)
+            busy = await client.post("/api/ask", json={"question": "during cleanup"})
+            assert busy.status_code == 429
+            finish_cleanup.set()
+            await asyncio.wait_for(first, timeout=2)
+            assert routes.questions_in_progress == 0
+            next_answer = await client.post("/api/ask", json={"question": "after disconnect"})
+            assert next_answer.status_code == 200
+        finally:
+            finish_cleanup.set()
+            if not first.done():
+                first.cancel()
+                await asyncio.gather(first, return_exceptions=True)
+    assert routes.questions_in_progress == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("workflow_fails", [False, True])
+async def test_ask_stops_disconnect_watcher_when_workflow_finishes(monkeypatch, workflow_fails):
+    import app.routers.api as routes
+
+    from services.common.contracts import AskResponse
+
+    watching = asyncio.Event()
+    stopped = asyncio.Event()
+
+    async def watch(request):
+        watching.set()
+        try:
+            await asyncio.Future()
+        finally:
+            stopped.set()
+
+    async def graph(state):
+        await watching.wait()
+        if workflow_fails:
+            raise RuntimeError("workflow failed")
+        return {"response": AskResponse(answer="ok", status="not_found", language="en")}
+
+    monkeypatch.setattr(routes, "wait_for_disconnect", watch)
+    monkeypatch.setattr(routes.question_graph, "ainvoke", graph)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        response = await asyncio.wait_for(
+            client.post("/api/ask", json={"question": "test"}), timeout=2
+        )
+    assert response.status_code == (503 if workflow_fails else 200)
+    assert stopped.is_set()
+    assert routes.questions_in_progress == 0
+
+
 def test_mcp_server_always_passes_explicit_host_checks(monkeypatch):
     from services.mcp_server import server
 

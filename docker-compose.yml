@@ -16,6 +16,13 @@ x-python: &python
     ENABLE_EMBEDDINGS: ${ENABLE_EMBEDDINGS:-false}
     ENABLE_ACQUISITION_JOBS: ${ENABLE_ACQUISITION_JOBS:-false}
     ACQUISITION_MAX_PENDING: ${ACQUISITION_MAX_PENDING:-100}
+    # Security limits from .env (#51); defaults match services/common/config.py. Keep "api" in
+    # API_ALLOWED_HOSTS: the web container reaches the API under that name.
+    ACQUISITION_MAX_DAILY: ${ACQUISITION_MAX_DAILY:-500}
+    API_ALLOWED_HOSTS: '${API_ALLOWED_HOSTS:-["127.0.0.1","localhost","[::1]","api"]}'
+    API_MAX_BODY_BYTES: ${API_MAX_BODY_BYTES:-262144}
+    ASK_MAX_CONCURRENT: ${ASK_MAX_CONCURRENT:-2}
+    CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
     REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
   volumes:
     - ./data:/app/data
@@ -66,7 +73,8 @@ services:
         exec docker-entrypoint.sh redis-server --requirepass "$$REDIS_PASSWORD"
     ports: ["127.0.0.1:6379:6379"]
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      # REDISCLI_AUTH keeps the password off the process command line (visible in `ps`).
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 10

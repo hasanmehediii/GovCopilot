@@ -85,6 +85,10 @@ def run_once() -> dict:
             return {"state": "idle"}
         try:
             result = process(job)
+        except DATABASE_UNAVAILABLE:
+            # A database outage is not a job failure: the job stays running and the next
+            # claim recovers it (#61). main() waits for the database to come back.
+            raise
         except Exception as error:
             retryable = isinstance(error, (httpx.TimeoutException, httpx.NetworkError)) or (
                 isinstance(error, ValueError)

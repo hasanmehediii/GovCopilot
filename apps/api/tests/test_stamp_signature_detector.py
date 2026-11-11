@@ -80,3 +80,17 @@ def test_analyze_page_stamps_and_signatures_structure():
     assert len(meta["signatures"]) >= 1
     assert "Deputy Secretary" in meta["signatures"][0]["signoff_title"]
     doc.close()
+
+
+def test_detect_colored_stamps_rejects_oversized_page():
+    # Issue #55: Oversized page (>25 megapixels) raises ValueError to prevent DoS
+    import pytest
+
+    from services.ingestion.stamp_signature_detector import detect_colored_stamps
+
+    doc = pymupdf.open()
+    # 5000 x 5000 pt at 150 dpi is (5000 * 150/72)^2 = ~108 megapixels > 25 megapixels
+    page = doc.new_page(width=5000, height=5000)
+    with pytest.raises(ValueError, match="25-megapixel"):
+        detect_colored_stamps(page, dpi=150)
+    doc.close()

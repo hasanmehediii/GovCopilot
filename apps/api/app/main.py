@@ -29,6 +29,29 @@ app.add_middleware(
 )
 
 
+# Fetch Metadata: only the web app's own pages (proxied as same-origin) or direct navigation.
+# Other localhost ports are "same-site" and other websites "cross-site"; both are refused.
+# Scripts and curl send no header and are allowed.
+BROWSER_SITES_ALLOWED = {"same-origin", "none"}
+# Read-only API documentation pages: opening them from the web app (port 3000) is a
+# "same-site" navigation and must work. They have no side effects (#60).
+DOCS_PATHS = {"/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"}
+
+
+def browser_site_allowed(request: Request) -> bool:
+    site = request.headers.get("sec-fetch-site", "same-origin").lower()
+    return site in BROWSER_SITES_ALLOWED
+
+
+# API responses must never be framed or MIME-sniffed; the source viewer uses blob URLs.
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+}
+
+
 def error_response(request: Request, status: int, message: str) -> JSONResponse:
     trace_id = request.state.trace_id
     return JSONResponse(
@@ -99,11 +122,13 @@ async def trace_request(request: Request, call_next):
     # DNS name (unknown Host) and browser requests marked cross-site (e.g. <img> or forms).
     if host_name(request.headers.get("host", "")) not in get_settings().api_allowed_hosts:
         response = error_response(request, 400, "Unknown host.")
-    elif request.headers.get("sec-fetch-site") == "cross-site":
+    elif request.url.path not in DOCS_PATHS and not browser_site_allowed(request):
         response = error_response(request, 403, "Cross-site requests are not allowed.")
     else:
         response = await call_next(request)
     response.headers["X-Trace-Id"] = request.state.trace_id
+    for header, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(header, value)
     logger.info(
         "http_request",
         method=request.method,
@@ -122,6 +147,8 @@ async def http_error(request: Request, error: HTTPException):
         content={
             "error": {"message": error.detail, "trace_id": request.state.trace_id},
         },
+        # Keep headers such as Allow (405) or Retry-After.
+        headers=getattr(error, "headers", None),
     )
 
 

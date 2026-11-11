@@ -1,0 +1,15 @@
+# Use with docker-compose.yml. Explicit version prevents accidental upgrades.
+# Run `docker compose ... pull` then `docker compose ... up --no-build -d`.
+services:
+  api:
+    image: ghcr.io/${GHCR_REPOSITORY:-hasanmehediii/govcopilot}-api:${GOVCOPILOT_VERSION:?Set GOVCOPILOT_VERSION to a release tag such as v1}
+  mcp:
+    image: ghcr.io/${GHCR_REPOSITORY:-hasanmehediii/govcopilot}-api:${GOVCOPILOT_VERSION:?Set GOVCOPILOT_VERSION to a release tag such as v1}
+  migrate:
+    image: ghcr.io/${GHCR_REPOSITORY:-hasanmehediii/govcopilot}-api:${GOVCOPILOT_VERSION:?Set GOVCOPILOT_VERSION to a release tag such as v1}
+  web:
+    image: ghcr.io/${GHCR_REPOSITORY:-hasanmehediii/govcopilot}-web:${GOVCOPILOT_VERSION:?Set GOVCOPILOT_VERSION to a release tag such as v1}
+  acquisition-worker:
+    image: ghcr.io/${GHCR_REPOSITORY:-hasanmehediii/govcopilot}-ocr:${GOVCOPILOT_VERSION:?Set GOVCOPILOT_VERSION to a release tag such as v1}
+  tools:
+    image: ghcr.io/${GHCR_REPOSITORY:-hasanmehediii/govcopilot}-ocr:${GOVCOPILOT_VERSION:?Set GOVCOPILOT_VERSION to a release tag such as v1}

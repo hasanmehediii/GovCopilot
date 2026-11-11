@@ -1,10 +1,11 @@
 from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
 
-from services.common.config import get_settings
+from services.common.config import ROOT, get_settings
 
 
 @lru_cache
@@ -13,7 +14,10 @@ def get_engine() -> Engine:
     if url.startswith("sqlite"):
         if url != "sqlite:///:memory:":
             Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
-        engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": 30})
+        # hide_parameters: SQL errors are logged with tracebacks; never include user query text.
+        engine = create_engine(
+            url, hide_parameters=True, connect_args={"check_same_thread": False, "timeout": 30}
+        )
 
         @event.listens_for(engine, "connect")
         def sqlite_pragmas(connection, _):
@@ -21,4 +25,39 @@ def get_engine() -> Engine:
             connection.execute("PRAGMA journal_mode=WAL")
 
         return engine
-    return create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 3})
+    return create_engine(
+        url, hide_parameters=True, pool_pre_ping=True, connect_args={"connect_timeout": 3}
+    )
+
+
+@lru_cache
+def expected_revision() -> str:
+    """Alembic head this code needs (read from the migration scripts, not hard-coded)."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    config = Config(str(ROOT / "apps/api/alembic.ini"))
+    return ScriptDirectory.from_config(config).get_current_head()
+
+
+def schema_revision(connection) -> str | None:
+    """Revision recorded in the database; None when never migrated."""
+    try:
+        return connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
+    except SQLAlchemyError:
+        return None
+
+
+def schema_status() -> dict:
+    """ "ready" only when the database is at the migration head (a partial schema breaks routes)."""
+    with get_engine().connect() as connection:
+        revision = schema_revision(connection)
+    expected = expected_revision()
+    if revision == expected:
+        return {"status": "ready", "revision": revision}
+    return {
+        "status": "migration_required",
+        "revision": revision,
+        "expected": expected,
+        "detail": "Database schema is not at the latest migration. Run npm run db:migrate.",
+    }

@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { getMessages } from "@/lib/locale";
 
 export default async function Dashboard() {
-  const t = (await getMessages()).dashboard;
+  const { dashboard: t, nav } = await getMessages();
   return <div className="space-y-8">
-    <div><p className="eyebrow mb-3">{t.eyebrow}</p><h1 className="text-3xl font-semibold tracking-tight">{t.title}</h1><p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">{t.intro}</p></div>
+    <div><p className="eyebrow mb-3">{t.eyebrow}</p><h1 className="text-3xl font-semibold tracking-tight">{t.title}</h1><p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">{t.intro}</p><Link href="/docs" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:underline">{nav.docs}<ArrowRight size={15} aria-hidden /></Link></div>
     <div className="relative overflow-hidden rounded-2xl bg-emerald-950 p-7 text-white lg:p-9">
       <div className="absolute -top-16 -right-16 h-72 w-72 rounded-full border-[40px] border-white/5" aria-hidden />
       <p className="text-xs font-semibold tracking-widest text-emerald-300 uppercase">{t.heroEyebrow}</p>
