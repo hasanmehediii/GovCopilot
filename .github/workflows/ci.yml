@@ -44,7 +44,8 @@ jobs:
       - name: Install Bengali and English OCR
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends tesseract-ocr-ben tesseract-ocr-eng
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ben tesseract-ocr-eng
+          uv run --no-sync python -c 'from services.ingestion.tesseract_ocr import check_languages; check_languages("ben+eng")'
       - name: Lint Python
         run: uv run --no-sync ruff check apps/api services eval
       - name: Backend unit and integration tests
@@ -179,12 +180,15 @@ jobs:
               docker run --rm govcopilot-ci:ocr python -c 'import os; from services.ingestion.tesseract_ocr import check_languages; assert os.getuid() != 0; check_languages("ben+eng")'
               ;;
             test)
-              docker run --rm --tmpfs /tmp:rw,nosuid,size=512m govcopilot-ci:test
+              docker run --rm --tmpfs /tmp:rw,nosuid,size=512m \
+                -e 'PYTEST_ADDOPTS=-o cache_dir=/tmp/pytest-cache -ra' govcopilot-ci:test
               ;;
             web)
               docker run -d --name web-ci -p 127.0.0.1:3000:3000 govcopilot-ci:web
               trap 'docker logs web-ci; docker rm -f web-ci' EXIT
-              curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/ask -o /dev/null
+              curl --fail --silent --show-error --retry 20 --retry-all-errors \
+                --retry-delay 2 --retry-max-time 60 --max-time 5 \
+                http://127.0.0.1:3000/ask -o /dev/null
               docker exec web-ci node -e 'if (process.getuid() === 0) process.exit(1)'
               ;;
           esac
