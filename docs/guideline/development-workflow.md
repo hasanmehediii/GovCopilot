@@ -41,9 +41,12 @@ git merge --no-ff feat/next-small-task
 git push origin dev
 ```
 
-For a later approved release, merge `dev` into `main`, run release verification,
-push `main` and optionally tag the release. Do not merge directly from a feature
-or fix branch into `main`. Do not force-push shared branches.
+For an approved release, open a `dev` -> `main` pull request and merge it after CI
+passes. Successful CI on the resulting main commit automatically creates the next
+`GovCopilot V<N>` release and publishes the API, web and OCR images to GHCR. See
+[release and recovery instructions](releases.md). Direct main pushes do not create
+releases. Do not merge directly from a feature or fix branch into `main` or
+force-push shared branches.
 
 ## One task at a time
 
