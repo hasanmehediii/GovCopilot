@@ -44,9 +44,12 @@ Windows. The existing frontend CI job runs this command as well.
 `npm run start --workspace @govcopilot/web` binds to `127.0.0.1`, as development
 already does. The Dockerfile explicitly overrides the container listener to
 `0.0.0.0`; Compose continues publishing port 3000 only on host loopback. The web
-boundary accepts only `localhost`, `127.0.0.1` or `[::1]` Host authorities with an
-optional valid port. Forwarded headers cannot add trusted hosts. Remote deployments
-need a separately reviewed host policy and authentication; this is a local tool.
+boundary accepts `localhost`, `127.0.0.1` or `[::1]` Host authorities with an
+optional valid port. On Vercel it additionally accepts the exact deployment,
+branch and production domains supplied by Vercel's system environment variables.
+Additional custom domains can be listed in `WEB_ALLOWED_HOSTS` (comma-separated
+hostnames without schemes or ports). Forwarded headers cannot add trusted hosts.
+Authentication and backend authorization remain unimplemented.
 
 `proxy.ts` checks every path, including API rewrites and assets, before routing.
 Pages receive a fresh nonce CSP for Next hydration, self-hosted fonts/styles and
@@ -72,6 +75,31 @@ real-corpus answer quality or Docker runtime acceptance.
 Set `WEB_TEST_MODE=development` to exercise the same HTTP boundaries through
 `next dev` (including its development-only CSP allowances) instead of building and
 starting production. Do not run build/server suites concurrently against `.next`.
+
+## Deploy the UI to Vercel
+
+Import the GitHub repository as a Next.js project with Root Directory `apps/web`.
+Enable **Include source files outside of the Root Directory in the Build Step**
+so the root npm workspace lockfile is available. Use `npm ci` for installation,
+`npm run build` for the build command, and leave the output directory at the
+Next.js default. The default supported Node.js version meets the project's
+`>=20.9.0` requirement. No Python setup, Docker, database or model is needed to
+build and render the UI.
+
+For the first UI-only deployment, set `WEB_UI_ONLY=true` for Production and
+Preview, leave `API_URL` unset, and keep Vercel's system environment variables
+enabled. `/dashboard`, `/docs`, `/ask` and the other pages render; `/api/*` returns
+JSON HTTP 503 so the existing UI reports that services are unavailable. The build
+omits API rewrites. Vercel also defaults to this mode when `API_URL` is absent.
+Never use a localhost address as the API target on Vercel.
+
+After deploying a reachable backend, remove `WEB_UI_ONLY` or set it to `false`,
+set `API_URL=https://your-api-host` (without `/api`), and set
+`API_DOCS_URL=https://your-api-host/docs`. Rebuild/redeploy because rewrites bake
+in the API target at build time. Configure the backend's allowed host and access
+policy for that deployment before connecting it. API requests stay same-origin
+through the Next.js rewrite. Vercel's proxy/function duration limits also apply;
+the local `proxyTimeout` does not override the hosting platform's limits.
 
 Browser focus regression: `tests/browser/source-viewer-focus.mjs` exports
 `verifySourceViewerFocus(page, labels)` for the connected browser tool's

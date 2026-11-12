@@ -1,15 +1,22 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { contentSecurityPolicy, isAllowedWebHost } from "./lib/web-security";
+import { contentSecurityPolicy, deploymentWebHosts, isAllowedWebHost, isWebUiOnly } from "./lib/web-security";
 
 export function proxy(request: NextRequest) {
-  if (!isAllowedWebHost(request.headers.get("host"))) {
+  if (!isAllowedWebHost(request.headers.get("host"), deploymentWebHosts(process.env))) {
     return new NextResponse("Invalid Host header", { status: 400, headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
       "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
     } });
+  }
+
+  if (isWebUiOnly(process.env) && (request.nextUrl.pathname === "/api" || request.nextUrl.pathname.startsWith("/api/"))) {
+    return NextResponse.json({ error: { message: "The backend is not connected to this UI deployment." } }, {
+      status: 503,
+      headers: { "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'" },
+    });
   }
 
   const nonce = randomBytes(16).toString("base64");

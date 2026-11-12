@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { isWebUiOnly } from "./lib/web-security";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -13,7 +14,9 @@ const nextConfig: NextConfig = {
     ] }];
   },
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${process.env.API_URL ?? "http://127.0.0.1:8000"}/api/:path*` }];
+    if (isWebUiOnly(process.env)) return [];
+    const apiUrl = (process.env.API_URL?.trim() || "http://127.0.0.1:8000").replace(/\/$/, "");
+    return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
   },
 };
 export default nextConfig;

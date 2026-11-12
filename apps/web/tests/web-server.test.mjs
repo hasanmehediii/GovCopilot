@@ -68,7 +68,9 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
   });
   // Next rewrites bake API_URL into the build, so a runtime-only override would
   // test the wrong upstream. Build with the same isolated URL used at startup.
-  const env = { ...process.env, API_URL: `http://127.0.0.1:${upstream.address().port}` };
+  const env = { ...process.env, API_URL: `http://127.0.0.1:${upstream.address().port}`,
+    WEB_UI_ONLY: "false", VERCEL: "1", VERCEL_URL: "govcopilot-test.vercel.app",
+    VERCEL_PROJECT_PRODUCTION_URL: "govcopilot.vercel.app" };
   if (!development) {
     const build = spawn(process.execPath, [next, "build"], { cwd: web, env, stdio: ["ignore", "pipe", "pipe"] });
     let buildLog = "";
@@ -152,8 +154,52 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
       assert.equal(result.status, 400, route);
     }
     assert.equal(upstreamCalls, before, "Rejected hosts must never reach the API");
-    for (const host of ["localhost", `127.0.0.1:${port}`, "[::1]:3000"]) {
+    for (const host of ["localhost", `127.0.0.1:${port}`, "[::1]:3000", "govcopilot-test.vercel.app", "govcopilot.vercel.app"]) {
       assert.equal((await request(port, "/api/documents", { host })).status, 200, host);
+    }
+  });
+
+  await t.test("UI-only deployment renders pages and refuses API calls before reaching upstream", {
+    skip: development ? "Two dev servers cannot share Next's development build lock; verified in production mode" : false,
+  }, async () => {
+    const reservation = http.createServer();
+    reservation.listen(0, "127.0.0.1");
+    await once(reservation, "listening");
+    const uiPort = reservation.address().port;
+    await new Promise((resolve) => reservation.close(resolve));
+    const ui = spawn(process.execPath, [next, ...start, "--port", String(uiPort)], {
+      cwd: web, env: { ...env, WEB_UI_ONLY: "true" }, stdio: ["ignore", "pipe", "pipe"],
+    });
+    let uiLogs = "";
+    ui.stdout.on("data", (data) => { uiLogs += data; });
+    ui.stderr.on("data", (data) => { uiLogs += data; });
+    try {
+      for (let attempt = 0; ; attempt++) {
+        try { await request(uiPort, "/api/health"); break; } catch {
+          assert.ok(attempt < 100 && ui.exitCode === null, uiLogs);
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
+      const before = upstreamCalls;
+      for (const route of ["/dashboard", "/docs", "/ask"]) {
+        const page = await request(uiPort, route, { host: "govcopilot.vercel.app" });
+        assert.equal(page.status, 200, page.text);
+        assert.match(page.headers["content-security-policy"], /script-src 'self' 'nonce-/);
+      }
+      for (const route of ["/api/health", "/api/documents", "/api/ask"]) {
+        const response = await request(uiPort, route, { host: "govcopilot.vercel.app", method: "POST" });
+        assert.equal(response.status, 503, route);
+        assert.match(JSON.parse(response.text).error.message, /backend is not connected/);
+        assert.equal(response.headers["cache-control"], "no-store");
+      }
+      assert.equal(upstreamCalls, before);
+      assert.equal((await request(uiPort, "/docs", { host: "other-project.vercel.app" })).status, 400);
+    } finally {
+      if (ui.exitCode === null) {
+        const stopped = once(ui, "exit");
+        ui.kill();
+        await stopped;
+      }
     }
   });
 
