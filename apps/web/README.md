@@ -8,8 +8,10 @@ components, Lucide icons, and local Noto Sans Bengali fonts are configured.
 The `/api/*` rewrite targets FastAPI at port 8000. Docker builds set `API_URL`
 to the internal API service. No secrets are exposed through NEXT_PUBLIC variables.
 
-Set `API_DOCS_URL` in the web server environment when the browser reaches the
-API documentation at a different address. It defaults to
+The header's documentation link opens the web project's `/docs` page on the same
+origin (locally, `http://127.0.0.1:3000/docs`). The developer API reference lives
+inside that guide's operator section. Set `API_DOCS_URL` in the web server
+environment when the browser reaches Swagger at a different address. It defaults to
 `http://127.0.0.1:8000/docs` for local development. In Docker, pass this variable
 to the web container using the browser-facing URL.
 
@@ -19,7 +21,8 @@ approval workflow is presented.
 
 `/docs` is the Bangla/English project guide, linked from the main navigation and
 dashboard. It covers the problem, feature status, usage walkthrough, interactive
-Q&A/source pipelines, safeguards, recorded evaluation, live service status,
+Q&A/source pipelines, system-design principles and service/image mapping,
+safeguards, recorded evaluation, live service status,
 proposed business model, roadmap, team and operator reference. The guide renders
 without a working backend; the embedded service panel reports actual API health
 or an unavailable state. Historical benchmarks and business hypotheses are

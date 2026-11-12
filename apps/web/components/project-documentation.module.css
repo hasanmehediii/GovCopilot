@@ -100,6 +100,14 @@
 .evaluationCaveat { margin: 0 26px; padding: 15px 17px; border-radius: 9px; background: #fff5e5; font-size: .74rem; line-height: 1.9; color: #7a5f2d; }
 .reference { padding: 16px 26px 21px; font-size: .67rem; line-height: 1.9; color: var(--docs-muted); }
 .runtimeNote { margin-top: 17px; color: var(--docs-muted); font-size: .74rem; line-height: 1.9; }
+.serviceTable { overflow-x: auto; border: 1px solid #dce5d6; border-radius: 14px; background: #fff; }
+.serviceTable table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: .76rem; line-height: 1.9; }
+.serviceTable caption { padding: 18px 20px; text-align: left; font-size: .9rem; font-weight: 600; color: var(--docs-teal); }
+.serviceTable th,.serviceTable td { padding: 13px 20px; border-top: 1px solid #e7eddf; text-align: left; vertical-align: top; }
+.serviceTable thead { background: #f2f6eb; }
+.serviceTable tbody th { min-width: 140px; font-weight: 600; }
+.serviceTable td { color: var(--docs-muted); }
+.referenceList a { text-decoration: underline; text-underline-offset: 3px; }
 .business { border: 1px solid #e6dfce; border-radius: 18px; overflow: hidden; background: #fff; }
 .businessTop { padding: 26px; border-bottom: 1px solid #eee5d4; background: #fffbf1; }
 .hypothesis { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 18px; color: #8a6a23; font-size: .69rem; font-weight: 600; }

@@ -11,7 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DocsPage() {
   const locale = await getLocale();
-  return <ProjectDocumentation copy={docsContent[locale]} locale={locale}>
+  return <ProjectDocumentation copy={docsContent[locale]} locale={locale}
+    apiDocsUrl={process.env.API_DOCS_URL || "http://127.0.0.1:8000/docs"}>
     <SystemStatus />
   </ProjectDocumentation>;
 }

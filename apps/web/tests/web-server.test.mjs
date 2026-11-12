@@ -37,8 +37,14 @@ function request(port, route, { host = `127.0.0.1:${port}`, method = "GET", body
 
 test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
   let upstreamCalls = 0;
+  let upstreamUnavailable = false;
   const upstream = http.createServer(async (req, res) => {
     upstreamCalls++;
+    if (upstreamUnavailable) {
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: { message: "Synthetic API offline" } }));
+      return;
+    }
     let body = "";
     for await (const chunk of req) body += chunk;
     if (req.url === "/api/ask") {
@@ -108,6 +114,34 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
     assert.deepEqual(JSON.parse(result.text), answer);
     assert.equal(result.headers["x-trace-id"], answer.trace_id);
     assert.ok(Date.now() - started >= delayMs);
+  });
+
+  await t.test("project docs stay on the web origin in both languages when the API is unavailable", async () => {
+    upstreamUnavailable = true;
+    try {
+      assert.equal((await request(port, "/api/health")).status, 503);
+      const before = upstreamCalls;
+      for (const [locale, title, section] of [
+        ["en", "Project documentation", "Runtime components"],
+        ["bn", "প্রকল্পের ডকুমেন্টেশন", "চলমান সিস্টেমের অংশ"],
+      ]) {
+        const result = await request(port, "/docs", { headers: { Cookie: `govcopilot-locale=${locale}` } });
+        assert.equal(result.status, 200);
+        assert.match(result.headers["content-type"], /text\/html/);
+        assert.ok(result.text.includes(`<title>${title}`));
+        for (const id of ["features", "architecture", "system-design", "resources"]) {
+          assert.ok(result.text.includes(`id="${id}"`), `Missing ${id} section for ${locale}`);
+        }
+        assert.ok(result.text.includes(`<caption>${section}</caption>`));
+        assert.ok(result.text.includes("services.mcp_server.server"));
+        const header = /<header\b[^>]*>([\s\S]*?)<\/header>/.exec(result.text)?.[1];
+        assert.ok(header?.includes('href="/docs"'), "Header documentation link must stay on the web origin");
+        assert.ok(!header.includes("8000/docs"), "Swagger belongs in the developer reference section");
+      }
+      assert.equal(upstreamCalls, before, "Rendering project documentation must not require the API");
+    } finally {
+      upstreamUnavailable = false;
+    }
   });
 
   await t.test("#34: unknown Host cannot render pages or reach the upstream", async () => {

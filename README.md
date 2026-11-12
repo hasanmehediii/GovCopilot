@@ -296,9 +296,10 @@ python run.py --help     # --no-ollama, --no-worker, --stop-ollama, --setup
 | Service | Local address |
 | --- | --- |
 | Web application | http://127.0.0.1:3000 |
+| Project documentation: system design, architecture and features | http://127.0.0.1:3000/docs |
 | Policy Q&A | http://127.0.0.1:3000/ask |
 | Source acquisition workspace | http://127.0.0.1:3000/sources |
-| Interactive API docs | http://127.0.0.1:8000/docs |
+| Developer API reference (Swagger) | http://127.0.0.1:8000/docs |
 | Process liveness | http://127.0.0.1:8000/health |
 | Dependency diagnostics | http://127.0.0.1:8000/api/health |
 | Readiness | http://127.0.0.1:8000/api/ready |
@@ -526,7 +527,7 @@ Next.js process/build environment; set it there when overriding outside Compose.
 | GET | `/api/acquisition/jobs/{id}` | Job progress/result |
 | POST | `/api/acquisition/jobs/{id}/cancel` | Cancel a queued job |
 
-Example body for `POST http://127.0.0.1:8000/api/ask` (also available in `/docs`):
+Example body for `POST http://127.0.0.1:8000/api/ask` (also available in the API's Swagger reference at `http://127.0.0.1:8000/docs`):
 
 ```json
 {
