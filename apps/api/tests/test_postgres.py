@@ -11,7 +11,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from services.common.config import ROOT, get_settings
-from services.common.database import get_engine
+from services.common.database import expected_revision, get_engine
 from services.common.models import Chunk, Document
 from services.mcp_server.audit import log_event, verify_chain
 from services.rag.retriever import retrieve
@@ -171,3 +171,10 @@ def test_postgres_versioned_spaces_do_not_cast_other_dimensions(postgres):
             )
     result = retrieve("???", 5, None, [1.0, 0.0], index_id="2" * 64, dimensions=2)
     assert len(result) == 1 and result[0].chunk_id == "SPACE-C"
+
+
+@pytest.mark.skipif(expected_revision() != "0004", reason="Rehearsed on the separate 0004 bridge")
+def test_postgres_phase1_compatibility_upgrade_and_rollback(postgres, tmp_path):
+    from apps.api.tests.test_phase1_schema_bridge import rehearse_additive_upgrade
+
+    rehearse_additive_upgrade(postgres, tmp_path)
