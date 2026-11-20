@@ -23,10 +23,13 @@ from services.common.contracts import (
 from services.common.database import get_engine, schema_status
 from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
 from services.ingestion.job_contracts import AcquisitionRequest
+from services.rag.groq import model_status as groq_model_status
 
 router = APIRouter()
 logger = structlog.get_logger()
 # Readiness requires these; Redis is optional in this baseline.
+# Keep the legacy "ollama" health key for existing UI/evaluation consumers;
+# its provider field identifies the configured answer service.
 REQUIRED_DEPENDENCIES = ["database", "mcp", "ollama"]
 
 
@@ -79,27 +82,34 @@ async def dependency_status() -> dict:
         }
 
     async def ollama():
+        hosted = await groq_model_status() if settings.answer_provider == "groq" else None
+        if hosted is not None and (hosted["status"] != "ready" or not settings.enable_embeddings):
+            return {**hosted, "embedding_enabled": settings.enable_embeddings}
         try:
             async with httpx.AsyncClient(timeout=3) as client:
                 response = await client.get(settings.ollama_base_url + "/api/tags")
                 response.raise_for_status()
             models = [item["name"] for item in response.json()["models"]]
-            required = [settings.ollama_model]
+            required = [settings.ollama_model] if hosted is None else []
             if settings.enable_embeddings:
                 required.append(settings.embedding_model)
             missing = [
                 name for name in required if name not in models and name + ":latest" not in models
             ]
             return {
+                "provider": settings.answer_provider,
                 "status": "missing_models" if missing else "ready",
-                "models": models,
+                "models": ([settings.groq_model] if hosted is not None else []) + models,
                 "missing": missing,
                 "embedding_enabled": settings.enable_embeddings,
             }
         except Exception:
             return {
+                "provider": settings.answer_provider,
                 "status": "unavailable",
-                "detail": "Start Ollama and pull the configured models.",
+                "detail": "Start Ollama and pull the configured embedding model."
+                if hosted is not None
+                else "Start Ollama and pull the configured models.",
             }
 
     async def redis():

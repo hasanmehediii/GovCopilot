@@ -127,6 +127,7 @@ def list_documents() -> list[dict]:
 
 def system_status() -> dict:
     """Report database/corpus readiness without requiring an LLM."""
+    settings = get_settings()
     schema = schema_status()
     with Session(get_engine()) as session:
         documents = session.scalar(select(func.count()).select_from(Document))
@@ -138,7 +139,10 @@ def system_status() -> dict:
         "chunks": chunks,
         "retrieval": "hybrid" if get_settings().enable_embeddings else "lexical",
         "configuration": {
-            "answer_model": get_settings().ollama_model,
+            "answer_provider": settings.answer_provider,
+            "answer_model": settings.groq_model
+            if settings.answer_provider == "groq"
+            else settings.ollama_model,
             "embedding_model": get_settings().embedding_model,
             "embeddings_enabled": get_settings().enable_embeddings,
             "embedding_dimensions": get_settings().embedding_dimensions,

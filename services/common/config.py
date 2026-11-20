@@ -1,8 +1,9 @@
 import os
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(os.environ.get("GOVCOPILOT_ROOT", Path(__file__).resolve().parents[2])).resolve()
@@ -13,6 +14,7 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     database_url: str = "sqlite:///data/local/govcopilot.db"
+    database_connect_timeout_seconds: int = Field(default=10, ge=3, le=60)
     mcp_url: str = "http://127.0.0.1:3001/mcp"
     mcp_host: str = "127.0.0.1"
     mcp_port: int = 3001
@@ -20,6 +22,10 @@ class Settings(BaseSettings):
     ollama_model: str = "qwen2.5:3b"
     ollama_timeout_seconds: float = Field(default=160.0, ge=5.0, le=300.0)
     ollama_num_ctx: int = Field(default=8192, ge=2048, le=32768)
+    answer_provider: Literal["ollama", "groq"] = "ollama"
+    groq_api_key: SecretStr = SecretStr("")
+    groq_model: str = "qwen/qwen3.8-27b"
+    groq_timeout_seconds: float = Field(default=45.0, ge=5.0, le=180.0)
     embedding_model: str = "bge-m3"
     embedding_dimensions: int = 1024
     embedding_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
@@ -39,7 +45,12 @@ class Settings(BaseSettings):
 
     @field_validator("database_url")
     @classmethod
-    def absolute_sqlite_path(cls, value: str) -> str:
+    def normalize_database_url(cls, value: str) -> str:
+        # Neon supplies standard Postgres URLs. Select the installed Psycopg 3
+        # driver explicitly; SQLAlchemy otherwise defaults to psycopg2.
+        for scheme in ("postgresql://", "postgres://"):
+            if value.startswith(scheme):
+                return "postgresql+psycopg://" + value.removeprefix(scheme)
         if value.startswith("sqlite:///") and value != "sqlite:///:memory:":
             path = Path(value.removeprefix("sqlite:///"))
             if not path.is_absolute():

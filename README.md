@@ -17,7 +17,8 @@ page-level evidence, explicit abstention, and an auditable retrieval workflow.
 The application combines a Next.js interface, FastAPI gateway, LangGraph workflow,
 Model Context Protocol (MCP) server and client, hybrid retrieval, and local Ollama
 models. Generation and embeddings run locally; the default stack requires no paid
-AI API. Source discovery and initial dependency/model downloads require network
+AI API by default. A hosted Groq answer provider is also available for online demos.
+Source discovery and initial dependency/model downloads require network
 access. Once provisioned, Q&A over indexed local documents can run offline.
 
 **Status:** active development, version `0.1.0`. Cited Q&A, acquisition, extraction,
@@ -39,6 +40,7 @@ the answer and source before making a decision.
 - [Prepare and index source documents](#prepare-and-index-source-documents)
 - [Source collection and OCR](#source-collection-and-ocr)
 - [Run with Docker Compose](#run-with-docker-compose)
+- [Deploy the demo with Neon, Groq and Render](#deploy-the-demo-with-neon-groq-and-render)
 - [Configuration](#configuration)
 - [API and MCP interface](#api-and-mcp-interface)
 - [Checks and evaluation](#checks-and-evaluation)
@@ -479,6 +481,55 @@ Published ports bind to localhost. Editing `POSTGRES_PASSWORD` does not update a
 existing database volume's password; follow the
 [backend setup checklist](docs/guideline/backend-setup-checklist.md).
 
+## Deploy the demo with Neon, Groq and Render
+
+The demo uses the existing Vercel frontend, a Render Python service running FastAPI
+and a private MCP server, Neon Postgres, and Groq for answer generation. Ollama
+remains the default for local development. Hosted answers use the same evidence
+retrieval and citation validation as local answers. `ENABLE_EMBEDDINGS=false`
+uses PostgreSQL keyword retrieval without a local model dependency.
+
+1. Push these changes to the Git branch Render will deploy. Keep `.env` out of Git.
+2. In Render, choose **New > Blueprint**, connect this repository, and select that
+   branch. Use the root `render.yaml`; do not set the root directory to `apps/api`.
+   Review the paid Starter service and 1 GB persistent disk before creating it.
+3. Supply `DATABASE_URL` (the Neon pooled URL with `sslmode=require`),
+   `GROQ_API_KEY` and `AUDIT_ANCHOR_SEED` from the gitignored `.env.render` file
+   when prompted. The seed transfers the existing local audit anchor to the
+   persistent disk on first startup, preserving audit verification. It never
+   overwrites an existing anchor. The Blueprint configures the other demo settings.
+   If `.env.render` is unavailable, use your two backend credentials and base64
+   encode the existing audit-anchor file for the seed. Use `e30=` (an empty anchor
+   map) only for a new database with no audit events.
+   `GROQ_MODEL` is configurable; confirm the selected model in Groq's live catalog.
+4. On startup, `services.ops.hosted_demo` runs Alembic against the direct Neon
+   endpoint, restores approved PDFs only when their SHA-256 matches the register,
+   and indexes the reviewed corpus. `DIRECT_DATABASE_URL` can override the direct
+   migration URL. The service starts the API on Render's `PORT` and MCP on loopback.
+   Source PDFs and the audit anchor persist on the disk. Acquisition remains disabled.
+5. Check `https://YOUR-SERVICE.onrender.com/api/ready`. It must return HTTP 200
+   with database, MCP and the answer provider ready. Redis is optional. The legacy
+   health field `dependencies.ollama` identifies Groq with `provider: "groq"`.
+6. In the Vercel project's environment settings, set `WEB_UI_ONLY=false`,
+   `API_URL=https://YOUR-SERVICE.onrender.com` (without `/api`) and
+   `API_DOCS_URL=https://YOUR-SERVICE.onrender.com/docs`. Rebuild/redeploy Vercel;
+   the API rewrite destination is fixed at build time. Database and Groq secrets
+   belong only on the Python backend.
+7. Check the deployed frontend's `/api/ready` and `/api/documents`, ask a Bangla
+   question about an indexed policy, inspect its citation and open the stored PDF.
+   An unrelated question must return `not_found`.
+
+The existing authentication and workflow placeholders remain unfinished. This
+deployment is a public-document demo, not an authenticated government service.
+Neon Realtime is not used by the current request/response Q&A workflow. Enabling
+it requires Neon account authorization and separate live-query integration;
+a Postgres connection string alone cannot provision that service.
+
+For a final-round model served through Ollama, set `ANSWER_PROVIDER=ollama`,
+`OLLAMA_BASE_URL` to its reachable inference endpoint and `OLLAMA_MODEL` to the
+deployed model name. Re-enable BGE-M3 only when that embedding endpoint is
+available and reindex if the embedding model or dimensions change.
+
 ## Configuration
 
 See `.env.example` for baseline values. Setup preserves existing `.env` settings;
@@ -487,6 +538,9 @@ review new options when updating. Never commit `.env` or passwords.
 | Variable | Default / purpose |
 | --- | --- |
 | `DATABASE_URL` | `sqlite:///data/local/govcopilot.db`; use PostgreSQL for pgvector/full-text search |
+| `DATABASE_CONNECT_TIMEOUT_SECONDS` | `10`; allows time for a remote database connection |
+| `ANSWER_PROVIDER` | `ollama` (local) or `groq` (hosted demo) |
+| `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_TIMEOUT_SECONDS` | Backend-only key; `qwen/qwen3.8-27b`; `45` seconds |
 | `MCP_URL` | `http://127.0.0.1:3001/mcp` |
 | `MCP_HOST`, `MCP_PORT` | `127.0.0.1`, `3001` for host development |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | `http://127.0.0.1:11434`, `qwen2.5:3b` |

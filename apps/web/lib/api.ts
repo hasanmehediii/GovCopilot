@@ -69,6 +69,6 @@ export type Health = {
   status: string; service: string; version: string;
   dependencies: Record<string, {
     status: string; detail?: string; driver?: string; documents?: number; chunks?: number;
-    retrieval?: string; models?: string[]; missing?: string[]; required?: boolean;
+    retrieval?: string; models?: string[]; missing?: string[]; required?: boolean; provider?: string;
   }>;
 };

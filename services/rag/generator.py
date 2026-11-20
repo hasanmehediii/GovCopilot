@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from services.common.config import get_settings
 from services.common.contracts import AskResponse, SearchResult
+from services.rag.groq import generate_content
 from services.rag.guardrails import (
     GroundedOutput,
     check_claim_grounding,
@@ -59,41 +60,25 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
     ]
     settings = get_settings()
     try:
-        async with httpx.AsyncClient(timeout=settings.ollama_timeout_seconds) as client:
-            response = await client.post(
-                settings.ollama_base_url + "/api/chat",
-                json={
-                    "model": settings.ollama_model,
-                    "stream": False,
-                    "format": GroundedOutput.model_json_schema(),
-                    "options": {
-                        "temperature": 0,
-                        "num_ctx": settings.ollama_num_ctx,
-                    },
-                    "messages": [
-                        {
-                            "role": "system",
-                            "content": SYSTEM_PROMPT.replace("{language}", language),
-                        },
-                        {
-                            "role": "user",
-                            "content": json.dumps(
-                                {"question": question, "excerpts": excerpts},
-                                ensure_ascii=False,
-                            ),
-                        },
-                    ],
-                },
-            )
-            response.raise_for_status()
-            msg = response.json().get("message") or {}
-            raw_content = msg.get("content")
-            if not raw_content:
-                raise ValueError("Empty or null response content from Ollama.")
-            try:
-                output = GroundedOutput.model_validate_json(raw_content)
-            except ValidationError:
-                output = GroundedOutput.model_validate(json.loads(raw_content, strict=False))
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT.replace("{language}", language)},
+            {
+                "role": "user",
+                "content": json.dumps(
+                    {"question": question, "excerpts": excerpts}, ensure_ascii=False
+                ),
+            },
+        ]
+        if settings.answer_provider == "groq":
+            raw_content = await generate_content(messages)
+        else:
+            raw_content = await _ollama_content(settings, messages)
+        if not raw_content:
+            raise ValueError("Empty or null response content from the answer model.")
+        try:
+            output = GroundedOutput.model_validate_json(raw_content)
+        except ValidationError:
+            output = GroundedOutput.model_validate(json.loads(raw_content, strict=False))
         if not output.citations or output.answer.strip().upper().startswith("NOT_FOUND"):
             # The model abstained. Its free text is not shown: it is unsupported by definition.
             return AskResponse(
@@ -125,7 +110,7 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
         )
     except (getattr(httpx, "HTTPError", HTTPError), HTTPError):
         return AskResponse(
-            answer="Local answer model unavailable. Retrieved source excerpts are shown below.",
+            answer="Answer model unavailable. Retrieved source excerpts are shown below.",
             status="model_unavailable",
             **base,
         )
@@ -135,3 +120,23 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
             status="invalid_citations",
             **base,
         )
+
+
+async def _ollama_content(settings, messages: list[dict]) -> str:
+    async with httpx.AsyncClient(timeout=settings.ollama_timeout_seconds) as client:
+        response = await client.post(
+            settings.ollama_base_url + "/api/chat",
+            json={
+                "model": settings.ollama_model,
+                "stream": False,
+                "format": GroundedOutput.model_json_schema(),
+                "options": {
+                    "temperature": 0,
+                    "num_ctx": settings.ollama_num_ctx,
+                },
+                "messages": messages,
+            },
+        )
+        response.raise_for_status()
+        msg = response.json().get("message") or {}
+        return msg.get("content")

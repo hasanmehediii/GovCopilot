@@ -26,7 +26,10 @@ def get_engine() -> Engine:
 
         return engine
     return create_engine(
-        url, hide_parameters=True, pool_pre_ping=True, connect_args={"connect_timeout": 3}
+        url,
+        hide_parameters=True,
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": get_settings().database_connect_timeout_seconds},
     )
 
 
