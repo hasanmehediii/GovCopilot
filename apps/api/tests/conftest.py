@@ -17,6 +17,9 @@ def isolated_settings(tmp_path, monkeypatch):
     # Never call the developer's live hosted model during a test run.
     monkeypatch.setenv("ANSWER_PROVIDER", "ollama")
     monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("ANSWER_REPAIR_ENABLED", "false")
+    monkeypatch.setenv("ENABLE_RERANKER", "false")
+    monkeypatch.setenv("EMBEDDING_MODEL_REVISION", "legacy")
     # Never write the audit anchor into the real data/local; allow TestClient's host.
     monkeypatch.setenv("AUDIT_ANCHOR_FILE", str(tmp_path / "audit-anchor.json"))
     monkeypatch.setenv("API_ALLOWED_HOSTS", '["testserver", "test", "127.0.0.1", "localhost"]')

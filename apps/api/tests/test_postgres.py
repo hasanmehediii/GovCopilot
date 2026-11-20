@@ -119,7 +119,55 @@ def test_postgres_acquisition_queue_concurrent_idempotency(postgres, monkeypatch
     # Queue migration round-trip drops only queue state, not the document/audit schema.
     config = Config(str(ROOT / "apps/api/alembic.ini"))
     command.downgrade(config, "0002")
-    assert not inspect(postgres).has_table("acquisition_jobs")
-    assert inspect(postgres).has_table("documents")
+    with postgres.connect() as connection:
+        schema = connection.scalar(text("SELECT current_schema()"))
+    # public is on search_path for pgvector; do not mistake a live public table
+    # for the temporary schema's table after the latter has been downgraded.
+    assert not inspect(postgres).has_table("acquisition_jobs", schema=schema)
+    assert inspect(postgres).has_table("documents", schema=schema)
     command.upgrade(config, "head")
     assert jobs.list_jobs()["jobs"] == []
+
+
+def test_postgres_versioned_spaces_do_not_cast_other_dimensions(postgres):
+    from services.common.models import ChunkVector, RetrievalIndex
+
+    with Session(postgres) as session, session.begin():
+        session.add(
+            Document(
+                id="SPACE-D",
+                title="Synthetic space",
+                agency="Test",
+                official_url="https://example.test/a.pdf",
+                sha256="a" * 64,
+                local_filename="a.pdf",
+            )
+        )
+        session.flush()
+        session.add(Chunk(id="SPACE-C", document_id="SPACE-D", page=1, text="synthetic"))
+        session.flush()
+        for dimensions in (2, 3):
+            identity = str(dimensions) * 64
+            session.add(
+                RetrievalIndex(
+                    id=identity,
+                    model="test",
+                    revision=identity,
+                    backend="ollama",
+                    parameters_sha256="b" * 64,
+                    dimensions=dimensions,
+                    corpus_sha256="c" * 64,
+                    status="ready",
+                    created_at="2026-11-20T00:00:00+00:00",
+                )
+            )
+            session.flush()
+            session.add(
+                ChunkVector(
+                    index_id=identity,
+                    chunk_id="SPACE-C",
+                    embedding=[1.0] + [0.0] * (dimensions - 1),
+                )
+            )
+    result = retrieve("???", 5, None, [1.0, 0.0], index_id="2" * 64, dimensions=2)
+    assert len(result) == 1 and result[0].chunk_id == "SPACE-C"

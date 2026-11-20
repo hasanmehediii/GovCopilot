@@ -130,7 +130,13 @@ async def evaluate_case(
             response.raise_for_status()
             search = SearchResult.model_validate(response.json())
             evidence = search.evidence
-            result.update(status="retrieved", warnings=search.warnings, retrieval_mode=search.mode)
+            result.update(
+                status="retrieved",
+                warnings=search.warnings,
+                retrieval_mode=search.mode,
+                diagnostic_codes=search.diagnostic_codes,
+                versions=search.versions,
+            )
         else:
             response = await client.post(
                 "/api/ask",
@@ -156,6 +162,9 @@ async def evaluate_case(
                 warnings=answer.warnings,
                 trace_id=answer.trace_id,
                 requires_human_answer_review=answer.status == "grounded",
+                diagnostic_codes=answer.diagnostic_codes,
+                generation_attempts=answer.generation_attempts,
+                versions=answer.versions,
             )
             if answer.status in {"model_unavailable", "invalid_citations"}:
                 result["error"] = answer.status
@@ -170,6 +179,13 @@ async def evaluate_case(
     except (httpx.HTTPError, ValueError, KeyError) as error:
         # Do not echo request URLs/queries or server bodies into operational diagnostics.
         result.update(error=type(error).__name__, status="request_failed", page_recall=0.0)
+        if isinstance(error, httpx.HTTPStatusError):
+            result["diagnostic_codes"] = [
+                error.response.headers.get("X-Diagnostic-Code", "api_request_failed")
+                if error.response.headers.get("X-Diagnostic-Code")
+                in {"retrieval_unavailable", "workflow_unavailable"}
+                else "api_request_failed"
+            ]
     result["duration_ms"] = round((perf_counter() - started) * 1000)
     return result
 
@@ -183,6 +199,13 @@ def summarize(results: list[dict], mode: str) -> dict:
         "cases": len(results),
         "failures": sum(item["error"] is not None for item in results),
         "status_counts": dict(Counter(item["status"] for item in results)),
+        "diagnostic_counts": dict(
+            Counter(code for item in results for code in item.get("diagnostic_codes", []))
+        ),
+        "false_confident_answer_rate": sum(item["status"] == "grounded" for item in negatives)
+        / len(negatives)
+        if negatives and mode == "answers"
+        else None,
         "mean_expected_page_recall_at_k": statistics.mean(
             item.get("page_recall", 0.0) for item in positives
         )
@@ -225,6 +248,10 @@ async def run(args, transport: httpx.AsyncBaseTransport | None = None) -> dict:
         after = await corpus_snapshot(client)
         if after != snapshot:
             raise ValueError("Corpus changed during evaluation; rerun against a stable snapshot.")
+        after_health = await client.get("/api/health")
+        after_health.raise_for_status()
+        if after_health.json()["dependencies"]["mcp"].get("configuration", {}) != configuration:
+            raise ValueError("Model/retrieval configuration changed during evaluation.")
     return {
         "created_at": datetime.now(UTC).isoformat(),
         "mode": args.mode,
@@ -253,7 +280,9 @@ def main() -> int:
             print(str(error))
         return 2
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    args.output.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n"
+    )
     print(f"Wrote {args.output}")
     if args.command == "evaluate":
         print(json.dumps(report["metrics"], ensure_ascii=True, indent=2))

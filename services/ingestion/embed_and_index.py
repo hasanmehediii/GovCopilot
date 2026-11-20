@@ -16,6 +16,7 @@ from services.ingestion.manifest import read_manifest
 from services.ingestion.pdf_sandbox import write_extraction
 from services.ingestion.reviewed_text import load_reviewed_pages
 from services.rag.embeddings import embed
+from services.rag.indexes import invalidate_indexes
 
 
 def extract_pages_sandboxed(
@@ -39,6 +40,7 @@ def purge_deapproved_sources(approved_ids: set[str]) -> list[str]:
         indexed = session.scalars(select(Document)).all()
         for doc in indexed:
             if doc.id not in approved_ids:
+                invalidate_indexes(session)
                 session.execute(delete(Chunk).where(Chunk.document_id == doc.id))
                 session.delete(doc)
                 purged.append(doc.id)
@@ -51,8 +53,8 @@ async def ingest_row(row: dict) -> dict:
     checksum = hashlib.sha256(path.read_bytes()).hexdigest()
     if checksum.lower() != row["sha256"].lower():
         raise ValueError(f"Checksum mismatch for {row['source_id']}.")
-    embedding_model = settings.embedding_model if settings.enable_embeddings else None
-    if settings.enable_embeddings and settings.embedding_dimensions != 1024:
+    embedding_model = settings.embedding_model if settings.legacy_embedding_ingest else None
+    if settings.legacy_embedding_ingest and settings.embedding_dimensions != 1024:
         raise ValueError("This schema uses 1024-dimensional BGE-M3 embeddings.")
     text_sha256 = (row.get("reviewed_text_sha256") or "").lower() or None
     reviewed_pages = None
@@ -66,7 +68,9 @@ async def ingest_row(row: dict) -> dict:
             raise ValueError("Source ID already has different content. Give each edition a new ID.")
         if (
             existing
-            and existing.embedding_model == embedding_model
+            and (
+                not settings.legacy_embedding_ingest or existing.embedding_model == embedding_model
+            )
             and existing.text_sha256 == text_sha256
         ):
             metadata_changed = (
@@ -78,6 +82,7 @@ async def ingest_row(row: dict) -> dict:
             if not metadata_changed:
                 return {"source_id": row["source_id"], "status": "unchanged"}
             with Session(get_engine()) as update_session, update_session.begin():
+                invalidate_indexes(update_session)
                 doc = update_session.get(Document, row["source_id"])
                 doc.title = row["title"]
                 doc.agency = row["agency"]
@@ -91,10 +96,11 @@ async def ingest_row(row: dict) -> dict:
         pages = extract_pages_sandboxed(path, expected_language=language)
     passages = list(chunk_pages(pages))
     vectors = []
-    if settings.enable_embeddings:
+    if settings.legacy_embedding_ingest:
         for offset in range(0, len(passages), 8):
             vectors.extend(await embed([text for _, text in passages[offset : offset + 8]]))
     with Session(get_engine()) as session, session.begin():
+        invalidate_indexes(session)
         existing = session.get(Document, row["source_id"])
         if existing:
             session.execute(delete(Chunk).where(Chunk.document_id == existing.id))

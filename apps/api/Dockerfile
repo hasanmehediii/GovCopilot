@@ -21,6 +21,7 @@ FROM ocr AS test
 USER root
 RUN uv sync --frozen --no-editable
 COPY eval ./eval
+COPY data/source_register.csv ./data/source_register.csv
 COPY docker-compose.yml .dockerignore ./
 USER app
 CMD ["python", "-m", "pytest", "-q"]

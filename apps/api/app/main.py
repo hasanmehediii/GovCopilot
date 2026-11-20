@@ -142,10 +142,14 @@ async def trace_request(request: Request, call_next):
 
 @app.exception_handler(HTTPException)
 async def http_error(request: Request, error: HTTPException):
+    diagnostic = (error.headers or {}).get("X-Diagnostic-Code")
     return JSONResponse(
         status_code=error.status_code,
         content={
-            "error": {"message": error.detail, "trace_id": request.state.trace_id},
+            "error": {
+                "message": error.detail, "trace_id": request.state.trace_id,
+                **({"code": diagnostic} if diagnostic else {}),
+            },
         },
         # Keep headers such as Allow (405) or Retry-After.
         headers=getattr(error, "headers", None),

@@ -1,0 +1,19 @@
+{
+  "release_approved": false,
+  "review": {
+    "cases": 68,
+    "approved": 0,
+    "human_approved": 0,
+    "label_review_complete": false,
+    "human_review_complete": false
+  },
+  "blockers": [
+    "heldout_retrieval_target_not_met",
+    "human_label_review_pending",
+    "hybrid_benchmark_pending",
+    "hybrid_rerank_benchmark_pending",
+    "independent_answer_release_review_required",
+    "independent_holdout_pending",
+    "selected_retrieval_target_not_met"
+  ]
+}

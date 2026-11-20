@@ -1,0 +1,128 @@
+{
+  "CAB-008": {
+    "embedding_model": null,
+    "indexed_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "pdf_sha256": "48f9cf6cc537f6842a95476fc7b3729380801c4c518caacfce4b253a91367608",
+    "reviewed_text_sha256": "76b595a8a7c801b5fdb82446051286a0564808e4350ba688894d212059cd1cf8"
+  },
+  "MOPA-001": {
+    "embedding_model": null,
+    "indexed_pages": [
+      1,
+      2
+    ],
+    "pdf_sha256": "528c911ed6970387fa89c5e965fb5c51bebce4c38723ef229a5fb143cc2a483c",
+    "reviewed_text_sha256": "58a3010ea8fc321502c3ea28e95d8a6249dd1cefdda670833e96bb8e3fadbcde"
+  },
+  "MOPA-002": {
+    "embedding_model": null,
+    "indexed_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40
+    ],
+    "pdf_sha256": "970ee60125270ec8d661a43b86f86a2c3d31ed23cb594361395c549116fb6a43",
+    "reviewed_text_sha256": "d5bcc1a9f45a6940f565f98a269874744b5cc6b7d54fa9e6ec2d23220cdcee7a"
+  },
+  "MOPA-003": {
+    "embedding_model": null,
+    "indexed_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "pdf_sha256": "60b97dfceedf1bc3162f01b61ae7769799ab11fdb652630a061eceab0ba472dc",
+    "reviewed_text_sha256": "f49fa677b8e46b67f6e9ba4dbdc7103619a86b11c03ca6b9f1c3967bf45929c1"
+  },
+  "MOPA-004": {
+    "embedding_model": null,
+    "indexed_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "pdf_sha256": "7ff0f7de52bf39ce974fa4afd840808e3738c444f94bfe6462269c4931b3eeb1",
+    "reviewed_text_sha256": "c01637976a5ca1197df7aeff2b2f26a84abaee311f281617143c4487e56a4c15"
+  },
+  "MOPA-005": {
+    "embedding_model": null,
+    "indexed_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "pdf_sha256": "2a5f695c9ecae4ac0ac82712a5985267ce0c1f6341dedf61ccb14583a8f84bb8",
+    "reviewed_text_sha256": "cacf58644c2a313358a4c0b4abd886fd430628cd9d8a542af8fa0dfbcefabc97"
+  }
+}

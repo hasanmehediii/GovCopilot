@@ -349,9 +349,12 @@ npm.cmd run dev
 ```
 
 Prepare PDFs and run ingestion as below. Switching databases does not copy the
-old corpus. Re-ingest after enabling embeddings. The schema expects
-**1024-dimensional BGE-M3 vectors**; other dimensions require schema/index changes.
-Model changes require re-embedding. Ollama generation also works with SQLite
+old corpus. Pin `EMBEDDING_MODEL_REVISION` to the actual Ollama model digest, run
+`npm run index:build`, then explicitly `npm run index:activate -- --index-id ID`.
+The active profile must match the configured backend, revision, dimensions and
+preprocessing. Each changed profile builds a separate vector space; old vectors
+are retained. See the [Phase 1 runbook](docs/guideline/phase1-runbook.md).
+Ollama generation also works with SQLite
 lexical retrieval while `ENABLE_EMBEDDINGS=false`.
 
 ## Prepare and index source documents
@@ -451,7 +454,9 @@ incompatible OS locks. Follow the
 
 Run local setup first to generate `.env` and credentials. Stop host development
 processes to free ports 3000, 3001, and 8000; free 11434 if native Ollama is running.
-For dense retrieval, set `ENABLE_EMBEDDINGS=true` before starting:
+For dense retrieval, provision and activate a compatible versioned index, then
+set `ENABLE_EMBEDDINGS=true` before starting. Pass the pinned embedding profile
+to both Python services; see the [Phase 1 runbook](docs/guideline/phase1-runbook.md).
 
 ```powershell
 docker compose --profile app up --build -d
@@ -558,6 +563,9 @@ review new options when updating. Never commit `.env` or passwords.
 | `OLLAMA_TIMEOUT_SECONDS` | `160`; bounded model-request timeout |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` | `bge-m3`, `1024` |
 | `ENABLE_EMBEDDINGS` | `false`; opt in after pulling the model |
+| `EMBEDDING_BACKEND`, `EMBEDDING_MODEL_REVISION` | `ollama` or `sentence_transformers`; pin the artifact revision before building a versioned index |
+| `ENABLE_RERANKER`, `RERANKER_REVISION` | Disabled by default; explicitly provision a pinned candidate before comparison |
+| `ANSWER_REPAIR_ENABLED`, `ANSWER_TIME_BUDGET_SECONDS` | Optional one repair inside the original generation budget |
 | `REDIS_URL` | Optional connection; include the generated password for Docker Redis |
 | `POSTGRES_PASSWORD`, `REDIS_PASSWORD` | Generated when absent/empty; required by Compose infrastructure |
 | `CORS_ORIGINS` | JSON list of allowed local web origins |

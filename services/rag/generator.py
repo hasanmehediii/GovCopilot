@@ -1,17 +1,25 @@
+import asyncio
 import json
 
 import httpx
-from httpx import HTTPError, TimeoutException
+from httpx import HTTPError, HTTPStatusError, TimeoutException
 from pydantic import ValidationError
 
 from services.common.config import get_settings
 from services.common.contracts import AskResponse, SearchResult
+from services.rag.diagnostics import GroundingError, unique_codes
 from services.rag.groq import generate_content
 from services.rag.guardrails import (
     GroundedOutput,
     check_claim_grounding,
     check_numbers_supported,
     validate_citations,
+)
+from services.rag.provenance import (
+    PIPELINE_VERSION,
+    dependency_lock_sha256,
+    digest_text,
+    runtime_source_sha256,
 )
 
 NOT_FOUND_ANSWER = {
@@ -49,16 +57,55 @@ def _language(language: str) -> str:
 
 
 async def generate_answer(question: str, language: str, search: SearchResult) -> AskResponse:
-    base = dict(language=language, evidence=search.evidence, warnings=search.warnings)
+    settings = get_settings()
+    versions = {
+        **search.versions,
+        "pipeline": PIPELINE_VERSION,
+        "runtime_source_sha256": runtime_source_sha256(),
+        "dependency_lock_sha256": dependency_lock_sha256(),
+        "prompt_sha256": digest_text(SYSTEM_PROMPT),
+        "generation_config_sha256": digest_text(
+            json.dumps(
+                {
+                    "repair_enabled": settings.answer_repair_enabled,
+                    "time_budget": settings.answer_time_budget_seconds,
+                    "groq_timeout": settings.groq_timeout_seconds,
+                    "ollama_timeout": settings.ollama_timeout_seconds,
+                    "temperature": 0,
+                    "groq_max_completion_tokens": 2048,
+                    "ollama_num_ctx": settings.ollama_num_ctx,
+                },
+                sort_keys=True,
+            )
+        ),
+        "answer_provider": settings.answer_provider,
+        "answer_model": settings.groq_model
+        if settings.answer_provider == "groq"
+        else settings.ollama_model,
+    }
+    base = dict(
+        language=language, evidence=search.evidence, warnings=search.warnings, versions=versions
+    )
+    codes = list(search.diagnostic_codes)
+    attempts = 0
+
+    def result(answer: str, status: str, code: str | None = None, **extra) -> AskResponse:
+        return AskResponse(
+            **{**base, **extra},
+            answer=answer,
+            status=status,
+            diagnostic_codes=unique_codes(codes, [code] if code else []),
+            generation_attempts=attempts,
+        )
+
     if not search.evidence:
-        return AskResponse(answer=NOT_FOUND_ANSWER[_language(language)], status="not_found", **base)
+        return result(NOT_FOUND_ANSWER[_language(language)], "not_found", "no_evidence")
     # Short ids: a small model copies "E2" reliably, a 64-character hash less so.
     short_ids = {f"E{index}": item.chunk_id for index, item in enumerate(search.evidence, 1)}
     excerpts = [
         {"id": short_id, "title": item.title, "page": item.page, "text": item.text}
         for short_id, item in zip(short_ids, search.evidence, strict=True)
     ]
-    settings = get_settings()
     try:
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT.replace("{language}", language)},
@@ -69,57 +116,121 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
                 ),
             },
         ]
-        if settings.answer_provider == "groq":
-            raw_content = await generate_content(messages)
-        else:
-            raw_content = await _ollama_content(settings, messages)
-        if not raw_content:
-            raise ValueError("Empty or null response content from the answer model.")
-        try:
-            output = GroundedOutput.model_validate_json(raw_content)
-        except ValidationError:
-            output = GroundedOutput.model_validate(json.loads(raw_content, strict=False))
-        if not output.citations or output.answer.strip().upper().startswith("NOT_FOUND"):
-            # The model abstained. Its free text is not shown: it is unsupported by definition.
-            return AskResponse(
-                answer=NO_ANSWER_IN_EXCERPTS[_language(language)], status="not_found", **base
-            )
-        # Deduplicate citations and normalize IDs like [E1], e1 -> E1
-        deduped_citations = []
-        seen_citations = set()
-        for citation in output.citations:
-            norm_id = citation.chunk_id.strip().strip("[]").upper()
-            citation.chunk_id = short_ids.get(norm_id, citation.chunk_id)
-            pair = (citation.chunk_id, citation.quote.strip())
-            if pair not in seen_citations:
-                seen_citations.add(pair)
-                deduped_citations.append(citation)
-        output.citations = deduped_citations
-
-        citations = validate_citations(output, search.evidence)
-        check_numbers_supported(output.answer, citations, question)
-        check_claim_grounding(output.answer, citations)
-        return AskResponse(answer=output.answer, citations=citations, status="grounded", **base)
-    except (getattr(httpx, "TimeoutException", TimeoutException), TimeoutException):
-        return AskResponse(
-            answer=MODEL_TIMEOUT_ANSWER[_language(language)],
-            status="model_unavailable",
+        budget = settings.answer_time_budget_seconds or (
+            settings.groq_timeout_seconds
+            if settings.answer_provider == "groq"
+            else settings.ollama_timeout_seconds
+        )
+        async with asyncio.timeout(budget):
+            for attempt in range(2 if settings.answer_repair_enabled else 1):
+                attempts += 1
+                try:
+                    raw = (
+                        await generate_content(messages)
+                        if settings.answer_provider == "groq"
+                        else await _ollama_content(settings, messages)
+                    )
+                    output = _parse_output(raw)
+                    if not output.citations or output.answer.strip().upper().startswith(
+                        "NOT_FOUND"
+                    ):
+                        return result(
+                            NO_ANSWER_IN_EXCERPTS[_language(language)],
+                            "not_found",
+                            "model_abstained",
+                        )
+                    citations = _validated_citations(output, short_ids, search, question)
+                    if attempt:
+                        codes.append("answer_repaired")
+                    return result(output.answer, "grounded", citations=citations)
+                except (ValidationError, ValueError, KeyError, TypeError) as error:
+                    code = (
+                        error.code if isinstance(error, GroundingError) else "model_invalid_output"
+                    )
+                    codes.append(code)
+                    if attempt or not settings.answer_repair_enabled:
+                        return result(
+                            "The generated answer failed citation validation. "
+                            "Review the source excerpts.",
+                            "invalid_citations",
+                        )
+                    # Never echo the rejected answer or exception text into feedback.
+                    # The original question/excerpts are unchanged for the only repair call.
+                    messages = [
+                        {
+                            **messages[0],
+                            "content": messages[0]["content"]
+                            + (
+                                " A previous attempt failed validation (" + code + "). "
+                                "Use only the original excerpts, copy exact supporting quotes, "
+                                "and cover every factual claim. If unsupported, return NOT_FOUND."
+                            ),
+                        },
+                        messages[1],
+                    ]
+    except (TimeoutError, getattr(httpx, "TimeoutException", TimeoutException), TimeoutException):
+        return result(
+            MODEL_TIMEOUT_ANSWER[_language(language)],
+            "model_unavailable",
+            "model_timeout",
             warnings=search.warnings + ["model_timeout"],
-            language=language,
-            evidence=search.evidence,
+        )
+    except HTTPStatusError as error:
+        status = error.response.status_code
+        code = (
+            "model_authentication_failed"
+            if status in (401, 403)
+            else ("model_rate_limited" if status == 429 else "model_http_error")
+        )
+        return result(
+            "Answer model unavailable. Retrieved source excerpts are shown below.",
+            "model_unavailable",
+            code,
         )
     except (getattr(httpx, "HTTPError", HTTPError), HTTPError):
-        return AskResponse(
-            answer="Answer model unavailable. Retrieved source excerpts are shown below.",
-            status="model_unavailable",
-            **base,
+        return result(
+            "Answer model unavailable. Retrieved source excerpts are shown below.",
+            "model_unavailable",
+            "model_transport_error",
         )
-    except (ValidationError, ValueError, KeyError, TypeError):
-        return AskResponse(
-            answer="The generated answer failed citation validation. Review the source excerpts.",
-            status="invalid_citations",
-            **base,
-        )
+
+
+def _parse_output(raw: str) -> GroundedOutput:
+    if not raw:
+        raise ValueError("Empty model output")
+    try:
+        return GroundedOutput.model_validate_json(raw)
+    except ValidationError:
+        return GroundedOutput.model_validate(json.loads(raw, strict=False))
+
+
+def _validated_citations(output, short_ids, search, question):
+    seen = set()
+    citations = []
+    known = {item.chunk_id for item in search.evidence}
+    for citation in output.citations:
+        normalized = citation.chunk_id.strip().strip("[]").upper()
+        citation.chunk_id = short_ids.get(normalized, citation.chunk_id)
+        if citation.chunk_id not in known:
+            raise GroundingError("citation_unknown_id", "Unknown citation")
+        pair = (citation.chunk_id, citation.quote.strip())
+        if pair not in seen:
+            seen.add(pair)
+            citations.append(citation)
+    output.citations = citations
+    try:
+        validated = validate_citations(output, search.evidence)
+    except ValueError as error:
+        raise GroundingError("citation_quote_invalid", "Citation validation failed") from error
+    try:
+        check_numbers_supported(output.answer, validated, question)
+    except ValueError as error:
+        raise GroundingError("unsupported_number", "Unsupported number") from error
+    try:
+        check_claim_grounding(output.answer, validated)
+    except ValueError as error:
+        raise GroundingError("unsupported_claim", "Unsupported claim") from error
+    return validated
 
 
 async def _ollama_content(settings, messages: list[dict]) -> str:
@@ -138,5 +249,9 @@ async def _ollama_content(settings, messages: list[dict]) -> str:
             },
         )
         response.raise_for_status()
-        msg = response.json().get("message") or {}
-        return msg.get("content")
+        payload = response.json()
+        msg = payload.get("message") if isinstance(payload, dict) else None
+        content = msg.get("content") if isinstance(msg, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("Empty or invalid model output.")
+        return content

@@ -38,10 +38,17 @@ async def generate_content(messages: list[dict]) -> str:
             },
         )
         response.raise_for_status()
-        choices = response.json().get("choices") or []
-        if not choices or choices[0].get("finish_reason") == "length":
+        payload = response.json()
+        choices = payload.get("choices") if isinstance(payload, dict) else None
+        if (
+            not isinstance(choices, list)
+            or not choices
+            or not isinstance(choices[0], dict)
+            or choices[0].get("finish_reason") == "length"
+        ):
             raise ValueError("Missing or truncated model output.")
-        content = choices[0]["message"]["content"]
+        message = choices[0].get("message")
+        content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str) or not content.strip():
             raise ValueError("Empty model output.")
         return content

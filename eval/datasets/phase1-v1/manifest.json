@@ -1,0 +1,343 @@
+{
+  "schema_version": 1,
+  "name": "phase1-v1",
+  "classification": "public",
+  "cases_file": "cases.jsonl",
+  "cases_sha256": "409604c5fb49b5ac0ec39237057a28702d18b1c8808fa5f1eb4862d6a8322004",
+  "corpus_file": "corpus.json",
+  "corpus_sha256": "c50a53dbeed9482358467c18e80a19aa4badc6911a9acfeb84fb7925663390df",
+  "document_families": {
+    "MOPA-001": "training-2023",
+    "MOPA-002": "training-2023",
+    "MOPA-003": "internship-2023",
+    "MOPA-004": "trainer-pool-2022",
+    "MOPA-005": "email-2018",
+    "CAB-008": "social-media-2019"
+  },
+  "label_status": "candidate_pending_independent_review",
+  "holdout_status": "provisional_previously_inspected",
+  "holdout_note": "Legacy questions and source material were previously inspected. Grouped splits prevent amendment/translation leakage inside this dataset but do not establish a genuinely unseen release holdout. Do not tune using validation/test results.",
+  "assignments": {
+    "QA-MOPA-003-01": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-003-01-EN": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-003-02": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-003-02-EN": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-003-03": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-003-03-EN": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-003-04": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-003-04-EN": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-003-05": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-003-05-EN": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-CAB-008-01": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-CAB-008-01-EN": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-CAB-008-02": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-CAB-008-02-EN": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-CAB-008-03": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-CAB-008-03-EN": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-CAB-008-04": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-CAB-008-04-EN": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-005-01": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-005-01-EN": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-005-02": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-005-02-EN": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-005-03": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-005-03-EN": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-005-04": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-005-04-EN": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-004-01": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-004-01-EN": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-004-02": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-004-02-EN": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-004-03": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-004-03-EN": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-004-04": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-004-04-EN": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-001-01": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-001-01-EN": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-001-02": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-001-02-EN": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-001-03": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "QA-MOPA-001-03-EN": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-001": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-001-EN": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-002": {
+      "family": "out-of-corpus",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-002-EN": {
+      "family": "out-of-corpus",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-003": {
+      "family": "out-of-corpus",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-003-EN": {
+      "family": "out-of-corpus",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-004": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-004-EN": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-005": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-005-EN": {
+      "family": "email-2018",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-006": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-006-EN": {
+      "family": "trainer-pool-2022",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-007": {
+      "family": "out-of-corpus",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-007-EN": {
+      "family": "out-of-corpus",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-008": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-008-EN": {
+      "family": "internship-2023",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-009": {
+      "family": "out-of-corpus",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-009-EN": {
+      "family": "out-of-corpus",
+      "split": "dev",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-010": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "UNANS-010-EN": {
+      "family": "social-media-2019",
+      "split": "validation",
+      "label_origin": "assistant_candidate"
+    },
+    "P1-MOPA-002-01": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "P1-MOPA-002-01-EN": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "P1-MOPA-002-02": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    },
+    "P1-MOPA-002-02-EN": {
+      "family": "training-2023",
+      "split": "test",
+      "label_origin": "assistant_candidate"
+    }
+  },
+  "source_register_sha256": "090fed9b6a3c2e170b4361dac899a1606d29ba4c7c7bb4b72719d96b450ec704"
+}
