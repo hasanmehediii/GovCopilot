@@ -1,5 +1,9 @@
 # Phase 1 implementation ও যাচাই — ২০ নভেম্বর ২০২৬
 
+**পরবর্তী যাচাই:** [Independent engineering review](phase1-independent-review-2026-11-20.md)
+records additional fixes, passing hosted CI and an actual candidate answer run
+with provider-limit failures. This file retains the earlier implementation evidence.
+
 **অবস্থা:** Phase 1-এর runtime, index lifecycle, evaluation ও review-gate code বাস্তবায়িত। সম্পূর্ণ Phase 1 release acceptance এখনো হয়নি: বাস্তব BGE comparison, স্বাধীন label/answer review এবং unseen holdout বাকি। সরকারি production readiness দাবি করা হচ্ছে না।
 
 Root [AGENT.md](../../AGENT.md)-এ project context ও architecture আছে। পরিচালনার command [runbook](../guideline/phase1-runbook.md)-এ; পরের সেশনের AI review-এর কাজ [handoff](../guideline/phase1-review-handoff.md)-এ।

@@ -51,9 +51,11 @@ these corrections. Secrets, PDFs, databases, caches and model assets are exclude
   evidence; neither is counted as a passing test.
 
 Local Docker Engine was unavailable. PostgreSQL, container fencing and installed
-OCR/font checks are skipped locally; hosted CI is needed to exercise its
-disposable PostgreSQL and Linux Docker/OCR environments. No test was pointed at
-the live Neon database.
+OCR/font checks are skipped locally. [Hosted CI run 44771569635](https://github.com/hasanmehediii/GovCopilot/actions/runs/44771569635)
+passed **all nine jobs** on implementation commit `bbfd185`: Python 3.11/3.13,
+disposable PostgreSQL, frontend, workflow/Compose validation, and API/OCR/test/web
+container checks. Subsequent changes contain only review documentation/artifacts.
+No test was pointed at the live Neon database.
 
 ## Measured acceptance gaps
 
@@ -68,13 +70,32 @@ Fresh [comparison](../../eval/reports/phase1-review-comparison.json) and
 | Model provisioning | No torch, transformers or sentence-transformers installed; no compatible active index |
 | Label reviews | 0/68 approved; existing pending template preserved |
 | Independent holdout | Pending; current splits contain previously inspected material |
-| Full actual answer benchmark and human/domain answer approval | Pending |
+| Actual candidate answer benchmark | 68 cases executed; 40 failures (37 provider rate limits, 3 rejected outputs) |
+| Human/domain answer approval | Pending; hash-bound review template prepared |
 | Release approval | `false` |
 
 These are candidate page-label measurements on an isolated SQLite public corpus,
-not PostgreSQL production performance or proof of answer correctness. The earlier
-single-sample model smoke report remains historical evidence, not a new full
-answer evaluation. Defaults remain lexical, with repair and reranking opt-in.
+not PostgreSQL production performance or proof of answer correctness. Defaults
+remain lexical, with repair and reranking opt-in.
+
+The new [public API/MCP/Groq smoke](../../eval/reports/phase1-review-smoke.json)
+passed on schema `0005`, with six documents, matching PDF hash, one grounded
+sample and zero model calls for empty evidence. The separate
+[68-case answer report](../../eval/reports/phase1-review-answers.json) records
+3 grounded answers, 25 abstentions, 3 invalid outputs (two `model_invalid_output`,
+one `unsupported_claim`) and 37 `model_rate_limited` failures. This run used paced
+requests but still exceeded the configured provider's available quota. Model
+processes were stopped after the run; no automatic retry or configuration change
+was made. These results are not a completed quality benchmark. Its observed zero
+false-confident-answer rate includes unavailable calls and must not be presented
+as proof of reliable abstention or legal correctness.
+
+[The review template](../../eval/reports/phase1-review-reviews.pending.json) binds
+all labels and actual answer rows to their hashes; every approval remains pending.
+The release gate was rerun with these actual artifacts and rejects the failures,
+insufficient answer coverage and missing human reviews. Before repeating the
+benchmark, provision an evaluation quota/account that does not compete with the
+deployed service, and stop or defer the run when quota is unavailable.
 
 ## Deployment decision
 
@@ -91,11 +112,12 @@ problem. Additive DDL alone does not establish a no-downtime rollout.
 
 Required before promotion:
 
-1. Complete model comparison, independent label/answer review and a genuinely
-   unseen holdout. Resolve the measured English retrieval gap without tuning on
-   the held-out test set or relaxing grounding checks.
-2. Verify the hosted CI run on this branch, including PostgreSQL migration round
-   trips, container tests and OCR.
+1. Complete model comparison, a successful answer benchmark within provider
+   quota, independent label/answer review and a genuinely unseen holdout. Resolve
+   the measured English retrieval gap without tuning on the held-out test set or
+   relaxing grounding checks.
+2. Preserve the passing hosted CI evidence; rerun affected checks if runtime,
+   migrations, container configuration or dependencies change.
 3. Rehearse against a separate database a compatibility deployment based on the
    old release, accepting both the explicitly verified `0004` and additive `0005`
    schemas. Deploy and verify that bridge before applying `0005` to a shared live
@@ -109,3 +131,6 @@ Read-only checks of the existing Vercel deployment returned `/ask` HTTP 200,
 `/api/health` HTTP 200 and `/api/ready` HTTP 200 with `status=ready`. The first health
 request timed out; a later retry succeeded. No deployed environment, live schema,
 corpus, audit anchor or hosting setting was changed by this review.
+The model benchmark did consume quota on the existing Groq account. Readiness
+checks query model availability, not completion quota; they do not prove that
+deployed generation is available while that quota is exhausted.

@@ -1,5 +1,11 @@
 # Phase 1: পরের সেশনের independent review
 
+**Engineering follow-up:** [Independent review](../status/phase1-independent-review-2026-11-20.md)
+and `eval/reports/phase1-review-*` now contain fresh comparison, API/MCP/model smoke,
+actual candidate answers, a hash-bound pending review template and a failed release
+gate. Hosted CI passed; model quota, source/answer approvals and unseen holdout
+remain unresolved. Do not repeat the full model run on quota shared with deployment.
+
 ব্যবহারকারীর নির্দেশ: অন্য একটি সেশনে AI review হবে। এই সেশনে কোনো label/answer approval দেওয়া হয়নি। AI review-এর পরিচয় `reviewer_kind=ai` হবে; মানব/domain sign-off হিসেবে লেখা যাবে না।
 
 1. [AGENT.md](../../AGENT.md), [Phase 1 runbook](phase1-runbook.md) এবং [বর্তমান প্রমাণ](../status/phase1-implementation-2026-11-20.md) পড়ুন।

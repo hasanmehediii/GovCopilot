@@ -8,11 +8,13 @@
     "human_review_complete": false
   },
   "blockers": [
+    "answer_benchmark_failures",
+    "answer_coverage_target_not_met",
     "heldout_retrieval_target_not_met",
+    "human_answer_review_pending",
     "human_label_review_pending",
     "hybrid_benchmark_pending",
     "hybrid_rerank_benchmark_pending",
-    "independent_answer_release_review_required",
     "independent_holdout_pending",
     "selected_retrieval_target_not_met"
   ]
