@@ -25,6 +25,7 @@ from services.common.database import get_engine, schema_status
 from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
 from services.ingestion.job_contracts import AcquisitionRequest
 from services.rag.diagnostics import RetrievalUnavailable
+from services.rag.embeddings import local_assets_available
 from services.rag.groq import model_status as groq_model_status
 from services.rag.indexes import active_index, compatible_index
 
@@ -109,14 +110,11 @@ async def dependency_status() -> dict:
                     "detail": "Build and activate a compatible pinned embedding index.",
                 }
         if settings.enable_embeddings and settings.embedding_backend == "sentence_transformers":
-            cached = (
-                settings.local_model_cache
-                / ("models--" + settings.embedding_model.replace("/", "--"))
-                / "snapshots"
-                / settings.embedding_model_revision
-            )
             local_embeddings = bool(
-                importlib.util.find_spec("sentence_transformers") and cached.is_dir()
+                importlib.util.find_spec("sentence_transformers") and local_assets_available(
+                    settings.embedding_model, settings.embedding_model_revision,
+                    settings.local_model_cache,
+                )
             )
             if hosted is not None:
                 return {

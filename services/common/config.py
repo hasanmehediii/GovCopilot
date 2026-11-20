@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     environment: str = "development"
+    evaluation_isolated: bool = False
     database_url: str = "sqlite:///data/local/govcopilot.db"
     database_connect_timeout_seconds: int = Field(default=10, ge=3, le=60)
     mcp_url: str = "http://127.0.0.1:3001/mcp"
@@ -20,6 +21,7 @@ class Settings(BaseSettings):
     mcp_port: int = 3001
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:3b"
+    ollama_model_revision: str = ""
     ollama_timeout_seconds: float = Field(default=160.0, ge=5.0, le=300.0)
     ollama_num_ctx: int = Field(default=8192, ge=2048, le=32768)
     answer_provider: Literal["ollama", "groq"] = "ollama"

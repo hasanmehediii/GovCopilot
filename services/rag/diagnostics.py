@@ -15,5 +15,9 @@ class LocalInferenceBusy(RuntimeError):
     """A timed-out local inference may still occupy the bounded CPU worker."""
 
 
+class ModelRevisionMismatch(RuntimeError):
+    """The selected local model does not match the evaluation/deployment pin."""
+
+
 def unique_codes(*groups: list[str]) -> list[str]:
     return list(dict.fromkeys(code for group in groups for code in group))

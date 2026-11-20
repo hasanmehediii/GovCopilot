@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 
 import httpx
 from httpx import HTTPError, HTTPStatusError, TimeoutException
@@ -7,7 +8,7 @@ from pydantic import ValidationError
 
 from services.common.config import get_settings
 from services.common.contracts import AskResponse, SearchResult
-from services.rag.diagnostics import GroundingError, unique_codes
+from services.rag.diagnostics import GroundingError, ModelRevisionMismatch, unique_codes
 from services.rag.groq import generate_content
 from services.rag.guardrails import (
     GroundedOutput,
@@ -79,6 +80,8 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
             )
         ),
         "answer_provider": settings.answer_provider,
+        "answer_model_revision": settings.ollama_model_revision or "unverified"
+        if settings.answer_provider == "ollama" else "provider_managed",
         "answer_model": settings.groq_model
         if settings.answer_provider == "groq"
         else settings.ollama_model,
@@ -175,6 +178,11 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
             "model_timeout",
             warnings=search.warnings + ["model_timeout"],
         )
+    except ModelRevisionMismatch:
+        return result(
+            "Answer model revision differs from its configured pin. Review the source excerpts.",
+            "model_unavailable", "model_revision_mismatch",
+        )
     except HTTPStatusError as error:
         status = error.response.status_code
         code = (
@@ -235,6 +243,8 @@ def _validated_citations(output, short_ids, search, question):
 
 async def _ollama_content(settings, messages: list[dict]) -> str:
     async with httpx.AsyncClient(timeout=settings.ollama_timeout_seconds) as client:
+        if settings.ollama_model_revision:
+            await _verify_answer_revision(client, settings)
         response = await client.post(
             settings.ollama_base_url + "/api/chat",
             json={
@@ -249,9 +259,27 @@ async def _ollama_content(settings, messages: list[dict]) -> str:
             },
         )
         response.raise_for_status()
+        if settings.ollama_model_revision:
+            await _verify_answer_revision(client, settings)
         payload = response.json()
         msg = payload.get("message") if isinstance(payload, dict) else None
         content = msg.get("content") if isinstance(msg, dict) else None
         if not isinstance(content, str) or not content.strip():
             raise ValueError("Empty or invalid model output.")
         return content
+
+
+async def _verify_answer_revision(client, settings) -> None:
+    expected = settings.ollama_model_revision.removeprefix("sha256:")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise ModelRevisionMismatch("Pin the exact local answer model digest")
+    response = await client.get(settings.ollama_base_url + "/api/tags")
+    response.raise_for_status()
+    payload = response.json()
+    models = payload.get("models", []) if isinstance(payload, dict) else []
+    matched = [
+        item for item in models if isinstance(item, dict)
+        and item.get("name") in {settings.ollama_model, settings.ollama_model + ":latest"}
+    ]
+    if not matched or str(matched[0].get("digest", "")).removeprefix("sha256:") != expected:
+        raise ModelRevisionMismatch("Local answer model digest mismatch")

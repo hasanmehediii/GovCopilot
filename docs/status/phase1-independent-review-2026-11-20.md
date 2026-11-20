@@ -1,5 +1,9 @@
 # Phase 1 independent engineering review — 20 November 2026
 
+This records the initial findings. See the [follow-up](phase1-followup-2026-11-20.md)
+for the corrected v3 labels, quota-safe runner, compatibility bridge and new local
+evaluation work. The measurements below remain historical evidence.
+
 Branch: `fix/phase1-verification`, based on `dev` / `fbba567`.
 
 Phase 1 is **not complete**. The existing runtime, index lifecycle and evaluation

@@ -83,6 +83,34 @@ async def test_second_invalid_attempt_is_never_published(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("changed", [False, True])
+async def test_local_answer_digest_is_checked_before_and_after_generation(monkeypatch, changed):
+    settings = get_settings()
+    settings.ollama_model_revision = "sha256:" + "a" * 64
+    calls = []
+
+    def provider(request):
+        calls.append(request.url.path)
+        if request.url.path == "/api/chat":
+            return httpx.Response(200, json={"message": {"content": content()}})
+        digest = "b" if changed and calls.count("/api/tags") == 2 else "a"
+        return httpx.Response(200, json={"models": [
+            {"name": settings.ollama_model, "digest": "sha256:" + digest * 64}
+        ]})
+
+    original = httpx.AsyncClient
+    monkeypatch.setattr(generator.httpx, "AsyncClient", lambda **kw: original(
+        transport=httpx.MockTransport(provider), **kw
+    ))
+    result = await generator.generate_answer("deadline?", "en", SearchResult(evidence=[evidence()]))
+    assert calls == ["/api/tags", "/api/chat", "/api/tags"]
+    assert result.status == ("model_unavailable" if changed else "grounded")
+    if changed:
+        assert result.diagnostic_codes == ["model_revision_mismatch"]
+        assert not result.citations
+
+
+@pytest.mark.asyncio
 async def test_repair_shares_original_deadline(monkeypatch):
     settings = get_settings()
     settings.answer_provider = "groq"

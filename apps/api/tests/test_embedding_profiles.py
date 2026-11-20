@@ -5,6 +5,20 @@ from services.common.config import get_settings
 from services.rag import embeddings
 
 
+def test_partial_model_snapshot_is_not_ready(tmp_path):
+    revision = "a" * 40
+    folder = tmp_path / "models--test--model" / "snapshots" / revision
+    folder.mkdir(parents=True)
+    (folder / "config.json").write_text("{}")
+    (folder / "tokenizer.json").write_text("{}")
+    (folder / "pytorch_model.bin.incomplete").write_bytes(b"partial")
+    assert not embeddings.local_assets_available("test/model", revision, tmp_path)
+    (folder / "pytorch_model.bin").touch()
+    assert not embeddings.local_assets_available("test/model", revision, tmp_path)
+    (folder / "pytorch_model.bin").write_bytes(b"synthetic weights")
+    assert embeddings.local_assets_available("test/model", revision, tmp_path)
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("changed", [False, True])
 async def test_ollama_digest_is_checked_before_and_after_embedding(monkeypatch, changed):

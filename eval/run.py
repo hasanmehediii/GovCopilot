@@ -120,6 +120,7 @@ async def evaluate_case(
         "expected_pages": [page.model_dump() for page in case.expected_pages],
         "answerable": case.answerable,
         "error": None,
+        "executed": True,
     }
     try:
         if mode == "retrieval":
@@ -181,6 +182,8 @@ async def evaluate_case(
         result.update(error=type(error).__name__, status="request_failed", page_recall=0.0)
         if isinstance(error, httpx.HTTPStatusError):
             result["diagnostic_codes"] = [
+                "api_rate_limited" if error.response.status_code == 429 else
+                "api_authentication_failed" if error.response.status_code in (401, 403) else
                 error.response.headers.get("X-Diagnostic-Code", "api_request_failed")
                 if error.response.headers.get("X-Diagnostic-Code")
                 in {"retrieval_unavailable", "workflow_unavailable"}
@@ -190,6 +193,50 @@ async def evaluate_case(
     return result
 
 
+def skipped_case(case: GoldenCase, reason: str) -> dict:
+    """Keep every unexecuted case in the denominator without sending another request."""
+    return {
+        "id": case.id,
+        "question": case.question,
+        "language": case.language,
+        "document_id": case.document_id,
+        "top_k": case.top_k,
+        "expected_pages": [page.model_dump() for page in case.expected_pages],
+        "answerable": case.answerable,
+        "status": "not_run",
+        "error": "evaluation_stopped",
+        "executed": False,
+        "diagnostic_codes": [reason],
+        "page_recall": 0.0,
+        "duration_ms": 0,
+    }
+
+
+async def evaluate_cases(client, cases, mode, *, min_interval=0.0, max_answer_requests=10):
+    results = []
+    stopped = None
+    requests = 0
+    last_started = None
+    for case in cases:
+        if mode == "answers" and requests >= max_answer_requests:
+            stopped = stopped or "evaluation_request_budget_exhausted"
+        if stopped:
+            results.append(skipped_case(case, stopped))
+            continue
+        if last_started is not None and min_interval:
+            await asyncio.sleep(max(0, min_interval - (perf_counter() - last_started)))
+        last_started = perf_counter()
+        row = await evaluate_case(client, case, mode)
+        results.append(row)
+        requests += 1
+        if mode == "answers" and set(row.get("diagnostic_codes", [])) & {
+            "model_rate_limited", "model_authentication_failed",
+            "api_rate_limited", "api_authentication_failed",
+        }:
+            stopped = "evaluation_provider_unavailable"
+    return results
+
+
 def summarize(results: list[dict], mode: str) -> dict:
     positives = [item for item in results if item["answerable"]]
     negatives = [item for item in results if not item["answerable"]]
@@ -197,6 +244,8 @@ def summarize(results: list[dict], mode: str) -> dict:
     latency = sorted(item["duration_ms"] for item in results)
     return {
         "cases": len(results),
+        "executed_cases": sum(item.get("executed", True) for item in results),
+        "not_run_cases": sum(not item.get("executed", True) for item in results),
         "failures": sum(item["error"] is not None for item in results),
         "status_counts": dict(Counter(item["status"] for item in results)),
         "diagnostic_counts": dict(
@@ -243,7 +292,16 @@ async def run(args, transport: httpx.AsyncBaseTransport | None = None) -> dict:
         health = await client.get("/api/health")
         health.raise_for_status()
         configuration = health.json()["dependencies"]["mcp"].get("configuration", {})
-        results = [await evaluate_case(client, case, args.mode) for case in cases]
+        if args.mode == "answers" and configuration.get("evaluation_isolated") is not True:
+            raise ValueError(
+                "Answer benchmarks require an isolated evaluation API/MCP. "
+                "Use scripts/phase1_smoke.py with a local model or separate evaluation key."
+            )
+        results = await evaluate_cases(
+            client, cases, args.mode,
+            min_interval=getattr(args, "min_interval_seconds", 0),
+            max_answer_requests=getattr(args, "max_answer_requests", 10),
+        )
         # Ingestion/reindexing during a run invalidates comparability of its metrics.
         after = await corpus_snapshot(client)
         if after != snapshot:
@@ -270,8 +328,12 @@ def main() -> int:
     parser.add_argument("--questions", type=Path, default=ROOT / "eval/golden_qa.jsonl")
     parser.add_argument("--corpus-lock", type=Path, default=ROOT / "eval/results/corpus-lock.json")
     parser.add_argument("--mode", choices=["retrieval", "answers"], default="retrieval")
+    parser.add_argument("--min-interval-seconds", type=float, default=3)
+    parser.add_argument("--max-answer-requests", type=int, default=10)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if not 0 <= args.min_interval_seconds <= 300 or not 1 <= args.max_answer_requests <= 10000:
+        parser.error("Use an interval from 0 to 300 seconds and a positive request budget <=10000")
     try:
         report = asyncio.run(run(args))
     except (OSError, ValueError, httpx.HTTPError) as error:

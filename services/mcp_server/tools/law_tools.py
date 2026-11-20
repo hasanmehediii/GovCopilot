@@ -151,6 +151,7 @@ def system_status() -> dict:
         if settings.enable_embeddings and compatible_index(selected_index)
         else "lexical",
         "configuration": {
+            "evaluation_isolated": settings.evaluation_isolated,
             "pipeline_version": PIPELINE_VERSION,
             "runtime_source_sha256": runtime_source_sha256(),
             "dependency_lock_sha256": dependency_lock_sha256(),
@@ -167,6 +168,8 @@ def system_status() -> dict:
             "retrieval_candidate_k": settings.retrieval_candidate_k,
             "answer_repair_enabled": settings.answer_repair_enabled,
             "answer_provider": settings.answer_provider,
+            "answer_model_revision": settings.ollama_model_revision or "unverified"
+            if settings.answer_provider == "ollama" else "provider_managed",
             "answer_model": settings.groq_model
             if settings.answer_provider == "groq"
             else settings.ollama_model,

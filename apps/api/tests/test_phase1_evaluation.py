@@ -36,6 +36,18 @@ def test_bilingual_dataset_covers_all_sources_and_keeps_amendments_together():
     assert manifest["holdout_status"] != "independent_unseen"
 
 
+def test_source_review_corrections_remain_ai_only():
+    manifest, cases, _ = load_dataset(DEFAULT_DATASET)
+    by_id = {case.id: case for case in cases}
+    assert [page.page for page in by_id["QA-CAB-008-03"].expected_pages] == [5, 6]
+    assert [page.page for page in by_id["P1-MOPA-002-01"].expected_pages] == [3, 4]
+    assert all(case.expected_points for case in cases if case.answerable)
+    reviewed = json.loads((DEFAULT_DATASET.parent / "reviews.ai.json").read_text(encoding="utf-8"))
+    status = review_status(manifest, cases, reviewed)
+    assert status["approved"] == 68 and status["human_approved"] == 0
+    assert status["label_review_complete"] and not status["human_review_complete"]
+
+
 def test_hash_bound_dataset_files_use_git_canonical_lf():
     manifest, _, _ = load_dataset(DEFAULT_DATASET)
     for name in [
@@ -110,7 +122,7 @@ def test_release_gate_reports_real_missing_evidence():
 @pytest.fixture
 def release_evidence():
     # This is synthetic test data only, never written into the real reviews.
-    manifest, all_cases, _ = load_dataset(DEFAULT_DATASET)
+    manifest, all_cases, corpus = load_dataset(DEFAULT_DATASET)
     manifest = copy.deepcopy(manifest)
     manifest["holdout_status"] = "independent_unseen"
     cases = [all_cases[0], next(case for case in all_cases if not case.answerable)]
@@ -129,8 +141,11 @@ def release_evidence():
             "citations_valid": True if case.answerable else None,
             "error": None,
             "versions": {
-                key: code_version()[key]
-                for key in ("runtime_source_sha256", "dependency_lock_sha256")
+                **{key: code_version()[key]
+                   for key in ("runtime_source_sha256", "dependency_lock_sha256")},
+                "answer_provider": "ollama", "answer_model": "synthetic",
+                "answer_model_revision": "sha256:" + "d" * 64,
+                "prompt_sha256": "synthetic-prompt",
             },
         }
         for case in cases
@@ -138,9 +153,15 @@ def release_evidence():
     answers = {
         "mode": "answers",
         "configuration": {
-            key: code_version()[key]
-            for key in ("runtime_source_sha256", "dependency_lock_sha256")
+            **{key: code_version()[key]
+               for key in ("runtime_source_sha256", "dependency_lock_sha256")},
+            "answer_provider": "ollama", "answer_model": "synthetic",
+            "answer_model_revision": "sha256:" + "d" * 64,
+            "prompt_sha256": "synthetic-prompt",
+            "embeddings_enabled": False, "reranker_enabled": False,
         },
+        "corpus": corpus,
+        "corpus_content_sha256": "c" * 64,
         "golden_set_sha256": manifest["cases_sha256"],
         "metrics": {"failures": 0, "false_confident_answer_rate": 0},
         "results": rows,
@@ -162,6 +183,7 @@ def release_evidence():
     report = {
         "dataset_sha256": manifest["cases_sha256"],
         "corpus_sha256": manifest["corpus_sha256"],
+        "corpus_content_sha256": "c" * 64,
         "split": "all",
         "versions": code_version(),
         "variants": {
@@ -233,3 +255,22 @@ def test_false_confident_result_cannot_hide_behind_summary(release_evidence):
     review["answer_reviews"][1]["result_sha256"] = digest_text(json.dumps(row, sort_keys=True))
     assert answers["metrics"]["false_confident_answer_rate"] == 0
     assert "false_confident_answer_limit_exceeded" in release_check(*release_evidence)["blockers"]
+
+
+@pytest.mark.parametrize("kind", ["corpus", "chunks", "model", "prompt", "retrieval"])
+def test_mixed_benchmark_provenance_never_passes(release_evidence, kind):
+    answers = release_evidence[4]
+    if kind == "corpus":
+        answers["corpus"] = {}
+        blocker = "answer_corpus_version_mismatch"
+    elif kind == "chunks":
+        answers["corpus_content_sha256"] = "different-text"
+        blocker = "answer_corpus_version_mismatch"
+    elif kind in {"model", "prompt"}:
+        key = "answer_model_revision" if kind == "model" else "prompt_sha256"
+        answers["results"][0]["versions"][key] = "different-version"
+        blocker = "answer_model_prompt_version_mismatch"
+    else:
+        answers["configuration"]["reranker_enabled"] = True
+        blocker = "answer_retrieval_configuration_mismatch"
+    assert blocker in release_check(*release_evidence)["blockers"]

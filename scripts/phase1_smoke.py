@@ -1,12 +1,14 @@
-"""Start isolated API/MCP processes and verify public corpus + real hosted inference.
+"""Start isolated API/MCP processes and verify public corpus + actual inference.
 
 Requires a migrated, ingested SQLite benchmark database. Does not migrate, ingest,
-edit .env, or replace any running developer processes. Uses the configured Groq key.
+edit .env, or replace running developer processes. Hosted runs require a separate
+EVAL_GROQ_API_KEY and refuse the key configured for the deployed application.
 """
 
 import argparse
 import asyncio
 import hashlib
+import hmac
 import json
 import os
 import socket
@@ -15,13 +17,17 @@ import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 import httpx
 
-from eval.phase1 import DEFAULT_DATASET, load_dataset
+from eval.phase1 import DEFAULT_DATASET, load_dataset, validate_database
 from eval.run import citations_valid
-from services.common.config import ROOT
+from eval.run import run as evaluate
+from services.common.config import ROOT, get_settings
 from services.common.contracts import AskResponse
+from services.common.database import get_engine
 
 
 def unused_port() -> int:
@@ -30,7 +36,31 @@ def unused_port() -> int:
         return sock.getsockname()[1]
 
 
-async def verify(api_url: str) -> dict:
+def provider_environment(provider: str) -> dict[str, str]:
+    if provider == "ollama":
+        return {"ANSWER_PROVIDER": "ollama", "GROQ_API_KEY": ""}
+    key = os.environ.get("EVAL_GROQ_API_KEY", "").strip()
+    configured = get_settings().groq_api_key.get_secret_value().strip()
+    if not key or (configured and hmac.compare_digest(key, configured)):
+        raise ValueError("Set a separate EVAL_GROQ_API_KEY; the application key is not allowed")
+    return {"ANSWER_PROVIDER": "groq", "GROQ_API_KEY": key}
+
+
+def validate_isolated_database(value: str) -> None:
+    if not value.startswith("sqlite:///") or value.endswith(":memory:") or "?" in value:
+        raise ValueError("Use an isolated on-disk SQLite benchmark database")
+    path = Path(value.removeprefix("sqlite:///"))
+    path = (ROOT / path).resolve() if not path.is_absolute() else path.resolve()
+    configured = get_settings().database_url
+    if configured.startswith("sqlite:///"):
+        application = Path(configured.removeprefix("sqlite:///")).resolve()
+        if path == application:
+            raise ValueError("The application database is not an isolated benchmark target")
+    if not path.is_relative_to(ROOT / "data/local") or not path.is_file():
+        raise ValueError("Use a prepared benchmark database under data/local")
+
+
+async def verify(api_url: str, *, include_model_sample: bool = True) -> dict:
     manifest, cases, corpus = load_dataset(DEFAULT_DATASET)
     case = next(item for item in cases if item.answerable and item.language == "bn")
     async with httpx.AsyncClient(base_url=api_url, timeout=90, trust_env=False) as client:
@@ -61,16 +91,27 @@ async def verify(api_url: str) -> dict:
         search.raise_for_status()
         assert search.json()["evidence"]
         started = time.perf_counter()
-        response = await client.post(
-            "/api/ask",
-            json=case.model_dump(include={"question", "language", "document_id", "top_k"}),
-        )
-        response.raise_for_status()
-        answer = AskResponse.model_validate(response.json())
-        assert answer.status == "grounded" and citations_valid(answer), (
-            "Public sample did not produce a validated grounded answer: " + answer.status
-        )
-        duration = round((time.perf_counter() - started) * 1000)
+        sample = None
+        if include_model_sample:
+            response = await client.post(
+                "/api/ask",
+                json=case.model_dump(include={"question", "language", "document_id", "top_k"}),
+            )
+            response.raise_for_status()
+            answer = AskResponse.model_validate(response.json())
+            assert answer.status == "grounded" and citations_valid(answer), (
+                "Public sample did not produce a validated grounded answer: " + answer.status
+            )
+            sample = {
+                "case_id": case.id,
+                "status": answer.status,
+                "citations": len(answer.citations),
+                "citation_integrity": True,
+                "generation_attempts": answer.generation_attempts,
+                "diagnostic_codes": answer.diagnostic_codes,
+                "versions": answer.versions,
+                "duration_ms": round((time.perf_counter() - started) * 1000),
+            }
         response = await client.post("/api/ask", json={"question": "zzzxxyyphase1nomatch"})
         response.raise_for_status()
         empty = AskResponse.model_validate(response.json())
@@ -84,16 +125,7 @@ async def verify(api_url: str) -> dict:
             "mcp_search_tool": "passed",
             "documents": len(corpus),
             "pdf_hash_match": True,
-            "model_sample": {
-                "case_id": case.id,
-                "status": answer.status,
-                "citations": len(answer.citations),
-                "citation_integrity": True,
-                "generation_attempts": answer.generation_attempts,
-                "diagnostic_codes": answer.diagnostic_codes,
-                "versions": answer.versions,
-                "duration_ms": duration,
-            },
+            "model_sample": sample,
             "empty_evidence": {
                 "status": empty.status,
                 "generation_attempts": empty.generation_attempts,
@@ -107,22 +139,57 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database-url", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--answer-provider", choices=["ollama", "groq"], default="ollama")
+    parser.add_argument("--answers-output", type=Path)
+    parser.add_argument("--min-interval-seconds", type=float, default=3)
+    parser.add_argument("--max-answer-requests", type=int, default=10)
+    parser.add_argument("--enable-embeddings", action="store_true")
+    parser.add_argument("--enable-reranker", action="store_true")
+    parser.add_argument("--ollama-base-url", default="http://127.0.0.1:11434")
     args = parser.parse_args()
-    if not args.database_url.startswith("sqlite:///") or args.database_url.endswith(":memory:"):
-        parser.error("Use an isolated on-disk SQLite benchmark database")
+    if not 0 <= args.min_interval_seconds <= 300 or not 1 <= args.max_answer_requests <= 10000:
+        parser.error("Use a bounded nonnegative interval and request budget from 1 to 10000")
+    if any(path and path.exists() for path in (args.output, args.answers_output)):
+        parser.error("Choose new output files; existing evaluation evidence is never overwritten")
+    try:
+        validate_isolated_database(args.database_url)
+        provider = provider_environment(args.answer_provider)
+    except ValueError as error:
+        parser.error(str(error))
+    local_url = urlsplit(args.ollama_base_url)
+    if args.answer_provider == "ollama" and (
+        local_url.scheme != "http" or local_url.hostname not in {"127.0.0.1", "localhost", "::1"}
+        or local_url.username or local_url.password or local_url.path not in {"", "/"}
+        or local_url.query or local_url.fragment
+    ):
+        parser.error("Local evaluation requires a loopback Ollama URL")
+    if args.answers_output and args.answer_provider == "ollama" and not (
+        get_settings().ollama_model_revision
+    ):
+        parser.error("Pin OLLAMA_MODEL_REVISION before local answer evaluation")
     api_port, mcp_port = unused_port(), unused_port()
     env = {
         **os.environ,
         "DATABASE_URL": args.database_url,
-        "ANSWER_PROVIDER": "groq",
-        "ENABLE_EMBEDDINGS": "false",
-        "ENABLE_RERANKER": "false",
+        "EVALUATION_ISOLATED": "true",
+        **provider,
+        "OLLAMA_BASE_URL": args.ollama_base_url.rstrip("/"),
+        "ENABLE_EMBEDDINGS": str(args.enable_embeddings).lower(),
+        "ENABLE_RERANKER": str(args.enable_reranker).lower(),
         "ANSWER_REPAIR_ENABLED": "false",
         "ENABLE_ACQUISITION_JOBS": "false",
         "MCP_PORT": str(mcp_port),
+        "MCP_HOST": "127.0.0.1",
         "MCP_URL": f"http://127.0.0.1:{mcp_port}/mcp",
+        "API_ALLOWED_HOSTS": '["127.0.0.1", "localhost"]',
+        "MCP_ALLOWED_HOSTS": '["127.0.0.1:*", "localhost:*"]',
+        "NO_PROXY": ",".join(filter(None, [os.environ.get("NO_PROXY"), "127.0.0.1,localhost,::1"])),
         "AUDIT_ANCHOR_FILE": str(ROOT / "data/local/phase1-smoke-audit.json"),
     }
+    if args.answers_output:
+        os.environ["DATABASE_URL"] = args.database_url
+        get_settings.cache_clear()
+        get_engine.cache_clear()
     processes = []
     logs = ROOT / "data/local"
     logs.mkdir(parents=True, exist_ok=True)
@@ -154,11 +221,33 @@ def main() -> int:
                         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
                     )
                 )
-        report = asyncio.run(verify(f"http://127.0.0.1:{api_port}"))
+        api_url = f"http://127.0.0.1:{api_port}"
+        report = asyncio.run(verify(api_url, include_model_sample=not args.answers_output))
+        answer_failures = 0
+        if args.answers_output:
+            _, _, corpus = load_dataset(DEFAULT_DATASET)
+            fingerprint = validate_database(corpus)
+            answers = asyncio.run(evaluate(SimpleNamespace(
+                command="evaluate", api_url=api_url, mode="answers",
+                questions=DEFAULT_DATASET.parent / "cases.jsonl",
+                corpus_lock=DEFAULT_DATASET.parent / "corpus.json",
+                min_interval_seconds=args.min_interval_seconds,
+                max_answer_requests=args.max_answer_requests,
+            )))
+            if validate_database(corpus) != fingerprint:
+                raise ValueError("Corpus text changed during answer evaluation")
+            answers["corpus_content_sha256"] = fingerprint
+            args.answers_output.parent.mkdir(parents=True, exist_ok=True)
+            args.answers_output.write_text(
+                json.dumps(answers, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8", newline="\n",
+            )
+            answer_failures = answers["metrics"]["failures"]
+            report["answer_metrics"] = answers["metrics"]
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(json.dumps(report))
-        return 0
+        return 1 if answer_failures else 0
     except Exception as error:
         print(json.dumps({"smoke_passed": False, "error_type": type(error).__name__}))
         return 1

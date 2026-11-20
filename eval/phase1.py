@@ -34,7 +34,7 @@ from services.rag.provenance import (
 )
 from services.rag.retriever import hybrid_search
 
-DEFAULT_DATASET = ROOT / "eval/datasets/phase1-v2/manifest.json"
+DEFAULT_DATASET = ROOT / "eval/datasets/phase1-v3/manifest.json"
 VARIANTS = {"lexical": (False, False), "hybrid": (True, False), "hybrid_rerank": (True, True)}
 
 
@@ -389,12 +389,31 @@ def release_check(
     if not answers or not answers_sha256 or review.get("answer_report_sha256") != answers_sha256:
         reasons.append("independent_answer_release_review_required")
     else:
+        configuration = answers.get("configuration", {})
+        if (
+            digest_text(json.dumps(answers.get("corpus"), sort_keys=True, indent=2) + "\n")
+            != manifest["corpus_sha256"]
+            or not answers.get("corpus_content_sha256")
+            or answers.get("corpus_content_sha256") != report.get("corpus_content_sha256")
+        ):
+            reasons.append("answer_corpus_version_mismatch")
         if any(
             answers.get("configuration", {}).get(key) != current[key]
             for key in ("runtime_source_sha256", "dependency_lock_sha256")
         ):
             reasons.append("answer_code_version_mismatch")
         results = answers.get("results", [])
+        if any(
+            row.get("versions", {}).get(key) != configuration.get(key)
+            or not configuration.get(key)
+            for row in results
+            for key in ("answer_provider", "answer_model", "answer_model_revision", "prompt_sha256")
+        ):
+            reasons.append("answer_model_prompt_version_mismatch")
+        if configuration.get("answer_provider") == "ollama" and (
+            configuration.get("answer_model_revision") in {None, "", "unverified"}
+        ):
+            reasons.append("answer_model_revision_unverified")
         records = review.get("answer_reviews", [])
         if any(
             row.get("versions", {}).get(key) != current[key]
@@ -441,6 +460,29 @@ def release_check(
         ):
             reasons.append("answer_coverage_target_not_met")
     chosen = review.get("recommended_variant", "lexical")
+    if answers:
+        configuration = answers.get("configuration", {})
+        profile = VARIANTS.get(chosen)
+        if profile != (
+            configuration.get("embeddings_enabled"), configuration.get("reranker_enabled")
+        ) or (profile and profile[0] and (
+            not report.get("embedding_index")
+            or configuration.get("embedding_index_id") != report["embedding_index"].get("id")
+        )):
+            reasons.append("answer_retrieval_configuration_mismatch")
+        if profile and profile[0]:
+            expected_profile = report.get("embedding_configuration", {})
+            if any(
+                configuration.get("embedding_" + key) != expected_profile.get(key)
+                for key in ("backend", "model", "dimensions", "max_tokens")
+            ) or configuration.get("embedding_model_revision") != expected_profile.get("revision"):
+                reasons.append("answer_retrieval_configuration_mismatch")
+            if any(
+                row.get("versions", {}).get("embedding_index")
+                != configuration.get("embedding_index_id")
+                for row in answers.get("results", [])
+            ):
+                reasons.append("answer_retrieval_configuration_mismatch")
     chosen_metrics = report.get("variants", {}).get(chosen, {}).get("metrics", {})
     recall = chosen_metrics.get("mean_page_recall_at_k")
     by_language = chosen_metrics.get("recall_by_language") or {}

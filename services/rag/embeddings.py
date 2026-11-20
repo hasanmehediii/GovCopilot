@@ -4,6 +4,7 @@ import math
 import re
 import threading
 from functools import lru_cache
+from pathlib import Path
 
 import httpx
 
@@ -43,11 +44,29 @@ def embedding_parameters() -> str:
                 if settings.embedding_backend == "sentence_transformers"
                 else None,
                 "normalize": settings.embedding_backend == "sentence_transformers",
-                "truncate": False,
+                "truncate": settings.embedding_backend == "sentence_transformers",
             },
             sort_keys=True,
         )
     )
+
+
+def local_assets_available(name: str, revision: str, cache: Path) -> bool:
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        return False
+    folder = cache / ("models--" + name.replace("/", "--")) / "snapshots" / revision
+    try:
+        if not (folder / "config.json").stat().st_size or not any(
+            (folder / filename).is_file() and (folder / filename).stat().st_size
+            for filename in ("tokenizer.json", "sentencepiece.bpe.model")
+        ):
+            return False
+        return any(
+            (folder / filename).is_file() and (folder / filename).stat().st_size
+            for filename in ("model.safetensors", "pytorch_model.bin")
+        )
+    except OSError:
+        return False
 
 
 @lru_cache(maxsize=1)

@@ -16,6 +16,7 @@ from services.common.database import get_engine
 def isolated_settings(tmp_path, monkeypatch):
     # Never call the developer's live hosted model during a test run.
     monkeypatch.setenv("ANSWER_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_MODEL_REVISION", "")
     monkeypatch.setenv("GROQ_API_KEY", "")
     monkeypatch.setenv("ANSWER_REPAIR_ENABLED", "false")
     monkeypatch.setenv("ENABLE_RERANKER", "false")

@@ -73,7 +73,7 @@ npm.cmd run test --workspace @govcopilot/web
 
 Use `node scripts/python.mjs` to select the repository virtual environment.
 Consult `package.json` and [the Phase 1 runbook](docs/guideline/phase1-runbook.md)
-for benchmark/index commands. `eval/datasets/phase1-v2` holds candidate bilingual
+for benchmark/index commands. `eval/datasets/phase1-v3` holds candidate bilingual
 labels and pending review; `eval/reports` holds actual measured comparisons.
 Do not run concurrent Next.js builds against the same `.next` directory.
 

@@ -125,6 +125,10 @@ flowchart TD
 
 **যাচাইয়ের অবস্থা (২০ নভেম্বর ২০২৬):** runtime/index/evaluation code আছে; Phase 1-এর exit gate এখনো পাস হয়নি। স্বাধীন label/answer review, unseen holdout এবং বাস্তব hybrid/reranker comparison বাকি। [স্বাধীন engineering review ও deployment বাধা](../status/phase1-independent-review-2026-11-20.md) দেখুন।
 
+**পরবর্তী কাজ:** [Follow-up evidence](../status/phase1-followup-2026-11-20.md)-এ
+corrected v3 labels-এর ৬৮টি AI review, quota-safe evaluation, verified compatibility
+bridge এবং local model comparison-এর অগ্রগতি আছে। Human/domain sign-off পৃথক।
+
 **Feature:** ভালো বাংলা/ইংরেজি retrieval, কার্যকর abstention, স্পষ্ট failure diagnostics ও reproducible benchmark।
 
 **Technology:** বিদ্যমান pytest/eval tooling, PostgreSQL full-text + pgvector, BGE-M3 candidate, optional cross-encoder reranker, versioned golden set।

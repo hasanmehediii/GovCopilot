@@ -6,10 +6,13 @@ actual candidate answers, a hash-bound pending review template and a failed rele
 gate. Hosted CI passed; model quota, source/answer approvals and unseen holdout
 remain unresolved. Do not repeat the full model run on quota shared with deployment.
 
-ব্যবহারকারীর নির্দেশ: অন্য একটি সেশনে AI review হবে। এই সেশনে কোনো label/answer approval দেওয়া হয়নি। AI review-এর পরিচয় `reviewer_kind=ai` হবে; মানব/domain sign-off হিসেবে লেখা যাবে না।
+Source review is now recorded in `eval/datasets/phase1-v3/reviews.ai.json`: 68 AI
+label approvals and zero human/domain approvals. Seven bilingual question pairs
+were enriched/corrected; see `CHANGES.md`. The v1/v2 artifacts remain unchanged.
+Use the safe local/dedicated-provider runner in the runbook for new actual answers.
 
 1. [AGENT.md](../../AGENT.md), [Phase 1 runbook](phase1-runbook.md) এবং [বর্তমান প্রমাণ](../status/phase1-implementation-2026-11-20.md) পড়ুন।
-2. [v2 review guide](../../eval/datasets/phase1-v2/REVIEW.md), manifest ও corpus lock মিলিয়ে ছয়টি নথির আসল PDF/page পরীক্ষা করুন। প্রতিটি answerable প্রশ্নের page label ও প্রতিটি unanswerable প্রশ্নের unsupported তথ্য যাচাই করুন। PDF না থাকলে runbook-এর corpus restore ব্যবহার করুন; guessed approval দেবেন না।
+2. [v3 review guide](../../eval/datasets/phase1-v3/REVIEW.md), manifest ও corpus lock মিলিয়ে ছয়টি নথির আসল PDF/page পরীক্ষা করুন। প্রতিটি answerable প্রশ্নের page label ও প্রতিটি unanswerable প্রশ্নের unsupported তথ্য যাচাই করুন। PDF না থাকলে runbook-এর corpus restore ব্যবহার করুন; guessed approval দেবেন না।
 3. `reviews.pending.json` সংরক্ষণ করুন। `eval:phase1:review` দিয়ে নতুন output বানিয়ে reviewer identity, timezone-aware সময়, decision এবং যাচাইয়ের notes লিখুন। Case content বদলালে নতুন dataset version ও নতুন review প্রয়োজন।
 4. Validation/test split দিয়ে prompt বা ranking tune করবেন না। বিদ্যমান প্রশ্ন আগে দেখা হয়েছে; নতুন দায়িত্বপ্রাপ্ত reviewer-এর unseen holdout ছাড়া independent release test দাবি করা যাবে না।
 5. BGE dependencies ও pinned model assets provision করে বাস্তব index build/activate ও lexical/hybrid/reranker comparison চালান। এখনকার hybrid score null; এগুলো সফল comparison নয়। বাংলা ও ইংরেজি এবং test split-এর ফল আলাদাভাবে দেখুন।

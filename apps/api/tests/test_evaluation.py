@@ -1,12 +1,13 @@
 """Evaluation must reject missing labels and must not hide failed requests in metrics."""
 
 import json
+from types import SimpleNamespace
 
 import httpx
 import pytest
 from pydantic import ValidationError
 
-from eval.run import GoldenCase, evaluate_case, load_cases, summarize, validate_lock
+from eval.run import GoldenCase, evaluate_case, evaluate_cases, load_cases, summarize, validate_lock
 
 
 def test_golden_set_requires_nonempty_unique_consistent_cases(tmp_path):
@@ -99,3 +100,87 @@ def test_production_golden_set_is_valid():
     unanswerable = [c for c in cases if not c.answerable]
     assert len(answerable) >= 20
     assert len(unanswerable) >= 10
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", ["model_rate_limited", "model_authentication_failed"])
+async def test_provider_limit_stops_requests_and_retains_unexecuted_cases(monkeypatch, code):
+    import eval.run as runner
+
+    calls = []
+
+    async def limited(client, case, mode):
+        calls.append(case.id)
+        return {"id": case.id, "answerable": False, "status": "model_unavailable",
+                "error": "model_unavailable", "diagnostic_codes": [code], "duration_ms": 0}
+
+    monkeypatch.setattr(runner, "evaluate_case", limited)
+    cases = [GoldenCase(id=str(i), question="unsupported", answerable=False) for i in range(3)]
+    rows = await evaluate_cases(None, cases, "answers")
+    assert calls == ["0"] and len(rows) == 3
+    assert rows[1]["status"] == "not_run" and rows[2]["executed"] is False
+    metrics = summarize(rows, "answers")
+    assert metrics["failures"] == 3 and metrics["not_run_cases"] == 2
+    assert metrics["correct_abstention_rate"] == 0
+
+
+@pytest.mark.asyncio
+async def test_answer_request_budget_is_enforced(monkeypatch):
+    import eval.run as runner
+
+    calls = []
+
+    async def answer(client, case, mode):
+        calls.append(case.id)
+        return {"diagnostic_codes": []}
+
+    monkeypatch.setattr(runner, "evaluate_case", answer)
+    cases = [GoldenCase(id=str(i), question="unsupported", answerable=False) for i in range(3)]
+    rows = await evaluate_cases(None, cases, "answers", max_answer_requests=1)
+    assert calls == ["0"]
+    assert rows[1]["diagnostic_codes"] == ["evaluation_request_budget_exhausted"]
+
+
+@pytest.mark.asyncio
+async def test_gateway_rate_limit_also_stops_the_benchmark():
+    calls = []
+
+    def limited(request):
+        calls.append(request.url.path)
+        return httpx.Response(429, json={"error": "limited"})
+
+    cases = [GoldenCase(id=str(i), question="unsupported", answerable=False) for i in range(2)]
+    async with httpx.AsyncClient(
+        base_url="http://test", transport=httpx.MockTransport(limited)
+    ) as client:
+        rows = await evaluate_cases(client, cases, "answers")
+    assert len(calls) == 1 and rows[0]["diagnostic_codes"] == ["api_rate_limited"]
+    assert rows[1]["executed"] is False
+
+
+@pytest.mark.asyncio
+async def test_answer_benchmark_cannot_call_the_application_server(monkeypatch, tmp_path):
+    import eval.run as runner
+
+    questions = tmp_path / "cases.jsonl"
+    questions.write_text(json.dumps({"id": "one", "question": "unsupported", "answerable": False}))
+    lock = tmp_path / "corpus.json"
+    lock.write_text("{}")
+
+    async def snapshot(client):
+        return {}
+
+    monkeypatch.setattr(runner, "corpus_snapshot", snapshot)
+    calls = []
+
+    def application(request):
+        calls.append(request.url.path)
+        return httpx.Response(200, json={"dependencies": {"mcp": {"configuration": {
+            "answer_provider": "groq", "evaluation_isolated": False,
+        }}}})
+
+    args = SimpleNamespace(command="evaluate", mode="answers", api_url="http://test",
+                           questions=questions, corpus_lock=lock)
+    with pytest.raises(ValueError, match="isolated evaluation"):
+        await runner.run(args, transport=httpx.MockTransport(application))
+    assert calls == ["/api/health"]

@@ -10,7 +10,7 @@
 - Versioned index build, validate ও explicit activation আলাদা। Model/backend/revision/dimension/preprocessing বদলালে আলাদা space হয়। Legacy vectors সংরক্ষিত থাকে, কিন্তু runtime নতুন ও পুরোনো space মেশায় না।
 - Main ingestion default-এ source text প্রস্তুত করে; embedding তৈরি করে `index:build`। `LEGACY_EMBEDDING_INGEST=true` শুধু পুরোনো 1024-dimensional পথের explicit compatibility option।
 - Optional reranker candidate order বদলাতে পারে; source text বা candidate membership বদলাতে পারে না। Failure/timeout-এ আগের ranking ও diagnostic থাকে।
-- `phase1-v2` dataset-এ ৬৮টি candidate প্রশ্ন: বাংলা ৩৪, ইংরেজি ৩৪; approved ছয়টি নথির প্রতিটিতে answerable ও unanswerable প্রশ্ন আছে। `v1` সংরক্ষিত প্রাথমিক candidate সংস্করণ।
+- `phase1-v3` dataset-এ ৬৮টি candidate প্রশ্ন: বাংলা ৩৪, ইংরেজি ৩৪; approved ছয়টি নথির প্রতিটিতে answerable ও unanswerable প্রশ্ন আছে। `v1` সংরক্ষিত প্রাথমিক candidate সংস্করণ।
 - Amendment/source family ও translation একই split-এ থাকে। Existing material আগে দেখা হয়েছে বলে split-কে provisional বলা হয়েছে; এটি blind holdout নয়।
 - Label review, AI review, human/domain review ও actual answer review আলাদা রেকর্ড। Review ছাড়া release gate pass করবে না।
 
@@ -19,7 +19,7 @@
 Live Neon URL-এ অনিচ্ছাকৃত migration বা indexing চালাবেন না। নিচের shell variables শুধু এই terminal-এর জন্য; root `.env` পরিবর্তন করবেন না।
 
 ```powershell
-$env:DATABASE_URL='sqlite:///data/local/phase1-benchmark-v2.db'
+$env:DATABASE_URL='sqlite:///data/local/phase1-benchmark-v3.db'
 $env:ENABLE_EMBEDDINGS='false'
 npm.cmd run db:migrate
 npm.cmd run corpus:restore -- --download
@@ -32,7 +32,7 @@ Migration `0005` তিনটি table যোগ করে: `retrieval_indexes`,
 ## 3. Lexical baseline চালানো
 
 ```powershell
-npm.cmd run eval:phase1:compare -- --database-url sqlite:///data/local/phase1-benchmark-v2.db --variants lexical --split all --output eval/reports/phase1-lexical.json
+npm.cmd run eval:phase1:compare -- --database-url sqlite:///data/local/phase1-benchmark-v3.db --variants lexical --split all --output eval/reports/phase1-lexical.json
 ```
 
 Default split `dev`। `validation`/`test` ফল দিয়ে prompt বা retrieval tune করলে সেটি record করে নতুন independent release holdout প্রস্তুত করতে হবে। `--split all` final comparison/diagnosis-এর জন্য deliberate action।
@@ -49,7 +49,7 @@ uv sync --frozen --extra ml
 
 এটি বড় package/model download ও উপযুক্ত RAM/CPU/GPU চাইতে পারে। Render Free-তে model load করার নির্দেশ নয়। Torch বা model download ব্যর্থ হলে candidate-কে unavailable report করতে হবে। Model ছাড়া mock score-কে real benchmark হিসেবে ব্যবহার করা যাবে না।
 
-`eval/datasets/phase1-v2/model-candidates.json`-এ public candidate-এর pinned Hugging Face revisions আছে। এটি model quality approval নয়।
+`eval/datasets/phase1-v3/model-candidates.json`-এ public candidate-এর pinned Hugging Face revisions আছে। এটি model quality approval নয়।
 
 ```powershell
 $env:EMBEDDING_BACKEND='sentence_transformers'
@@ -90,7 +90,7 @@ Models provision ও index activation-এর পরে:
 
 ```powershell
 $env:RETRIEVAL_CANDIDATE_K='30'
-npm.cmd run eval:phase1:compare -- --database-url sqlite:///data/local/phase1-benchmark-v2.db --split all --output eval/reports/phase1-comparison.json
+npm.cmd run eval:phase1:compare -- --database-url sqlite:///data/local/phase1-benchmark-v3.db --split all --output eval/reports/phase1-comparison.json
 ```
 
 Variants: `lexical`, `hybrid`, `hybrid_rerank`। Main server configuration বদলানো হয় না। Index unavailable, dimension mismatch বা reranker failure হলে সেই variant comparison-eligible হয় না; তার score প্রকাশ করা হয় না। আংশিক report লেখা হলেও command exit 1 হতে পারে। এটি সফল hybrid evaluation নয়।
@@ -99,19 +99,32 @@ Model/index/prompt বদলেছে এমন runs তুলনা করা�
 
 ## 7. Answer evaluation এবং review handoff
 
-নতুন কোড ও isolated database নিয়ে API/MCP চালান। একই public corpus ছাড়া sensitive records দিয়ে evaluation করবেন না। পুরোনো evaluation CLI বজায় আছে:
+Use the isolated process runner. It refuses the application's database and Groq
+key, binds API/MCP to loopback, and preserves existing reports. API answer
+evaluation requires `evaluation_isolated=true`; ordinary/deployed servers are
+rejected before the first model request. Snapshot/retrieval evaluation stays read-only.
 
 ```powershell
-node scripts/python.mjs -m eval.run evaluate --api-url http://127.0.0.1:8000 --questions eval/datasets/phase1-v2/cases.jsonl --corpus-lock eval/datasets/phase1-v2/corpus.json --mode answers --output eval/results/phase1-answers.json
+$env:OLLAMA_MODEL_REVISION='sha256:EXACT_DIGEST_FROM_LOCAL_OLLAMA_TAGS'
+npm.cmd run eval:phase1:smoke -- --database-url sqlite:///data/local/phase1-benchmark-v3.db --answer-provider ollama --answers-output eval/results/phase1-answers.json --output eval/results/phase1-answer-smoke.json --max-answer-requests 68
 npm.cmd run eval:phase1:review -- --answers-report eval/results/phase1-answers.json --output eval/results/phase1-review.json
 ```
 
-এই answer command configured provider ব্যবহার করে; hosted inference-এর account limits/charges প্রযোজ্য হতে পারে। Output-এ public benchmark question/answer থাকে; operational logs-এর privacy policy-এর বিকল্প নয়। Private-data evaluation-এর জন্য আলাদা অনুমোদিত artifact policy দরকার।
+For hosted evaluation, provision `EVAL_GROQ_API_KEY` separately from the application
+account and pass `--answer-provider groq`. Never paste keys into review records.
+The runner stops after the first model/API rate-limit or authentication failure
+and marks remaining cases `not_run`, retaining their failure/coverage denominators.
+The default budget is 10 answer requests; raise it deliberately only on the isolated
+provider. `--min-interval-seconds` defaults to 3. There are no automatic model retries.
+Local answers pin and verify the Ollama digest before and after each generation.
+The answer report also pins actual corpus text, code, model, prompt and retrieval
+configuration; mixing reports from different runs cannot pass the release gate.
 
 Review files:
 
-- `eval/datasets/phase1-v2/REVIEW.md`: case, split, expected page এবং source references।
+- `eval/datasets/phase1-v3/REVIEW.md`: case, split, expected page এবং source references।
 - `reviews.pending.json`: untouched pending label-review template।
+- `reviews.ai.json`: source-checked AI labels for v3; **not human/domain approval**.
 - `phase1-review.json`: label ও নির্দিষ্ট answer report-এর hash-bound review template।
 
 Reviewer প্রতিটি source/page, answerability, answer correctness ও unsupported claim পরীক্ষা করবেন। `reviewer_id`, `reviewer_kind` (`ai`/`human`), timezone-aware `reviewed_at`, decision ও notes বাস্তব তথ্য দিয়ে পূরণ করতে হবে। AI approval human/domain sign-off হয় না। JSON record একটি attestation; এটি authenticated reviewer identity-এর সম্পূর্ণ production ব্যবস্থা নয়।
@@ -126,7 +139,9 @@ npm.cmd run eval:phase1:release -- --reviews eval/results/phase1-review.json --r
 
 Gate provisional holdout, missing model comparison, incomplete human label/answer review এবং quality target ব্যর্থতা আলাদাভাবে জানাবে। `recommended_variant` review field দিয়ে নির্বাচিত candidate লিখতে পারেন। Gate pass হলেও production promotion/সরকারি approval স্বয়ংক্রিয় নয়।
 
-User-requested পরের সেশনের independent AI review আগে engineering ও labels পরীক্ষা করতে পারবে। এই সেশনে reviewer approval তৈরি করা হয়নি।
+The v3 AI review corrects missing pages/conditions while preserving v1/v2 history.
+Human/domain label and actual-answer review remain required. The previously seen
+questions cannot become an independent unseen holdout through a status edit.
 
 ## 9. Safe diagnostic taxonomy
 
@@ -138,6 +153,7 @@ User-requested পরের সেশনের independent AI review আগে e
 | `workflow_unavailable` | অন্য workflow failure; HTTP 503 |
 | `model_timeout` | মূল generation budget শেষ |
 | `model_authentication_failed` / `model_rate_limited` | provider access/limit problem |
+| `model_revision_mismatch` | pinned local answer model changed; rejected without repair |
 | `model_transport_error` / `model_http_error` | provider request failure |
 | `model_invalid_output` | JSON/schema/output invalid |
 | `citation_unknown_id` / `citation_quote_invalid` | citation retrieved evidence-এর সঙ্গে মেলে না |
@@ -155,7 +171,7 @@ npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd run build
 npm.cmd run test --workspace @govcopilot/web
-npm.cmd run eval:phase1:smoke -- --database-url sqlite:///data/local/phase1-benchmark-v2.db --output eval/reports/phase1-smoke.json
+npm.cmd run eval:phase1:smoke -- --database-url sqlite:///data/local/phase1-benchmark-v3.db --output eval/reports/phase1-smoke.json
 ```
 
 `test_phase1_runtime.py`, `test_versioned_indexes.py`, `test_phase1_evaluation.py` নতুন failure/repair/index/dataset behavior যাচাই করে। `test_postgres.py` isolated schema-তে PostgreSQL semantics যাচাইয়ের জন্য ব্যবহার করুন; SQLite ফলকে PostgreSQL performance proof বলা যাবে না।
