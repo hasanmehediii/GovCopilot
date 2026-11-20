@@ -30,7 +30,10 @@ def test_api_docs_open_from_the_web_app_but_other_routes_stay_protected(database
 
 
 def test_health_reports_a_partly_migrated_schema(database):
-    assert schema_status() == {"status": "ready", "revision": expected_revision()}
+    assert schema_status() == {
+        "status": "ready", "revision": expected_revision(),
+        **({"compatible_revisions": ["0004", "0005"]} if expected_revision() == "0004" else {}),
+    }
     command.downgrade(ALEMBIC, "0001")
     try:
         status = schema_status()

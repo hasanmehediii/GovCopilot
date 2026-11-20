@@ -123,3 +123,9 @@ def test_postgres_acquisition_queue_concurrent_idempotency(postgres, monkeypatch
     assert inspect(postgres).has_table("documents")
     command.upgrade(config, "head")
     assert jobs.list_jobs()["jobs"] == []
+
+
+def test_postgres_phase1_compatibility_upgrade_and_rollback(postgres, tmp_path):
+    from apps.api.tests.test_phase1_schema_bridge import rehearse_additive_upgrade
+
+    rehearse_additive_upgrade(postgres, tmp_path)

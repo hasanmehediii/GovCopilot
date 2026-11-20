@@ -12,6 +12,7 @@ import time
 from sqlalchemy.engine import make_url
 
 from services.common.config import ROOT, get_settings
+from services.common.database import expected_revision, schema_status
 
 
 def service_environment() -> dict[str, str]:
@@ -41,11 +42,26 @@ def migration_environment(env: dict[str, str]) -> dict[str, str]:
 
 
 def prepare(env: dict[str, str]) -> None:
-    steps = [
-        (["alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"], migration_environment(env)),
+    # A rollback to this compatibility release must not ask its old Alembic
+    # scripts to resolve the intentionally newer, rehearsed additive revision.
+    schema = schema_status()
+    compatible_rollback = (
+        expected_revision() == "0004"
+        and schema["status"] == "ready"
+        and schema["revision"] == "0005"
+    )
+    steps = []
+    if not compatible_rollback:
+        steps.append(
+            (
+                ["alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"],
+                migration_environment(env),
+            )
+        )
+    steps.extend([
         (["services.ops.corpus_restore", "--download"], env),
         (["services.ingestion.embed_and_index"], env),
-    ]
+    ])
     for args, step_env in steps:
         subprocess.run([sys.executable, "-m", *args], cwd=ROOT, env=step_env, check=True)
 
