@@ -1,17 +1,13 @@
-# Paid starter instance + 1 GB disk: review Render's current price before creating.
+# Free demo service: sleeps when idle and restores its PDF cache on startup.
 services:
   - type: web
     name: govcopilot-api
     runtime: python
-    plan: starter
+    plan: free
     region: singapore
     buildCommand: uv sync --frozen --no-dev --no-editable
     startCommand: .venv/bin/python -m services.ops.hosted_demo
     healthCheckPath: /api/ready
-    disk:
-      name: govcopilot-sources
-      mountPath: /opt/render/project/src/data/raw
-      sizeGB: 1
     envVars:
       - key: UV_VERSION
         value: 0.11.24

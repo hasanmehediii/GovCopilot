@@ -492,12 +492,13 @@ uses PostgreSQL keyword retrieval without a local model dependency.
 1. Push these changes to the Git branch Render will deploy. Keep `.env` out of Git.
 2. In Render, choose **New > Blueprint**, connect this repository, and select that
    branch. Use the root `render.yaml`; do not set the root directory to `apps/api`.
-   Review the paid Starter service and 1 GB persistent disk before creating it.
+   The Blueprint selects the **Free** service plan and attaches no persistent disk.
+   If creating the service manually, choose **Web Service > Python > Free**.
 3. Supply `DATABASE_URL` (the Neon pooled URL with `sslmode=require`),
    `GROQ_API_KEY` and `AUDIT_ANCHOR_SEED` from the gitignored `.env.render` file
-   when prompted. The seed transfers the existing local audit anchor to the
-   persistent disk on first startup, preserving audit verification. It never
-   overwrites an existing anchor. The Blueprint configures the other demo settings.
+   when prompted. The seed copies the saved local audit anchor into the service
+   when its anchor file is absent. It never overwrites an existing anchor. The
+   Blueprint configures the other demo settings.
    If `.env.render` is unavailable, use your two backend credentials and base64
    encode the existing audit-anchor file for the seed. Use `e30=` (an empty anchor
    map) only for a new database with no audit events.
@@ -506,7 +507,7 @@ uses PostgreSQL keyword retrieval without a local model dependency.
    endpoint, restores approved PDFs only when their SHA-256 matches the register,
    and indexes the reviewed corpus. `DIRECT_DATABASE_URL` can override the direct
    migration URL. The service starts the API on Render's `PORT` and MCP on loopback.
-   Source PDFs and the audit anchor persist on the disk. Acquisition remains disabled.
+   Source PDFs are restored after filesystem resets. Acquisition remains disabled.
 5. Check `https://YOUR-SERVICE.onrender.com/api/ready`. It must return HTTP 200
    with database, MCP and the answer provider ready. Redis is optional. The legacy
    health field `dependencies.ollama` identifies Groq with `provider: "groq"`.
@@ -518,6 +519,16 @@ uses PostgreSQL keyword retrieval without a local model dependency.
 7. Check the deployed frontend's `/api/ready` and `/api/documents`, ask a Bangla
    question about an indexed policy, inspect its citation and open the stored PDF.
    An unrelated question must return `not_found`.
+
+Render Free sleeps after 15 minutes without inbound traffic. Allow time for the
+service to wake, restore the PDFs and finish startup before presenting; open
+`/api/ready` beforehand and wait for HTTP 200. This is hosted demo access, not
+guaranteed always-on hosting. Neon retains the indexed documents, passages and
+audit events, but Render's local PDF cache and latest audit-anchor updates are
+lost on restarts, redeploys and spin-down. The saved anchor seed is restored;
+latest-tail deletion detection across those resets is not durable on this free
+setup. Use persistent external anchor storage or a paid disk before relying on
+that audit guarantee. See [Render Free limitations](https://render.com/docs/free).
 
 The existing authentication and workflow placeholders remain unfinished. This
 deployment is a public-document demo, not an authenticated government service.
