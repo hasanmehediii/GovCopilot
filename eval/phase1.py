@@ -119,6 +119,7 @@ def code_version() -> dict:
         *RUNTIME_PATHS,
         "eval/run.py",
         "eval/phase1.py",
+        "scripts/phase1_smoke.py",
     ]
     hashes = {
         path: digest_text((ROOT / path).read_text(encoding="utf-8")) for path in paths
@@ -128,12 +129,18 @@ def code_version() -> dict:
             ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False
         )
         commit = result.stdout.strip() if result.returncode == 0 else "unknown"
+        dirty = subprocess.run(
+            ["git", "diff", "--quiet", "HEAD", "--", *paths, "uv.lock"],
+            cwd=ROOT, capture_output=True, check=False,
+        ).returncode
     except OSError:
         # Runtime/test images intentionally omit Git and the .git directory.
         commit = "unknown"
+        dirty = None
     return {
         "pipeline": PIPELINE_VERSION,
         "git_commit": commit or "unknown",
+        "git_source_dirty": bool(dirty) if dirty in (0, 1) else None,
         "source_sha256": digest_text(json.dumps(hashes, sort_keys=True)),
         "runtime_source_sha256": runtime_source_sha256(),
         "dependency_lock_sha256": file_hash(ROOT / "uv.lock"),
@@ -239,6 +246,7 @@ def metrics(rows: list[dict]) -> dict:
 
 
 async def benchmark(path: Path, variants: list[str], split: str) -> dict:
+    versions = code_version()
     manifest, cases, corpus = load_dataset(path)
     selected = [
         case
@@ -323,6 +331,12 @@ async def benchmark(path: Path, variants: list[str], split: str) -> dict:
         settings.enable_embeddings, settings.enable_reranker = original
     if validate_database(corpus) != fingerprint or active_index() != selected_index:
         raise ValueError("Corpus changed during benchmark; results discarded.")
+    after_versions = code_version()
+    if any(
+        versions[key] != after_versions[key]
+        for key in ("source_sha256", "dependency_lock_sha256")
+    ):
+        raise ValueError("Source code changed during benchmark; results discarded.")
     return {
         "created_at": datetime.now(UTC).isoformat(),
         "dataset": manifest["name"],
@@ -332,7 +346,7 @@ async def benchmark(path: Path, variants: list[str], split: str) -> dict:
         "split": split,
         "database_backend": get_engine().dialect.name,
         "runtime": {"python": platform.python_version(), "platform": platform.platform()},
-        "versions": code_version(),
+        "versions": versions,
         "embedding_index": selected_index,
         "embedding_configuration": {
             "backend": settings.embedding_backend,

@@ -274,3 +274,24 @@ def test_mixed_benchmark_provenance_never_passes(release_evidence, kind):
         answers["configuration"]["reranker_enabled"] = True
         blocker = "answer_retrieval_configuration_mismatch"
     assert blocker in release_check(*release_evidence)["blockers"]
+
+
+@pytest.mark.asyncio
+async def test_source_change_during_comparison_discards_metrics(monkeypatch):
+    import eval.phase1 as runner
+    from services.common.contracts import SearchResult
+
+    versions = iter([
+        {"source_sha256": "before", "dependency_lock_sha256": "same"},
+        {"source_sha256": "after", "dependency_lock_sha256": "same"},
+    ])
+    monkeypatch.setattr(runner, "code_version", lambda: next(versions))
+    monkeypatch.setattr(runner, "validate_database", lambda corpus: "same-corpus")
+    monkeypatch.setattr(runner, "active_index", lambda: None)
+
+    async def search(*args):
+        return SearchResult(evidence=[])
+
+    monkeypatch.setattr(runner, "hybrid_search", search)
+    with pytest.raises(ValueError, match="Source code changed"):
+        await runner.benchmark(DEFAULT_DATASET, ["lexical"], "dev")

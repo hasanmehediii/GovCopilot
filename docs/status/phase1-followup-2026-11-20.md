@@ -52,20 +52,40 @@ not evidence of that deployed check. `dev` has not been changed by this follow-u
 
 ## Local model evaluation
 
+Development measurements completed on **21 November 2026 (Asia/Dhaka)**. On 22
+development cases, hybrid and both reranker profiles achieved 100% expected-page
+recall in Bangla and English. Lexical recall was 50% overall (Bangla 100%, English
+0%). These are source-label retrieval measurements, not answer correctness.
+
+| Development profile | Recall | Warm local p95 |
+| --- | --- | --- |
+| Hybrid | 100% | 287 ms |
+| Reranker: 30 candidates / 512 tokens | 100% | 37,794 ms |
+| Reranker: 10 candidates / 256 tokens | 100% | 6,286 ms |
+
+The answer candidate is **hybrid without reranking**: equal development recall
+with lower latency. The smaller reranker profile is retained for the full
+comparison. No production default was changed and no validation/test metric was
+used to select this configuration. Source-bound reports are preserved in
+`eval/reports/phase1-v3-development*.json`.
+
 The locked optional ML dependencies were provisioned in
 `data/local/phase1-ml-venv`; the existing `.venv` and `.env` were preserved. The
 pinned BGE-M3 and reranker assets are in the ignored local model cache. A separate
 SQLite backup of the public benchmark corpus is used for v3 indexing/evaluation.
 
-Local Torch is CPU-only, using six inference threads. Index build/activation and
-development comparison are running against that local database, not Neon. Final
+Local Torch is CPU-only, using six inference threads. All **136 chunks** have a
+validated, explicitly activated local BGE-M3 index. Final full-split and answer
 measurements will be appended after execution; pending work is not counted as a
-passing comparison.
+passing comparison. [All nine follow-up CI jobs passed](https://github.com/hasanmehediii/GovCopilot/actions/runs/44787510845)
+on runtime commit `926780c`.
 
-Standalone Ollama is being prepared from a checksum-verified official release,
+Standalone Ollama was prepared from a checksum-verified official release,
 following the [official Windows standalone guidance](https://github.com/ollama/ollama/blob/main/docs/windows.mdx).
-It will use its own loopback port and model directory and will be stopped after
-the answer benchmark. No further Groq calls are part of this follow-up.
+It uses its own loopback port and model directory and will be stopped after the
+answer benchmark. Runtime: Ollama `0.40.16`; local answer model `qwen2.5:3b`, Q4_K_M,
+digest `357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b`.
+No further Groq calls are part of this follow-up.
 
 ## Still requires independent evidence
 

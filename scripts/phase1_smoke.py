@@ -112,7 +112,9 @@ async def verify(api_url: str, *, include_model_sample: bool = True) -> dict:
                 "versions": answer.versions,
                 "duration_ms": round((time.perf_counter() - started) * 1000),
             }
-        response = await client.post("/api/ask", json={"question": "zzzxxyyphase1nomatch"})
+        response = await client.post("/api/ask", json={
+            "question": "zzzxxyyphase1nomatch", "document_id": "PHASE1-NO-SUCH-DOCUMENT",
+        })
         response.raise_for_status()
         empty = AskResponse.model_validate(response.json())
         assert empty.status == "not_found" and empty.generation_attempts == 0
@@ -237,6 +239,14 @@ def main() -> int:
             if validate_database(corpus) != fingerprint:
                 raise ValueError("Corpus text changed during answer evaluation")
             answers["corpus_content_sha256"] = fingerprint
+            if args.answer_provider == "ollama":
+                with httpx.Client(timeout=10, trust_env=False) as local:
+                    runtime = local.get(args.ollama_base_url.rstrip("/") + "/api/version")
+                    runtime.raise_for_status()
+                answers["local_runtime"] = {
+                    "provider": "ollama", "version": runtime.json()["version"],
+                    "model_digest": get_settings().ollama_model_revision,
+                }
             args.answers_output.parent.mkdir(parents=True, exist_ok=True)
             args.answers_output.write_text(
                 json.dumps(answers, ensure_ascii=False, indent=2) + "\n",
