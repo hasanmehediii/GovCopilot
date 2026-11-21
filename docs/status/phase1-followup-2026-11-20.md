@@ -63,10 +63,10 @@ recall in Bangla and English. Lexical recall was 50% overall (Bangla 100%, Engli
 | Reranker: 30 candidates / 512 tokens | 100% | 37,794 ms |
 | Reranker: 10 candidates / 256 tokens | 100% | 6,286 ms |
 
-The answer candidate is **hybrid without reranking**: equal development recall
-with lower latency. The smaller reranker profile is retained for the full
-comparison. No production default was changed and no validation/test metric was
-used to select this configuration. Source-bound reports are preserved in
+The initial development-only answer candidate was **hybrid without reranking**:
+equal development recall with lower latency. The smaller reranker profile was
+retained unchanged for the full comparison. No production default was changed.
+Source-bound development reports are preserved in
 `eval/reports/phase1-v3-development*.json`.
 
 The locked optional ML dependencies were provisioned in
@@ -75,9 +75,9 @@ pinned BGE-M3 and reranker assets are in the ignored local model cache. A separa
 SQLite backup of the public benchmark corpus is used for v3 indexing/evaluation.
 
 Local Torch is CPU-only, using six inference threads. All **136 chunks** have a
-validated, explicitly activated local BGE-M3 index. Final full-split and answer
-measurements will be appended after execution; pending work is not counted as a
-passing comparison. [All nine follow-up CI jobs passed](https://github.com/hasanmehediii/GovCopilot/actions/runs/44787510845)
+validated, explicitly activated local BGE-M3 index. Final full-split and stopped
+answer measurements are recorded below; unrun work is not counted as passing.
+[All nine earlier follow-up CI jobs passed](https://github.com/hasanmehediii/GovCopilot/actions/runs/44787510845)
 on runtime commit `926780c`.
 
 Standalone Ollama was prepared from a checksum-verified official release,
@@ -87,11 +87,74 @@ answer benchmark. Runtime: Ollama `0.40.16`; local answer model `qwen2.5:3b`, Q4
 digest `357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b`.
 No further Groq calls are part of this follow-up.
 
+The first full 68-case comparison, at commit `8edbb40`, found the development-only
+hybrid choice did not generalize across this previously seen corpus:
+
+| Fixed profile | Bangla recall | English recall | Overall recall | Warm local p95 |
+| --- | --- | --- | --- | --- |
+| Lexical | 93.18% | 2.27% | 47.73% | 19 ms |
+| Hybrid | 97.73% | 63.64% | 80.68% | 265 ms |
+| Reranker: 10 candidates / 256 tokens | 100% | 100% | 100% | 7,703 ms |
+
+All variants completed without retrieval failures/fallbacks. The preserved
+`phase1-v3-full-comparison.json` records that earlier source version. Assessing the
+existing reranker profile for answers after seeing these results is exploratory;
+it does not create an untouched holdout or authorize promotion.
+
+The interrupted CPU answer attempt produced no completed quality report. Elapsed
+request times include a long workstation interruption and are not a clean latency
+measurement. Local Vulkan mode then successfully loaded the entire cached model
+onto the integrated GPU (`size_vram=2411567513`, context 8192). No system service,
+driver, deployed model credential or production inference setting was changed.
+
+Commit `69fcebb` adds per-case atomic answer checkpoints, exact-context resume
+without retrying completed failures, effective reranker-profile validation and
+Windows cleanup of owned child process trees. Health now publishes the same
+generation-configuration hash as answer provenance. Local checks: **413 backend
+tests passed, 16 environment-dependent tests skipped; all 21 web tests passed**.
+[All nine CI jobs passed on this runtime commit](https://github.com/hasanmehediii/GovCopilot/actions/runs/44867593063).
+
+The local answer candidate was stopped once its 90% positive-coverage target was
+mathematically unreachable. The preserved
+[answer report](../../eval/reports/phase1-v3-local-answers.json) contains seven
+completed model outcomes (four withheld validation failures, three abstentions on
+answerable questions), one request interrupted during process-tree shutdown, and
+60 explicitly unrun cases. No answer was validated. No negative case was executed;
+the summary's zero false-confident count does not establish negative-case quality.
+This is a failed, stopped candidate evaluation, not a completed 68-case benchmark.
+
+Exact-context resume with a total budget of eight finalized that report without
+further generation, preserving the failed prefix and rechecking configuration and
+actual corpus text. The
+[local smoke report](../../eval/reports/phase1-v3-local-smoke.json) passed readiness,
+MCP/search/document/PDF and zero-generation empty-evidence checks. The overall
+runner exited nonzero because answer acceptance failed. The
+[hash-bound review file](../../eval/reports/phase1-v3-local-review.pending.json)
+retains 68 AI label approvals and zero human label/answer approvals. Completed
+failures were not retried.
+
+The [final source-bound comparison](../../eval/reports/phase1-v3-full-comparison-final.json)
+completed all 204 retrieval requests on clean runtime source `69fcebb`, preserving
+the same recall/MRR results as the earlier full run. Every variant was eligible,
+with zero retrieval failures or fallback diagnostics. Local p95 was 44 ms lexical,
+550 ms hybrid and 13,275 ms reranking. This run overlapped the local answer
+workload and a workstation interruption; its latency is not a clean capacity
+measurement or a production latency commitment.
+
+The [actual release gate](../../eval/reports/phase1-v3-local-release-gate.json)
+returns `release_approved=false`. It records answer failures/insufficient coverage,
+pending human label/answer reviews and the missing independent holdout. It also
+rejects missing per-row code/model/retrieval attestations in interrupted/unrun
+rows; those versions were not fabricated. The seven completed model responses
+carry the same runtime/model/prompt/index profile as the reports. The compatibility
+bridge still needs a verified staged deployment before any shared live migration.
+
 ## Still requires independent evidence
 
 - A genuinely unseen holdout supplied/reviewed independently of development.
 - Human/domain approval of the corrected labels and actual answer claims,
   conditions, citation relevance and abstentions.
-- Passing measured retrieval/answer targets and the source-bound release gate.
+- A passing, completed answer benchmark and the source-bound release gate;
+  current retrieval recall alone does not establish answer correctness.
 - Verified deployed compatibility bridge and staged rollout/rollback rehearsal
   before promotion of the Phase 1 feature branch.

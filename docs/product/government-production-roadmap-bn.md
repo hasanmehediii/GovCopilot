@@ -123,7 +123,7 @@ flowchart TD
 
 ## 6. Phase 1 — বর্তমান ভিত্তিকে পরীক্ষাযোগ্য ও নির্ভরযোগ্য করা
 
-**যাচাইয়ের অবস্থা (২০ নভেম্বর ২০২৬):** runtime/index/evaluation code আছে; Phase 1-এর exit gate এখনো পাস হয়নি। স্বাধীন label/answer review, unseen holdout এবং বাস্তব hybrid/reranker comparison বাকি। [স্বাধীন engineering review ও deployment বাধা](../status/phase1-independent-review-2026-11-20.md) দেখুন।
+**যাচাইয়ের অবস্থা (২১ নভেম্বর ২০২৬):** runtime/index/evaluation code এবং বাস্তব lexical/hybrid/reranker comparison আছে; Phase 1-এর exit gate এখনো পাস হয়নি। স্বাধীন human/domain label/answer review, unseen holdout, passing answer-quality evidence এবং deployed compatibility bridge যাচাই বাকি। [Follow-up evidence ও deployment বাধা](../status/phase1-followup-2026-11-20.md) দেখুন।
 
 **পরবর্তী কাজ:** [Follow-up evidence](../status/phase1-followup-2026-11-20.md)-এ
 corrected v3 labels-এর ৬৮টি AI review, quota-safe evaluation, verified compatibility
