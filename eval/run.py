@@ -212,12 +212,13 @@ def skipped_case(case: GoldenCase, reason: str) -> dict:
     }
 
 
-async def evaluate_cases(client, cases, mode, *, min_interval=0.0, max_answer_requests=10):
-    results = []
+async def evaluate_cases(client, cases, mode, *, min_interval=0.0, max_answer_requests=10,
+                         completed=(), checkpoint=None):
+    results = list(completed)
     stopped = None
-    requests = 0
+    requests = len(results)
     last_started = None
-    for case in cases:
+    for case in cases[len(results):]:
         if mode == "answers" and requests >= max_answer_requests:
             stopped = stopped or "evaluation_request_budget_exhausted"
         if stopped:
@@ -229,12 +230,47 @@ async def evaluate_cases(client, cases, mode, *, min_interval=0.0, max_answer_re
         row = await evaluate_case(client, case, mode)
         results.append(row)
         requests += 1
+        if checkpoint:
+            checkpoint(results)
         if mode == "answers" and set(row.get("diagnostic_codes", [])) & {
             "model_rate_limited", "model_authentication_failed",
             "api_rate_limited", "api_authentication_failed",
         }:
             stopped = "evaluation_provider_unavailable"
     return results
+
+
+def write_checkpoint(path: Path, report: dict) -> None:
+    """Replace only the caller's explicit progress file, never a final report."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                         encoding="utf-8", newline="\n")
+    temporary.replace(path)
+
+
+def resume_rows(previous: dict, binding: dict, cases: list[GoldenCase]) -> list[dict]:
+    if any(previous.get(key) != value for key, value in binding.items()):
+        raise ValueError("Checkpoint dataset, corpus, runtime or configuration changed.")
+    rows = previous.get("results", [])
+    if len(rows) != len(cases):
+        raise ValueError("Checkpoint must retain every case.")
+    completed = []
+    unrun = False
+    for row, case in zip(rows, cases, strict=True):
+        expected = skipped_case(case, "evaluation_in_progress")
+        if any(row.get(key) != expected[key] for key in (
+            "id", "question", "language", "document_id", "top_k", "expected_pages", "answerable"
+        )):
+            raise ValueError("Checkpoint case metadata changed.")
+        if row.get("executed") is False:
+            unrun = True
+        elif row.get("executed") is not True or unrun:
+            raise ValueError("Checkpoint must contain an executed prefix and unrun suffix.")
+        else:
+            completed.append(row)
+    # Keep previous failures: resume never retries cases until a preferred result appears.
+    return completed
 
 
 def summarize(results: list[dict], mode: str) -> dict:
@@ -297,10 +333,38 @@ async def run(args, transport: httpx.AsyncBaseTransport | None = None) -> dict:
                 "Answer benchmarks require an isolated evaluation API/MCP. "
                 "Use scripts/phase1_smoke.py with a local model or separate evaluation key."
             )
+        binding = {
+            "mode": args.mode,
+            "configuration": configuration,
+            "golden_set_sha256": hashlib.sha256(args.questions.read_bytes()).hexdigest(),
+            "corpus": snapshot,
+            "evaluation_source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            "evaluation_context": getattr(args, "evaluation_context", {}),
+        }
+        completed = []
+        if getattr(args, "resume", None):
+            completed = resume_rows(json.loads(args.resume.read_text(encoding="utf-8")),
+                                    binding, cases)
+
+        def checkpoint(rows):
+            if not getattr(args, "checkpoint", None):
+                return
+            all_rows = list(rows) + [skipped_case(case, "evaluation_in_progress")
+                                     for case in cases[len(rows):]]
+            write_checkpoint(args.checkpoint, {
+                **binding, "created_at": datetime.now(UTC).isoformat(),
+                "execution_state": "in_progress", "metrics": summarize(all_rows, args.mode),
+                "results": all_rows,
+            })
+            print(json.dumps({"checkpoint_cases": len(rows), "total_cases": len(cases)}),
+                  flush=True)
+
+        checkpoint(completed)
         results = await evaluate_cases(
             client, cases, args.mode,
             min_interval=getattr(args, "min_interval_seconds", 0),
             max_answer_requests=getattr(args, "max_answer_requests", 10),
+            completed=completed, checkpoint=checkpoint,
         )
         # Ingestion/reindexing during a run invalidates comparability of its metrics.
         after = await corpus_snapshot(client)
@@ -311,11 +375,10 @@ async def run(args, transport: httpx.AsyncBaseTransport | None = None) -> dict:
         if after_health.json()["dependencies"]["mcp"].get("configuration", {}) != configuration:
             raise ValueError("Model/retrieval configuration changed during evaluation.")
     return {
+        **binding,
         "created_at": datetime.now(UTC).isoformat(),
-        "mode": args.mode,
-        "configuration": configuration,
-        "golden_set_sha256": hashlib.sha256(args.questions.read_bytes()).hexdigest(),
-        "corpus": snapshot,
+        "execution_state": "complete" if all(row.get("executed", True) for row in results)
+        else "stopped",
         "metrics": summarize(results, args.mode),
         "results": results,
     }

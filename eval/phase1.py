@@ -497,6 +497,22 @@ def release_check(
                 for row in answers.get("results", [])
             ):
                 reasons.append("answer_retrieval_configuration_mismatch")
+        if profile and profile[1]:
+            expected_reranker = report.get("reranker_configuration", {})
+            if any(
+                configuration.get("reranker_" + key) != expected_reranker.get(key)
+                for key in ("model", "revision", "max_tokens")
+            ) or configuration.get("retrieval_candidate_k") != expected_reranker.get("candidate_k"):
+                reasons.append("answer_retrieval_configuration_mismatch")
+            identity = (
+                str(configuration.get("reranker_model")) + "@"
+                + str(configuration.get("reranker_revision"))
+            )
+            if any(
+                row.get("evidence_pages") and row.get("versions", {}).get("reranker") != identity
+                for row in answers.get("results", [])
+            ):
+                reasons.append("answer_retrieval_configuration_mismatch")
     chosen_metrics = report.get("variants", {}).get(chosen, {}).get("metrics", {})
     recall = chosen_metrics.get("mean_page_recall_at_k")
     by_language = chosen_metrics.get("recall_by_language") or {}

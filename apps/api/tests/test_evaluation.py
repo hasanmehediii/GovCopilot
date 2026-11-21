@@ -184,3 +184,60 @@ async def test_answer_benchmark_cannot_call_the_application_server(monkeypatch, 
     with pytest.raises(ValueError, match="isolated evaluation"):
         await runner.run(args, transport=httpx.MockTransport(application))
     assert calls == ["/api/health"]
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_survives_interruption_and_preserves_failed_prefix(monkeypatch, tmp_path):
+    import eval.run as runner
+
+    cases = [GoldenCase(id=str(i), question="unsupported", answerable=False) for i in range(3)]
+    path = tmp_path / "progress.json"
+    binding = {"configuration": {"model": "pinned"}, "corpus": {"hash": "a"}}
+    calls = []
+
+    async def interrupted(client, case, mode):
+        calls.append(case.id)
+        if case.id == "1":
+            raise KeyboardInterrupt()
+        return {**runner.skipped_case(case, "model_timeout"), "executed": True,
+                "status": "model_unavailable", "error": "model_unavailable"}
+
+    def checkpoint(rows):
+        runner.write_checkpoint(path, {**binding, "results": rows + [
+            runner.skipped_case(case, "evaluation_in_progress") for case in cases[len(rows):]
+        ]})
+
+    monkeypatch.setattr(runner, "evaluate_case", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        await runner.evaluate_cases(None, cases, "answers", checkpoint=checkpoint)
+    previous = json.loads(path.read_text())
+    completed = runner.resume_rows(previous, binding, cases)
+    assert len(completed) == 1 and completed[0]["error"] == "model_unavailable"
+
+    async def success(client, case, mode):
+        calls.append(case.id)
+        return {**runner.skipped_case(case, "none"), "executed": True, "status": "not_found",
+                "error": None, "diagnostic_codes": []}
+
+    monkeypatch.setattr(runner, "evaluate_case", success)
+    rows = await runner.evaluate_cases(None, cases, "answers", completed=completed,
+                                       max_answer_requests=2)
+    assert calls == ["0", "1", "1"]  # Interrupted request had no completed response.
+    assert rows[0] == completed[0] and rows[2]["executed"] is False
+    assert runner.summarize(rows, "answers")["failures"] == 2
+    with pytest.raises(ValueError, match="changed"):
+        runner.resume_rows(previous, {**binding, "corpus": {"hash": "b"}}, cases)
+    with pytest.raises(ValueError, match="metadata"):
+        runner.resume_rows(
+            {**previous, "results": list(reversed(previous["results"]))}, binding, cases
+        )
+
+
+def test_resume_rejects_completed_rows_after_an_unrun_case():
+    from eval.run import resume_rows, skipped_case
+
+    cases = [GoldenCase(id=str(i), question="unsupported", answerable=False) for i in range(2)]
+    rows = [skipped_case(case, "stopped") for case in cases]
+    rows[1]["executed"] = True
+    with pytest.raises(ValueError, match="prefix"):
+        resume_rows({"results": rows}, {}, cases)

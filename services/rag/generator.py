@@ -57,6 +57,19 @@ def _language(language: str) -> str:
     return "bn" if language == "bn" else "en"
 
 
+def generation_config_sha256() -> str:
+    settings = get_settings()
+    return digest_text(json.dumps({
+        "repair_enabled": settings.answer_repair_enabled,
+        "time_budget": settings.answer_time_budget_seconds,
+        "groq_timeout": settings.groq_timeout_seconds,
+        "ollama_timeout": settings.ollama_timeout_seconds,
+        "temperature": 0,
+        "groq_max_completion_tokens": 2048,
+        "ollama_num_ctx": settings.ollama_num_ctx,
+    }, sort_keys=True))
+
+
 async def generate_answer(question: str, language: str, search: SearchResult) -> AskResponse:
     settings = get_settings()
     versions = {
@@ -65,20 +78,7 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
         "runtime_source_sha256": runtime_source_sha256(),
         "dependency_lock_sha256": dependency_lock_sha256(),
         "prompt_sha256": digest_text(SYSTEM_PROMPT),
-        "generation_config_sha256": digest_text(
-            json.dumps(
-                {
-                    "repair_enabled": settings.answer_repair_enabled,
-                    "time_budget": settings.answer_time_budget_seconds,
-                    "groq_timeout": settings.groq_timeout_seconds,
-                    "ollama_timeout": settings.ollama_timeout_seconds,
-                    "temperature": 0,
-                    "groq_max_completion_tokens": 2048,
-                    "ollama_num_ctx": settings.ollama_num_ctx,
-                },
-                sort_keys=True,
-            )
-        ),
+        "generation_config_sha256": generation_config_sha256(),
         "answer_provider": settings.answer_provider,
         "answer_model_revision": settings.ollama_model_revision or "unverified"
         if settings.answer_provider == "ollama" else "provider_managed",

@@ -36,6 +36,23 @@ def unused_port() -> int:
         return sock.getsockname()[1]
 
 
+def stop_process(process, *, windows: bool = os.name == "nt") -> None:
+    """Stop our own process tree, including Windows virtualenv redirector children."""
+    if process.poll() is not None:
+        return
+    if windows:
+        subprocess.run(["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       creationflags=subprocess.CREATE_NO_WINDOW, timeout=20, check=False)
+    else:
+        process.terminate()
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
+
+
 def provider_environment(provider: str) -> dict[str, str]:
     if provider == "ollama":
         return {"ANSWER_PROVIDER": "ollama", "GROQ_API_KEY": ""}
@@ -143,6 +160,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--answer-provider", choices=["ollama", "groq"], default="ollama")
     parser.add_argument("--answers-output", type=Path)
+    parser.add_argument("--resume", type=Path, help="Resume an exact matching answer checkpoint")
     parser.add_argument("--min-interval-seconds", type=float, default=3)
     parser.add_argument("--max-answer-requests", type=int, default=10)
     parser.add_argument("--enable-embeddings", action="store_true")
@@ -153,6 +171,15 @@ def main() -> int:
         parser.error("Use a bounded nonnegative interval and request budget from 1 to 10000")
     if any(path and path.exists() for path in (args.output, args.answers_output)):
         parser.error("Choose new output files; existing evaluation evidence is never overwritten")
+    checkpoint_path = (
+        args.answers_output.with_suffix(".partial.json") if args.answers_output else None
+    )
+    if args.resume and not args.answers_output:
+        parser.error("--resume requires --answers-output")
+    if checkpoint_path and checkpoint_path.exists() and (
+        not args.resume or args.resume.resolve() != checkpoint_path.resolve()
+    ):
+        parser.error("Existing checkpoint requires explicit --resume or a new answer output")
     try:
         validate_isolated_database(args.database_url)
         provider = provider_environment(args.answer_provider)
@@ -229,24 +256,40 @@ def main() -> int:
         if args.answers_output:
             _, _, corpus = load_dataset(DEFAULT_DATASET)
             fingerprint = validate_database(corpus)
+            runtime = {}
+            if args.answer_provider == "ollama":
+                with httpx.Client(timeout=10, trust_env=False) as local:
+                    response = local.get(args.ollama_base_url.rstrip("/") + "/api/version")
+                    response.raise_for_status()
+                    loaded = local.get(args.ollama_base_url.rstrip("/") + "/api/ps")
+                    loaded.raise_for_status()
+                execution = next(({
+                    key: item.get(key)
+                    for key in ("digest", "size_vram", "context_length", "runner")
+                } for item in loaded.json()["models"]
+                    if item["digest"] == get_settings().ollama_model_revision), {})
+                runtime = {
+                    "provider": "ollama", "version": response.json()["version"],
+                    "model_digest": get_settings().ollama_model_revision,
+                    "loaded_model": execution,
+                }
             answers = asyncio.run(evaluate(SimpleNamespace(
                 command="evaluate", api_url=api_url, mode="answers",
                 questions=DEFAULT_DATASET.parent / "cases.jsonl",
                 corpus_lock=DEFAULT_DATASET.parent / "corpus.json",
                 min_interval_seconds=args.min_interval_seconds,
                 max_answer_requests=args.max_answer_requests,
+                checkpoint=checkpoint_path, resume=args.resume,
+                evaluation_context={
+                    "corpus_content_sha256": fingerprint, "local_runtime": runtime,
+                    "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                },
             )))
             if validate_database(corpus) != fingerprint:
                 raise ValueError("Corpus text changed during answer evaluation")
             answers["corpus_content_sha256"] = fingerprint
             if args.answer_provider == "ollama":
-                with httpx.Client(timeout=10, trust_env=False) as local:
-                    runtime = local.get(args.ollama_base_url.rstrip("/") + "/api/version")
-                    runtime.raise_for_status()
-                answers["local_runtime"] = {
-                    "provider": "ollama", "version": runtime.json()["version"],
-                    "model_digest": get_settings().ollama_model_revision,
-                }
+                answers["local_runtime"] = runtime
             args.answers_output.parent.mkdir(parents=True, exist_ok=True)
             args.answers_output.write_text(
                 json.dumps(answers, ensure_ascii=False, indent=2) + "\n",
@@ -263,12 +306,7 @@ def main() -> int:
         return 1
     finally:
         for process in reversed(processes):
-            process.terminate()
-            try:
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
+            stop_process(process)
 
 
 if __name__ == "__main__":

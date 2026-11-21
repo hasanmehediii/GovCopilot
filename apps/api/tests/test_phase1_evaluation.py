@@ -295,3 +295,35 @@ async def test_source_change_during_comparison_discards_metrics(monkeypatch):
     monkeypatch.setattr(runner, "hybrid_search", search)
     with pytest.raises(ValueError, match="Source code changed"):
         await runner.benchmark(DEFAULT_DATASET, ["lexical"], "dev")
+
+
+def test_reranker_fallback_cannot_claim_the_measured_candidate(release_evidence):
+    from services.rag.provenance import digest_text
+
+    _, _, review, report, answers, _ = release_evidence
+    review["recommended_variant"] = "hybrid_rerank"
+    report["embedding_index"] = {"id": "synthetic-index"}
+    report["embedding_configuration"] = {
+        "backend": "synthetic", "model": "embedding", "revision": "revision",
+        "dimensions": 2, "max_tokens": 256,
+    }
+    report["reranker_configuration"] = {
+        "model": "reranker", "revision": "revision", "max_tokens": 256, "candidate_k": 10,
+    }
+    answers["configuration"].update(
+        embeddings_enabled=True, reranker_enabled=True, embedding_index_id="synthetic-index",
+        embedding_backend="synthetic", embedding_model="embedding",
+        embedding_model_revision="revision", embedding_dimensions=2, embedding_max_tokens=256,
+        reranker_model="reranker", reranker_revision="revision", reranker_max_tokens=256,
+        retrieval_candidate_k=10,
+    )
+    for row, record in zip(answers["results"], review["answer_reviews"], strict=True):
+        row["evidence_pages"] = [["synthetic", 1]]
+        row["versions"].update(embedding_index="synthetic-index", reranker="reranker@revision")
+        record["result_sha256"] = digest_text(json.dumps(row, sort_keys=True))
+    assert release_check(*release_evidence)["release_approved"]
+    del answers["results"][0]["versions"]["reranker"]
+    review["answer_reviews"][0]["result_sha256"] = digest_text(
+        json.dumps(answers["results"][0], sort_keys=True)
+    )
+    assert "answer_retrieval_configuration_mismatch" in release_check(*release_evidence)["blockers"]

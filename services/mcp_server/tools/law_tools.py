@@ -8,7 +8,7 @@ from services.common.contracts import DocumentMetadata, DocumentPage, PagePassag
 from services.common.database import get_engine, schema_status
 from services.common.models import Chunk, Document
 from services.mcp_server.audit import log_event
-from services.rag.generator import SYSTEM_PROMPT
+from services.rag.generator import SYSTEM_PROMPT, generation_config_sha256
 from services.rag.indexes import active_index, compatible_index
 from services.rag.provenance import (
     PIPELINE_VERSION,
@@ -157,6 +157,7 @@ def system_status() -> dict:
             "dependency_lock_sha256": dependency_lock_sha256(),
             "retrieval_version": RETRIEVAL_VERSION,
             "prompt_sha256": digest_text(SYSTEM_PROMPT),
+            "generation_config_sha256": generation_config_sha256(),
             "embedding_index_id": selected_index["id"] if selected_index else None,
             "embedding_model_revision": settings.embedding_model_revision,
             "embedding_backend": settings.embedding_backend,

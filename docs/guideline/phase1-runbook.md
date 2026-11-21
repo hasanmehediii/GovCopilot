@@ -120,6 +120,15 @@ Local answers pin and verify the Ollama digest before and after each generation.
 The answer report also pins actual corpus text, code, model, prompt and retrieval
 configuration; mixing reports from different runs cannot pass the release gate.
 
+Long local answer runs write `<answers-output>.partial.json` after each completed
+case. An interrupted run can use `--resume path/to/answers.partial.json` with the
+same configuration and a new, unused final output path (or the original final
+path if it was never written). Resume verifies the dataset, corpus text, runtime,
+model/prompt/retrieval configuration and runner source. Completed failures remain;
+only the unrun suffix is continued. The request budget includes completed cases.
+Partial files retain every unrun case in the denominator and are not release
+evidence. The runner stops its own Windows child process trees on normal cleanup.
+
 Review files:
 
 - `eval/datasets/phase1-v3/REVIEW.md`: case, split, expected page এবং source references।
