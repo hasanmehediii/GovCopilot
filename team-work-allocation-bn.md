@@ -1,4 +1,79 @@
-# GovCopilot: পাঁচজনের নতুন কাজের পরিকল্পনা
+# GovCopilot ফাইনাল রাউন্ড • জনপ্রশাসন মন্ত্রণালয়
+
+**সক্রিয় বরাদ্দ · ২৬ নভেম্বর–২ ডিসেম্বর ২০২৬ · সাত দিন · ঢাকা সময়।** ফাইনালে একজন প্রশাসন/প্রশিক্ষণ কর্মকর্তা নিজের প্রশ্ন দিয়ে কাজ শুরু করবেন, উত্তরের শর্ত ও ব্যতিক্রম মূল PDF-এ মিলিয়ে দেখবেন এবং একটি কাল্পনিক উচ্চশিক্ষা আবেদনের জন্য উৎসসহ যাচাই-নোট তৈরি করবেন। দ্বিতীয় একজন কর্মকর্তা সেই নোট ফেরত দিতে বা পর্যালোচনা শেষ করতে পারবেন। প্রদর্শনীতে প্রকাশ্য নীতি ও কাল্পনিক আবেদন ব্যবহার হবে। বাস্তব আবেদন চালুর সিদ্ধান্ত সংশ্লিষ্ট কর্তৃপক্ষের।
+
+## কোড দেখে যা পাওয়া গেল
+
+পর্যালোচিত checkout `fix/phase1-verification`, commit `c74db6a`। নিচের benchmark সংরক্ষিত run-এর ফল। ২৬ নভেম্বর আবার চালিয়ে v3-এর ৬৮টি case-এর dataset validation ও web API/citation suite-এর ১৩টি test পাস পাওয়া গেছে। এই দুই পরীক্ষায় live model বা কর্মকর্তার মতামত যাচাই হয় না।
+
+| এখন যা আছে | ফাইনালের আগে যে কাজ বাকি | প্রমাণ |
+| --- | --- | --- |
+| PolicyLens-এ document filter, বাংলা/ইংরেজি Q&A, quote, page ও মূল PDF খোলার পথ আছে। API থেকে private MCP হয়ে retrieval হয়। | একই staging build-এ সঠিক ধারা, ব্যতিক্রম, উত্তরহীন প্রশ্ন এবং model/service failure যাচাই। | [API routes](apps/api/app/routers/api.py), [প্রশ্নের UI](apps/web/components/ask-workspace.tsx), [PDF viewer](apps/web/components/source-viewer.tsx) |
+| Register-এ MOPA-001–005 ও CAB-008 আছে। Reviewed text, hash পরীক্ষা, OCR, SQL acquisition jobs ও আলাদা worker আছে। CAB-008 মন্ত্রিপরিষদ বিভাগের সহায়ক উৎস। | ছয়টির exact PDF restore ও page mapping মিলিয়ে দেখা। MOPA-002 মূলনীতি ও MOPA-001 সংশোধনীর কোন ধারা, কোন তারিখে প্রযোজ্য তা reviewer নিশ্চিত করবেন। | [Source register](data/source_register.csv), [worker](services/ingestion/worker.py), [corpus lock](eval/datasets/phase1-v3/corpus.json) |
+| PostgreSQL lexical search, versioned BGE-M3 index, optional reranker এবং উত্তর যাচাই ইতিমধ্যে যুক্ত। ৬৮টি পরিচিত case-এ সামগ্রিক expected-page recall ছিল lexical **৪৭.৭৩%**, hybrid **৮০.৬৮%**, reranking **১০০%**। | Hybrid-এ ইংরেজি recall **৬৩.৬৪%**। সঠিক পৃষ্ঠা পেলেও 3B answer run-এ শেষ হওয়া ৭টি response-এর ৪টি validation-এ আটকে যায়, ৩টিতে মডেল উত্তর থেকে বিরত থাকে। আরও ১টি বাধাপ্রাপ্ত, ৬০টি চালানো হয়নি। গ্রহণযোগ্য উত্তর পাওয়া এখন প্রধান বাধা। | [Retrieval](services/rag/retriever.py), [comparison ও answer run-এর বিবরণ](docs/status/phase1-followup-2026-11-20.md), [actual answers](eval/reports/phase1-v3-local-answers.json) |
+| Audit verification, health/readiness, backup ও schema compatibility bridge-এর কোড আছে। PDF reader প্রতিবার স্থানীয় ফাইল পড়ে hash মেলায়। Login ও Simplify পাতা তথ্যমূলক, RTI পাতায় text-redaction preview আছে। | ব্যক্তি ও resource অনুযায়ী permission, স্থায়ী PDF, cited summary, PolicyDiff, case/review state ও operational rehearsal দরকার। ৬৮টি AI label review থাকলেও human approval শূন্য। বর্তমান **`release_approved=false`**। | [মডেল ও টেবিল](services/common/models.py), [PDF reader](services/common/source_files.py), [বর্তমান gate](eval/reports/phase1-v3-local-release-gate.json) |
+
+## কার হাতে কোন কাজ
+
+| সদস্য | নিজে যা তৈরি ও যাচাই করবেন | কাকে কী দেবেন |
+| --- | --- | --- |
+| **Akram — পরিচয়, তথ্যের অনুমতি ও স্থাপত্য** | Officer, reviewer ও source-admin-এর session এবং server-side role/resource checks বসাবেন। Search-এর আগেই অনুমোদিত document scope নির্ধারণ করবেন। একই scope API, MCP tool, PDF/page, case ও export-এ লাগবে। Private durable PDF storage ও case/review schema-এর migration এবং rollback নির্ধারণ করবেন। | দিন ২-এ Farhan ও Mehedi-কে role matrix, test accounts, request/response ও denied examples। দিন ৫-এ পৃথক user দিয়ে access test, restart ও rollback ফল। |
+| **Sojib — retrieval, model ও inference speed** | আগের ব্যর্থ answer-গুলোর কারণ বের করবেন। একই প্রশ্নে gold passage বনাম retrieved passage দিয়ে দেখে extraction, retrieval, generation ও validator-এর ভুল আলাদা করবেন। নিচের পরীক্ষায় সবচেয়ে দ্রুত সেই configuration বাছবেন যেটি উভয় ভাষার quality gate পেরোয়। | দিন ২-এ failure cases Nafisha-কে, দিন ৪-এ pinned candidate ও বাস্তব response Mehedi/Farhan-কে। দিন ৬-এ সম্পূর্ণ comparison, answer report, latency ও release-check ফল। |
+| **Mehedi — UI ও DevOps** | Login থেকে প্রশ্ন, citation, summary, তুলনা, checklist, review ও export একটানা ব্যবহারযোগ্য করবেন। বাংলা default, English switch, keyboard focus, mobile PDF, loading/timeout ও permission-denied অবস্থা পরীক্ষা করবেন। একই tagged build-এ staging, HTTPS, secrets, private MCP/worker, readiness, metrics ও rollback চালাবেন। | দিন ২-এ staging URL ও build SHA, দিন ৪-এ সম্পূর্ণ browser flow, দিন ৬-এ deploy/restore runbook ও load report। দিন ৭-এ আরেক সদস্য সেই নির্দেশনা দিয়ে সেবা তুলবেন। |
+| **Farhan — আবেদন, নিয়ম ও নথির business logic** | একটি উচ্চশিক্ষা আবেদনে ঘটনার তারিখ, প্রয়োজনীয় তথ্য, সংযুক্তির page ও কর্মকর্তার correction সংরক্ষণ করবেন। Reviewer-যাচাইকৃত অল্প কয়েকটি নিয়মে শর্ত পূরণ/ঘাটতি/অপর্যাপ্ত তথ্য দেখাবেন। একই evidence থেকে Simplify খসড়া, PolicyDiff ও ActionDesk নোট তৈরি করবেন। | দিন ২-এ synthetic fixtures ও UI contract, দিন ৩-এ cited checklist ও summary, দিন ৪–৫-এ দুই পৃষ্ঠার রেফারেন্সসহ diff, review history ও export। Nafisha-এর expected ফলের বিপরীতে API tests। |
+| **Nafisha — উৎস, স্বাধীন মূল্যায়ন ও কর্মকর্তা যাচাই** | ছয় PDF-এর পরিচয়, hash, পৃষ্ঠা ও সন্দেহজনক OCR মূলের সঙ্গে মেলাবেন। একটি amendment mapping এবং সহজ/ব্যতিক্রম/তথ্য-অনুপস্থিত case-এর expected checklist তৈরি করবেন। স্বাধীন domain reviewer ও দুই কর্মকর্তার session দিন ১ থেকেই ঠিক করবেন। | দিন ২-এ verified source pack Farhan/Sojib-কে। নতুন গোপন প্রশ্ন ও উত্তরসূচি evaluator-এর কাছে থাকবে। দিন ৬–৭-এ claim-by-claim review, officer task time, correction, অসম্মতির কারণ ও স্বাক্ষরিত/নথিভুক্ত সিদ্ধান্ত। |
+
+## সাত দিনের কাজের ক্রম
+
+| দিন | একসঙ্গে চলা কাজ | দিনের শেষে অন্য সদস্য যা পরীক্ষা করবেন |
+| --- | --- | --- |
+| **১ · ২৬ নভে** | Nafisha কর্মকর্তার সঙ্গে উচ্চশিক্ষার একটি আবেদনধরন, manual baseline ও reviewer ঠিক করবেন। Farhan সম্পূর্ণ, অসম্পূর্ণ ও পরস্পরবিরোধী তিনটি কাল্পনিক আবেদন লিখবেন। Akram permission ও data flow আঁকবেন। Mehedi staging তুলবেন। Sojib ছয় নথি ও পুরোনো failure পুনরুৎপাদন করবেন। | একটি বাস্তব PDF তার hash দিয়ে খোলে, একটি প্রশ্নের trace পাওয়া যায়। Reviewer, hardware, model budget, latency লক্ষ্য ও অমীমাংসিত dependency লিখিত থাকে। |
+| **২ · ২৭ নভে** | Akram session/resource contract দেবেন। Mehedi login ও citation UI যুক্ত করবেন। Farhan fixtures দিয়ে case API শুরু করবেন। Nafisha মূল নথি ও page mapping দেবেন এবং স্বাধীন পরীক্ষার প্রশ্ন reviewer-এর কাছে রাখবেন। Sojib dev প্রশ্নে সঠিক পৃষ্ঠা সরাসরি দিয়ে উত্তর পরীক্ষা করবেন ও প্রতিটি ধাপের সময় মাপবেন। | দুই account দিয়ে অনুমোদিত PDF খোলা এবং নিষিদ্ধ resource প্রত্যাখ্যান। Case contract দিয়ে Mehedi UI ও Farhan API স্বাধীনভাবে পরীক্ষা করতে পারেন। |
+| **৩ · ২৮ নভে** | Akram স্থায়ী PDF ও case migration staging-এ তুলবেন। Farhan তারিখভিত্তিক checklist ও summary দেবেন। Sojib একটি ছোট ও একটি শক্তিশালী generator তুলনা করবেন। Nafisha সংখ্যা, ব্যতিক্রম ও edition যাচাই করবেন। Mehedi draft ও citation একই view-তে দেখাবেন। | Release candidate-এর প্রথম পূর্ণ flow-তে কাল্পনিক আবেদনের ঘাটতি ও তার উৎস খুলে দেখা যায়। Database/worker restart-এর পর draft ও PDF মেলে। |
+| **৪ · ২৯ নভে** | Farhan verified amendment diff, নোট সম্পাদনা ও review transition যুক্ত করবেন। Akram duplicate submit ও concurrent edit পরীক্ষা করবেন। Sojib dev ফল দিয়ে model/prompt/index স্থির করবেন। Mehedi review/export ও failure states যুক্ত করবেন। | দ্বিতীয় reviewer নোট ফেরত দেবেন। সংশোধিত version আবার জমা দিলে পুরোনো approval প্রযোজ্য হবে না। Nafisha অপরিচিত প্রশ্ন খোলার আগে candidate SHA লিখবেন। |
+| **৫ · ৩০ নভে** | Feature freeze। Nafisha ও পৃথক reviewer স্থির build-এ blind evaluation শুরু করবেন। Sojib isolated answer runner চালাবেন। Mehedi load test করবেন। Akram ও Farhan permission, storage, audit ও case regression চালাবেন। | API → PDF → review → export-এর trace, actual বনাম expected, latency ও failures জমা। ফলের পাশে সংশ্লিষ্ট case/commit থাকবে। |
+| **৬ · ১ ডিসে** | Mehedi ও Akram backup থেকে আলাদা staging restore ও rollback করবেন। Nafisha দুই কর্মকর্তাকে দিয়ে নির্দেশনা ছাড়া মূল কাজটি করাবেন। Sojib release gate চালাবেন। Farhan ও সংশ্লিষ্ট owner blocking bug ঠিক করবেন। | প্রত্যেক blocker-এর owner ও retest ফল থাকবে। Candidate বদলালে সংশ্লিষ্ট benchmark/review আবার করতে হবে। দেখা প্রশ্ন পরের স্বাধীন পরীক্ষায় পুনর্ব্যবহার করা যাবে না। |
+| **৭ · ২ ডিসে** | Mehedi fresh login দিয়ে rehearsal চালাবেন। সরকারি যাচাইকারীরা নিজেরা তিনটি scenario বাছবেন। Farhan evidence export দেবেন, Sojib ও Akram quality/operations ফল বোঝাবেন, Nafisha সিদ্ধান্ত ও অসম্পূর্ণতা নথিভুক্ত করবেন। | একই build-এর evidence pack, খোলা issue ও release decision জমা। Quality বা access gate ব্যর্থ হলে সীমিত evidence-viewer demonstration চালানো যাবে। Production promotion স্থগিত থাকবে। |
+
+## যে স্থাপত্য পরিবর্তনগুলো কাজে লাগবে
+
+1. **পরিচয় ও তথ্যের সীমা।** Next.js → FastAPI → private MCP → PostgreSQL/pgvector পথেই Akram authenticated identity ও office/resource scope বহন করবেন। Model-এ পাঠানোর আগেই অনুমতি যাচাই হবে। Demo-তে public policy ও synthetic case ব্যবহার হবে। বাস্তব case চালুর আগে ministry-approved hosting, identity ও inference/data-egress সিদ্ধান্ত প্রয়োজন।
+2. **PDF ও version।** Akram বিদ্যমান PDF reader-এর পেছনে versioned private storage বসাবেন। PDF hash, reviewed-text hash, page map ও index ID একসঙ্গে pin করবেন। Copy শেষে byte/hash ও page count মেলাবেন। পুরোনো সংস্করণের citation আগের PDF-ই খুলবে। Mehedi staging-এ authorised range request ও প্রথম পৃষ্ঠা খোলার সময় মাপবেন। Acquisition/OCR/index build বিদ্যমান worker-এ চলবে, download শেষে document review queue-তে যাবে।
+3. **Case ও human review।** Farhan-এর case, source-linked fact, rule version, draft revision ও review event একটিমাত্র PostgreSQL transaction-এ প্রয়োজনমতো লিখবেন। Akram Alembic migration ও permission review করবেন। Draft → submitted → returned/reviewed transition-এ actor, revision ও সময় ধরবেন। নিজের draft review বন্ধ, duplicate submit idempotent, stale edit প্রত্যাখ্যাত হবে। Metadata-only audit chain ও আলাদা anchor দিয়ে Mehedi restore-এর পরে integrity যাচাই করবেন।
+4. **বদলটি ফেরানো যায় কি না।** Shared database-এ `0005` দেওয়ার আগে Akram staging-এ `0004/0005` compatibility bridge-এর deployed marker ও backup যাচাই করবেন। এরপর candidate migration, smoke, পুরোনো compatible build-এ rollback ও আবার PDF/ask চালাবেন। নতুন case migration-ও আগের build-এর সঙ্গে rehearsal পেরোবে। Model/index বদলালে আলাদা index build ও validation শেষে atomically activate করবেন। [Rollout runbook](docs/guideline/phase1-runbook.md)
+
+## মডেলের মান ও সাড়া দেওয়ার সময়
+
+**Sojib-এর পরীক্ষার ক্রম।** প্রথমে dev split-এ একই প্রশ্ন, উৎস ও decoding budget রেখে শুধু একটি জিনিস বদলাবেন। (১) ভুল পৃষ্ঠা পেলে page-preserving baseline-এর পাশে ধারা/উপধারা ও table heading ধরে chunk পরীক্ষা করবেন। (২) পৃষ্ঠা ঠিক, উত্তর ভুল হলে ছোট evidence context, exact quote, শর্ত/ব্যতিক্রমসহ structured answer দিন। Pinned 3B-এর সঙ্গে hardware-এ চলা একটি শক্তিশালী বাংলা/ইংরেজি candidate তুলনা করুন। (৩) Hybrid ও ১০ candidate/২৫৬-token reranker তুলনা করুন। Reranking ব্যয়বহুল হলে শুধু অনিশ্চিত retrieval-এ চালানোর নিয়ম dev-এ পরীক্ষা করে freeze করুন। প্রতিটি variant-এ quote, সংখ্যা ও claim validation একই থাকবে। পুরোনো v3 test-এর ফল দিয়ে prompt tune করবেন না।
+
+**কী মাপতে হবে।** একই hardware, corpus/index, prompt/model digest, build ও concurrency লিখুন। প্রতি ভাষায় expected-page recall@5, answerable প্রশ্নে validated answer coverage, মানুষের বিচারে সম্পূর্ণ সঠিক উত্তর, wrong-clause ও unsupported প্রশ্নে ভুল আত্মবিশ্বাসী উত্তর numerator/denominator-সহ দিন। Missing condition-ও ভুল ধরুন। আলাদা holdout-এ দুই ভাষা, amendment, উত্তরহীন ও ambiguous প্রশ্ন রাখুন। অনুবাদজোড়া একই split-এ থাকবে। Nafisha নতুন dataset version ও reviewer identity/সময়/hash সংরক্ষণ করবেন। অসম্পূর্ণ run-এর timeout, failure ও unrun সংখ্যা দৃশ্যমান থাকবে।
+
+**কোথায় সময় যাচ্ছে।** একই trace-এ Mehedi ও Sojib API/MCP, DB, query embedding, rerank, generation, validation ও PDF delivery সময় মাপবেন। সংরক্ষিত শেষ local run-এ retrieval p95 ছিল lexical ৪৪ ms, hybrid ৫৫০ ms, reranker ১৩,২৭৫ ms। একই সময়ে অন্য কাজ চলেছিল। Staging-এ আগে contention ছাড়া cold/warm baseline নিন, পরে পাঁচ concurrent officer-এর পর্যায় নিন। সবচেয়ে ধীর ধাপ অনুযায়ী একবারে একটি পরিবর্তন করুন। যেমন generation ধীর হলে evidence/token budget ছোট করুন, DB ধীর হলে Akram query plan দেখবেন, model startup ধীর হলে warm worker ও bounded queue ব্যবহার করুন। Evidence শূন্য হলে শূন্য generation call। Timeout ও overload-এর আলাদা ফল UI-তে যাবে।
+
+**প্রস্তাবিত pilot লক্ষ্য।** পাঁচ concurrent user-এ অন্তত ১০০টি representative warm request; বাংলা/ইংরেজি, document filter, উত্তরহীন প্রশ্ন ও uncached PDF অন্তর্ভুক্ত করুন। Search p95 ≤ ২ সেকেন্ড, সম্পূর্ণ যাচাইকৃত answer p95 ≤ ১২ সেকেন্ড, PDF প্রথম পৃষ্ঠা p95 ≤ ৩ সেকেন্ড, technical error ≤ ১%। প্রতি route-এর sample count, p50/p95, cold-start সময়, timeout ও throughput দিন। এগুলো সাত দিনের লক্ষ্য। কোনো variant দ্রুত হলেও ভাষাভিত্তিক quality gate হারালে সেটি চালু করবেন না।
+
+## ফাইনালে কীভাবে যাচাই হবে
+
+- **উত্তর ও উৎস — Sojib + Nafisha।** Isolated DB ও local model বা dedicated evaluation quota দিয়ে `eval:phase1:validate` → `compare` → answer-producing `smoke` → hash-bound `review` → `release` চালান। একই candidate-এর নতুন report path ব্যবহার করুন। Gate অনুযায়ী সামগ্রিক ও বাংলা/ইংরেজি recall ≥ ৯০%, test-এ উভয় ভাষায় ≥ ৯০%, answerable coverage ≥ ৯০%, false-confident rate ≤ ১%। Independent unseen holdout, পূর্ণ human label/answer review, valid citations ও শূন্য failed row প্রয়োজন। [সঠিক command ও arguments](docs/guideline/phase1-runbook.md), [gate implementation](eval/phase1.py)
+- **কর্মকর্তার তিনটি কাজ — Nafisha + Farhan।** (১) বাংলা প্রশ্নের শর্ত ও ব্যতিক্রম মূল PDF-এ দেখান। (২) MOPA-001/002-এর যাচাইকৃত পরিবর্তন ও দুই page reference দেখে synthetic আবেদনের তারিখভিত্তিক checklist তৈরি করুন। তারিখ/প্রযোজ্যতা অনিশ্চিত হলে reviewer-এর সিদ্ধান্ত চান। (৩) তথ্যহীন আবেদনে নির্দিষ্ট ঘাটতি দেখিয়ে draft ফেরত দিন, correction-এর পরে নতুন revision ও evidence export মিলিয়ে নিন। দুই কর্মকর্তার completion, manual বনাম assisted সময়, ভুল ও feedback লিখুন। অংশগ্রহণ না হলে ফল pending থাকবে। [Session form](docs/product/user-validation-bn.md)
+- **অধিকার ও recovery — Akram + Mehedi।** Direct API/PDF/MCP-তে অনুমতিহীন access প্রত্যাখ্যান, expired session, model outage, worker restart, duplicate submit ও restore-এর পরে hash/audit যাচাই করুন। Logs-এ raw আবেদন, token বা ব্যক্তিগত তথ্য থাকবে না। অন্য সদস্য একই tag থেকে `corpus:status`, `demo:check`, PostgreSQL integration, backend/web tests, lint, typecheck ও production build চালাবেন। Skips-এর কারণ লিখবেন।
+- **হস্তান্তর — Mehedi।** এক জায়গায় staging build SHA, corpus/model/index/rule versions, reviewer-এর জন্য test accounts পাওয়ার পদ্ধতি, তিনটি task, প্রত্যাশিত page, trace IDs, review ও load report, restore ফল ও known issues দিন। Reviewer একটি নতুন প্রশ্নও করতে পারবেন। প্রতিটি pilot feature-এর পাশে owner, pass/fail/pending এবং evidence link থাকবে। সরকারি মতামত ও প্রকৌশল release decision আলাদাভাবে নথিভুক্ত করুন।
+
+## সাত দিনের পরও যে feature-গুলোর মালিক থাকবে
+
+| Feature | এই সপ্তাহে যাচাইযোগ্য অংশ | পূর্ণ ব্যবহারের আগে পরের কাজ ও মালিক |
+| --- | --- | --- |
+| RTI ও PII | Mehedi ও Nafisha synthetic text-এ বিদ্যমান preview ও human-review নির্দেশনা পরীক্ষা করবেন। | Akram private vault, retention ও access; Farhan case/deadline logic এবং সত্যিকারের PDF redaction; Nafisha অনুমোদিত নিয়ম ও exported PDF-তে গোপন তথ্য পুনরুদ্ধার করা যায় কি না যাচাই করবেন। |
+| Source refresh ও policy impact | একটি verified amendment pair-এর diff ও case-এ ব্যবহৃত version দেখানো হবে। | Farhan changed clause থেকে প্রভাবিত pending case পুনঃপর্যালোচনায় পাঠাবেন। Nafisha নতুন publisher/edition যাচাই, Akram scheduled worker-এর retry/dedup, Mehedi review queue দেবেন। |
+| সরকারি integration ও বাস্তব case rollout | Scoped staging accounts, synthetic case, মানব review ও evidence export। | Akram অনুমোদিত SSO/API, storage ও private inference সংযোগ; Farhan reconciliation; Mehedi monitoring/on-call; Nafisha ministry process owner-এর field acceptance। অনুমোদন, বাস্তব workload ও support owner পেলে rollout সিদ্ধান্ত হবে। |
+| Workload prediction ও legislative drafting | ফাইনালের feature তালিকায় গবেষণার অবস্থা দেখানো হবে। | Nafisha অনুমোদিত ঐতিহাসিক data ও বিশেষজ্ঞ reviewer সংগ্রহ করবেন। Sojib prediction backtest, Farhan evidence-linked drafting prototype, Mehedi reviewer UI দেবেন। [পূর্ণ সরকারি production roadmap](docs/product/government-production-roadmap-bn.md) |
+
+---
+
+<details>
+<summary>৭ নভেম্বরের পূর্ববর্তী বরাদ্দ ও তৎকালীন প্রমাণ (আর্কাইভ)</summary>
+
+## পাঁচজনের পূর্ববর্তী কাজের পরিকল্পনা
 
 তারিখ: ৭ নভেম্বর ২০২৬ (Asia/Dhaka)। সদস্য: **Mehedi, Akram, Sojib, Farhan ও Nafisha**।
 
@@ -168,3 +243,5 @@ Workload prediction ও legislative drafting-এর আগে উপযুক্
 - `grounded` অর্থ citation/heuristic checks pass; উত্তর অর্থগতভাবে ঠিক কি না reviewer বলবেন।
 - বর্তমান branch `dev`; repository workflow অনুযায়ী task branch ও review evidence দিন।
   এই allocation update কোনো commit/push/merge বা release approval নয়।
+
+</details>
