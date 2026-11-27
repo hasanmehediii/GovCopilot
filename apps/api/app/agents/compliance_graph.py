@@ -16,6 +16,9 @@ class QuestionState(TypedDict, total=False):
     language: str
     top_k: int
     document_id: str | None
+    # Signed MCP scope and the public document IDs (None when AUTH_MODE=off).
+    scope: str | None
+    public_documents: frozenset | None
     trace: list[TraceStep]
     search: SearchResult
     response: AskResponse
@@ -30,6 +33,7 @@ async def retrieve(state: QuestionState) -> dict:
                 "query": state["question"],
                 "top_k": state["top_k"],
                 "document_id": state.get("document_id"),
+                **({"scope": state["scope"]} if state.get("scope") else {}),
             },
         )
         search = SearchResult.model_validate(result)
@@ -50,7 +54,14 @@ async def retrieve(state: QuestionState) -> dict:
 
 async def answer(state: QuestionState) -> dict:
     started = perf_counter()
-    response = await generate_answer(state["question"], state["language"], state["search"])
+    public = state.get("public_documents")
+    # E6: only evidence from public documents may be sent to an external answer provider.
+    external_allowed = public is None or all(
+        item.document_id in public for item in state["search"].evidence
+    )
+    response = await generate_answer(
+        state["question"], state["language"], state["search"], external_allowed=external_allowed
+    )
     response.trace = state.get("trace", []) + [
         TraceStep(
             action="answer_with_citations",

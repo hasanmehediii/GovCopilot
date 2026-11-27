@@ -1,11 +1,12 @@
 # Identity and access contract (v1)
 
-Owner: Akram. Status: **contract v1, 27 Nov 2026; implementation in progress** (#80).
+Owner: Akram. Status: **contract v1, 27 Nov 2026; backend implemented behind `AUTH_MODE`** (#80).
 Consumers: Mehedi (login and citation UI), Farhan (case API and review screens).
 Allocation: [team work allocation](../../team-work-allocation-bn.md), Akram, days 1–2.
 
-The contract is what the API will do. Until the implementation PR is merged, the API still
-has no login. Build against this document and the fixtures below. Do not wait for the code.
+The backend enforces this contract when `AUTH_MODE=required`. The default stays `off`, which
+keeps the pre-login behaviour, until the login UI is ready. Then staging and shared
+deployments switch to `required` (§11). UI work can use the fixtures below now.
 
 ## 1. Data flow and enforcement points
 
@@ -14,7 +15,7 @@ flowchart LR
     B[Browser] -- "cookie gc_session<br/>(HttpOnly, SameSite=Strict)" --> W[Next.js web<br/>same-origin /api proxy]
     W -- "/api/* + cookie" --> A[FastAPI API]
     A -- "1 session → principal<br/>2 role check per route<br/>3 document scope" --> A
-    A -- "tool call + signed scope<br/>(X-GovCopilot-Scope)" --> M[MCP server<br/>private, no browser]
+    A -- "tool call + signed scope<br/>(scope argument)" --> M[MCP server<br/>private, no browser]
     M -- "SQL filtered by<br/>allowed document IDs" --> D[(PostgreSQL)]
     A -- "evidence from allowed documents only" --> L{Answer model}
     L -- "local Ollama" --> O[Ollama]
@@ -50,7 +51,7 @@ listens on the private network. Being on that network is not authorization: E4 s
 | Idle timeout | 30 minutes; each authenticated request extends it |
 | Absolute lifetime | 8 hours; then log in again |
 | Logout / revocation | Server-side: `revoked_at` is set; disabling a user or removing a role/grant takes effect on the next request |
-| CSRF | `SameSite=Strict` plus the existing Fetch-Metadata cross-site check. State-changing routes also require `Content-Type: application/json` |
+| CSRF | `SameSite=Strict` plus the existing Fetch-Metadata check, which already refuses cross-site and same-site browser requests to the API |
 | Login throttling | 5 failed attempts per username per 15 minutes → `429 too_many_attempts`; response does not say whether the user exists |
 | Logs | Never the password, the token or the cookie. User ID only, not username, in request logs |
 
@@ -68,7 +69,8 @@ listens on the private network. Being on that network is not authorization: E4 s
 ```
 Wrong username or password: `401 invalid_credentials`. A disabled user gets the same response.
 
-`GET /api/auth/me` returns `200` with the same `user` object, or `401 unauthenticated`.
+`GET /api/auth/me` returns `200` with `{"user": {…}, "auth_mode": "required"}`, or `401 unauthenticated`.
+With `AUTH_MODE=off` it returns a development user that has every role, and `"auth_mode": "off"`.
 The web app calls it on load to decide what to show. **The UI hiding a button is not access control.**
 
 `POST /api/auth/logout` returns `204` and clears the cookie. It is idempotent.
@@ -128,10 +130,12 @@ The API sends the allowed set to MCP in the signed scope, and MCP filters every 
 - `get_document_metadata`, `get_document_page`
 
 **Signed scope (E4):**
-- Header `X-GovCopilot-Scope` carries `{user_id, office_id, roles, document_ids, exp}`.
+- Every MCP tool takes an optional `scope` argument carrying `{user_id, office_id, roles, document_ids, exp}`.
+- It is an argument, not an HTTP header, so it also works for stdio MCP clients and travels with each call.
 - It is signed with HMAC-SHA256 using the `MCP_SCOPE_KEY` secret. The secret is only in API and MCP settings, never in the browser or in git.
 - The scope expires 60 seconds after it is issued.
-- MCP calls that come from the system itself (not from a user) use the service scope `{"service": "api"}`. This covers health/status and the worker, and it can only reach operator tools.
+- MCP calls that come from the system itself (not from a user) use the service scope `{"service": "api"}`. It can only call `system_status`, which reports health and never document content.
+- With `AUTH_MODE=required`, MCP refuses any call that has no scope. That includes the `passage://` resource, because a resource URI cannot carry a scope.
 
 ## 5. Cases and review: rules for Farhan's API
 
@@ -162,7 +166,7 @@ The case schema is Farhan's. Akram reviews the migration and permissions. These 
 
 If the evidence is not allowed to leave and no local model is configured:
 - `/ask` returns status `model_unavailable` with code `egress_not_allowed`;
-- citations to the allowed evidence are still returned;
+- the retrieved evidence is still returned, so the officer can read the source, but there are no generated citations;
 - the test counts external calls and expects 0.
 
 ## 7. Errors
@@ -210,10 +214,10 @@ reviewer.a reviews officer.a's submitted draft; source.admin lists acquisition j
 
 ## 8. Test accounts and fixtures
 
-Run `npm run auth:seed-demo` (coming with the implementation) for staging and local runs.
+Run `npm run auth:seed-demo` for staging and local runs (after `npm run db:migrate`). It refuses to run when `ENVIRONMENT=production`.
 - It creates the accounts below with **random passwords printed once**.
 - No password is committed. Mehedi hands passwords to reviewers outside git.
-- Re-running rotates the passwords.
+- Re-running rotates the passwords and signs the accounts out.
 
 | Username | Office | Roles | Purpose |
 | --- | --- | --- | --- |
@@ -224,16 +228,17 @@ Run `npm run auth:seed-demo` (coming with the implementation) for staging and lo
 | `operator` | `platform` | operator | Audit/status |
 
 **Fixture `DEMO-RESTRICTED-B`:**
-- A short synthetic PDF and reviewed text, marked as fictional.
+- One synthetic page of indexed text, marked as fictional. There is no PDF, so its `/pdf` route answers `409 source_snapshot_unavailable` even for `officer.b`.
 - Class `restricted`, with a user grant for `officer.b` only.
 - It contains a unique phrase used by D7/D8.
 - It exists only in test and staging data, never in the public corpus or the register.
+- Re-indexing the register (`embed_and_index`) removes it, because it is not a register row. Run the seed again after that.
 
 **For UI work before the backend lands:**
 - Mock `GET /api/auth/me` with the `user` object in §2.
 - Mock the errors in §7. The `code` values are final.
 
-## 9. Database changes (migration after `0005`)
+## 9. Database changes (migration `0006`)
 
 | Table | Columns |
 | --- | --- |
@@ -245,11 +250,30 @@ Run `npm run auth:seed-demo` (coming with the implementation) for staging and lo
 | `document_grants` | `document_id`, `office_id` or `user_id`, `granted_by`, `granted_at`, `revoked_at` |
 | `login_attempts` | `username_sha256`, `attempted_at` (for throttling) |
 
-- **Additive only:** no existing column changes, so the previous build keeps working after a rollback (see the [Phase 1 runbook](phase1-runbook.md)).
-- **Database accounts:** the runtime account gets no DDL rights. Migrations run with a separate account (roadmap Phase 2–3).
+- **Additive only:** no existing column changes.
+  - The migration marks every document that exists at that moment as `public`.
+  - The indexer marks register documents `public` when it first indexes them.
+  - Anything else (acquisition, fixtures) stays unclassified.
+- **Rollback:** an older build refuses a database at `0006`, because unknown schemas fail closed. So roll back with `alembic downgrade 0005` first. This drops the identity tables and their sessions. Back up first (`npm run db:backup`; see the [Phase 1 runbook](phase1-runbook.md)).
+- **Database accounts:** a separate migration account (runtime account without DDL rights) is roadmap Phase 2–3. It is **not done yet**.
 
 ## 10. Out of scope for v1
 
 - OIDC/SSO, MFA and account self-service. These are production work; this contract keeps the same API.
 - PostgreSQL row-level security. Planned as a second layer after application checks.
 - Delegation, temporary grants, and PII vault access.
+
+## 11. Switching `AUTH_MODE` to `required`
+
+1. Set `AUTH_MODE=required` and the same `MCP_SCOPE_KEY` (at least 32 characters; `npm run setup` generates one) for **both** API and MCP. Docker Compose passes both.
+2. Serve the web app over HTTPS and set `SESSION_COOKIE_SECURE=true`.
+3. Run `npm run db:migrate`, then `npm run auth:seed-demo`, and hand out the printed passwords outside git.
+4. Browser calls through the web app's `/api` proxy carry the cookie automatically.
+   - **Server-side fetches** in Next.js (server components, route handlers) do not carry it.
+   - They must forward the incoming `cookie` header to the API, or they get `401`.
+5. Check:
+   - `GET /api/auth/me` without a cookie gives `401`;
+   - after login it shows the right roles;
+   - `/api/health` still answers without a cookie.
+
+**Tests:** `apps/api/tests/test_auth.py` runs D1–D10, D13 and D14, plus login, throttling, expiry, egress and the real MCP transport, all with `AUTH_MODE=required`. D11/D12 come with Farhan's case API.

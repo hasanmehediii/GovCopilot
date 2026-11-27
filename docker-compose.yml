@@ -38,6 +38,10 @@ x-python: &python
     ASK_MAX_CONCURRENT: ${ASK_MAX_CONCURRENT:-2}
     CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
     REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+    # Identity (docs/guideline/access-contract.md). MCP_SCOPE_KEY comes from `npm run setup`.
+    AUTH_MODE: ${AUTH_MODE:-off}
+    MCP_SCOPE_KEY: ${MCP_SCOPE_KEY:-}
+    SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
   volumes:
     - ./data:/app/data
 
