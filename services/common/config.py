@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     environment: str = "development"
+    evaluation_isolated: bool = False
     database_url: str = "sqlite:///data/local/govcopilot.db"
     database_connect_timeout_seconds: int = Field(default=10, ge=3, le=60)
     mcp_url: str = "http://127.0.0.1:3001/mcp"
@@ -20,16 +21,30 @@ class Settings(BaseSettings):
     mcp_port: int = 3001
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:3b"
+    ollama_model_revision: str = ""
     ollama_timeout_seconds: float = Field(default=160.0, ge=5.0, le=300.0)
     ollama_num_ctx: int = Field(default=8192, ge=2048, le=32768)
     answer_provider: Literal["ollama", "groq"] = "ollama"
     groq_api_key: SecretStr = SecretStr("")
     groq_model: str = "qwen/qwen3.8-27b"
     groq_timeout_seconds: float = Field(default=45.0, ge=5.0, le=180.0)
+    answer_repair_enabled: bool = False
+    answer_time_budget_seconds: float | None = Field(default=None, ge=1, le=300)
     embedding_model: str = "bge-m3"
-    embedding_dimensions: int = 1024
+    embedding_backend: Literal["ollama", "sentence_transformers"] = "ollama"
+    embedding_dimensions: int = Field(default=1024, ge=1, le=8192)
+    embedding_model_revision: str = "legacy"
+    embedding_max_tokens: int = Field(default=1024, ge=128, le=8192)
+    local_model_cache: Path = ROOT / "data/local/models"
     embedding_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
     enable_embeddings: bool = False
+    legacy_embedding_ingest: bool = False
+    enable_reranker: bool = False
+    reranker_model: str = "BAAI/bge-reranker-v2-m3"
+    reranker_revision: str = ""
+    reranker_max_tokens: int = Field(default=512, ge=128, le=8192)
+    reranker_timeout_seconds: float = Field(default=10, ge=1, le=60)
+    retrieval_candidate_k: int = Field(default=30, ge=10, le=100)
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     redis_url: str = "redis://127.0.0.1:6379/0"
     enable_acquisition_jobs: bool = False
@@ -57,6 +72,12 @@ class Settings(BaseSettings):
                 path = ROOT / path
             return "sqlite:///" + path.as_posix()
         return value
+
+    @field_validator("answer_time_budget_seconds", mode="before")
+    @classmethod
+    def optional_answer_budget(cls, value):
+        # Compose forwards an unset optional value as an empty string.
+        return None if value == "" else value
 
     @field_validator("audit_anchor_file")
     @classmethod

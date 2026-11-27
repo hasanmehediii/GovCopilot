@@ -1,0 +1,2038 @@
+{
+  "mode": "answers",
+  "configuration": {
+    "evaluation_isolated": true,
+    "pipeline_version": "phase1-v1",
+    "runtime_source_sha256": "0b9e4776859c66e3a65a7a2bcacb368a0039037a4a3fafb02757a11b708c4d17",
+    "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+    "retrieval_version": "postgres-simple-rrf-v1",
+    "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+    "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+    "embedding_index_id": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+    "embedding_model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "embedding_backend": "sentence_transformers",
+    "embedding_max_tokens": 1024,
+    "reranker_enabled": true,
+    "reranker_model": "BAAI/bge-reranker-v2-m3",
+    "reranker_revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+    "reranker_max_tokens": 256,
+    "retrieval_candidate_k": 10,
+    "answer_repair_enabled": false,
+    "answer_provider": "ollama",
+    "answer_model_revision": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "answer_model": "qwen2.5:3b",
+    "embedding_model": "BAAI/bge-m3",
+    "embeddings_enabled": true,
+    "embedding_dimensions": 1024
+  },
+  "golden_set_sha256": "c6923b90a26ee0c4fe861de9c13747862875c9f3e5cd02d105f76aecaf3c35d5",
+  "corpus": {
+    "CAB-008": {
+      "pdf_sha256": "48f9cf6cc537f6842a95476fc7b3729380801c4c518caacfce4b253a91367608",
+      "reviewed_text_sha256": "76b595a8a7c801b5fdb82446051286a0564808e4350ba688894d212059cd1cf8",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "embedding_model": null
+    },
+    "MOPA-001": {
+      "pdf_sha256": "528c911ed6970387fa89c5e965fb5c51bebce4c38723ef229a5fb143cc2a483c",
+      "reviewed_text_sha256": "58a3010ea8fc321502c3ea28e95d8a6249dd1cefdda670833e96bb8e3fadbcde",
+      "indexed_pages": [
+        1,
+        2
+      ],
+      "embedding_model": null
+    },
+    "MOPA-002": {
+      "pdf_sha256": "970ee60125270ec8d661a43b86f86a2c3d31ed23cb594361395c549116fb6a43",
+      "reviewed_text_sha256": "d5bcc1a9f45a6940f565f98a269874744b5cc6b7d54fa9e6ec2d23220cdcee7a",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40
+      ],
+      "embedding_model": null
+    },
+    "MOPA-003": {
+      "pdf_sha256": "60b97dfceedf1bc3162f01b61ae7769799ab11fdb652630a061eceab0ba472dc",
+      "reviewed_text_sha256": "f49fa677b8e46b67f6e9ba4dbdc7103619a86b11c03ca6b9f1c3967bf45929c1",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "embedding_model": null
+    },
+    "MOPA-004": {
+      "pdf_sha256": "7ff0f7de52bf39ce974fa4afd840808e3738c444f94bfe6462269c4931b3eeb1",
+      "reviewed_text_sha256": "c01637976a5ca1197df7aeff2b2f26a84abaee311f281617143c4487e56a4c15",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "embedding_model": null
+    },
+    "MOPA-005": {
+      "pdf_sha256": "2a5f695c9ecae4ac0ac82712a5985267ce0c1f6341dedf61ccb14583a8f84bb8",
+      "reviewed_text_sha256": "cacf58644c2a313358a4c0b4abd886fd430628cd9d8a542af8fa0dfbcefabc97",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "embedding_model": null
+    }
+  },
+  "evaluation_source_sha256": "70a68ef175897f1912b25d10fd146ad267e3bb61ec1017535ac4a9b07af20f1f",
+  "evaluation_context": {
+    "corpus_content_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+    "local_runtime": {
+      "provider": "ollama",
+      "version": "0.40.16",
+      "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "loaded_model": {
+        "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "size_vram": 2411567513,
+        "context_length": 8192,
+        "runner": "llamacpp"
+      }
+    },
+    "runner_sha256": "dc3f9c3eeb8e37dba23af068f45c91d53e9c2b2206818365357859ba9d753d2c"
+  },
+  "created_at": "2026-11-21T04:55:11.188623+00:00",
+  "execution_state": "stopped",
+  "metrics": {
+    "cases": 68,
+    "executed_cases": 8,
+    "not_run_cases": 60,
+    "failures": 65,
+    "status_counts": {
+      "invalid_citations": 4,
+      "not_found": 3,
+      "request_failed": 1,
+      "not_run": 60
+    },
+    "diagnostic_counts": {
+      "citation_quote_invalid": 1,
+      "unsupported_claim": 2,
+      "model_abstained": 3,
+      "citation_unknown_id": 1,
+      "evaluation_request_budget_exhausted": 60
+    },
+    "false_confident_answer_rate": 0.0,
+    "mean_expected_page_recall_at_k": 0.1590909090909091,
+    "correct_abstention_rate": 0.0,
+    "grounded_citation_integrity_rate": null,
+    "latency_p50_ms": 0.0,
+    "latency_p95_ms": 69309,
+    "answer_correctness": "Requires human review; quote matching is not semantic correctness."
+  },
+  "results": [
+    {
+      "id": "QA-MOPA-003-01",
+      "question": "ইন্টার্নশিপ নীতিমালার আওতায় প্রার্থীর আবেদনের ন্যূনতম শিক্ষাগত যোগ্যতা কী?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "invalid_citations",
+      "executed": true,
+      "status": "invalid_citations",
+      "answer": "The generated answer failed citation validation. Review the source excerpts.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 6015,
+          "result_count": 5,
+          "status": "hybrid"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 101741,
+          "result_count": 0,
+          "status": "invalid_citations"
+        }
+      ],
+      "expected_points": [
+        "কমপক্ষে স্নাতক বা সমমানের ডিগ্রিধারী হতে হবে (অবতীর্ণ প্রার্থীসহ)",
+        "ডিগ্রি অর্জনের ২ (দুই) বছরের মধ্যে আবেদন করতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "141e6fd8-ba2a-4978-94d6-88327b783340",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "citation_quote_invalid"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+        "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+        "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "0b9e4776859c66e3a65a7a2bcacb368a0039037a4a3fafb02757a11b708c4d17",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "ollama",
+        "answer_model_revision": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "answer_model": "qwen2.5:3b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          6
+        ],
+        [
+          "MOPA-003",
+          7
+        ]
+      ],
+      "duration_ms": 107763
+    },
+    {
+      "id": "QA-MOPA-003-01-EN",
+      "question": "What is the minimum educational qualification for an internship applicant?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "invalid_citations",
+      "executed": true,
+      "status": "invalid_citations",
+      "answer": "The generated answer failed citation validation. Review the source excerpts.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 6383,
+          "result_count": 5,
+          "status": "hybrid"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 62921,
+          "result_count": 0,
+          "status": "invalid_citations"
+        }
+      ],
+      "expected_points": [
+        "কমপক্ষে স্নাতক বা সমমানের ডিগ্রিধারী হতে হবে (অবতীর্ণ প্রার্থীসহ)",
+        "ডিগ্রি অর্জনের ২ (দুই) বছরের মধ্যে আবেদন করতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "33251bc8-c94e-4734-96e6-cdbaf4e097cc",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "unsupported_claim"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+        "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+        "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "0b9e4776859c66e3a65a7a2bcacb368a0039037a4a3fafb02757a11b708c4d17",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "ollama",
+        "answer_model_revision": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "answer_model": "qwen2.5:3b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          6
+        ],
+        [
+          "MOPA-003",
+          8
+        ]
+      ],
+      "duration_ms": 69309
+    },
+    {
+      "id": "QA-MOPA-003-02",
+      "question": "সরকারি বা রাষ্ট্রায়ত্ত প্রতিষ্ঠানে ইন্টার্নশিপের মেয়াদকাল কতদিন হতে পারে?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "executed": true,
+      "status": "not_found",
+      "answer": "পাওয়া অংশগুলোতে এই প্রশ্নের উত্তর নেই। নিচের উৎসগুলো দেখে যাচাই করুন।",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 6544,
+          "result_count": 5,
+          "status": "hybrid"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 39724,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "সর্বনিম্ন ৩ (তিন) মাস",
+        "সর্বোচ্চ ৬ (ছয়) মাস পর্যন্ত হতে পারবে"
+      ],
+      "warnings": [],
+      "trace_id": "bc9d071b-f228-4db6-a1da-31dc093d395c",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+        "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+        "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "0b9e4776859c66e3a65a7a2bcacb368a0039037a4a3fafb02757a11b708c4d17",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "ollama",
+        "answer_model_revision": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "answer_model": "qwen2.5:3b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          5
+        ],
+        [
+          "MOPA-003",
+          6
+        ],
+        [
+          "MOPA-003",
+          7
+        ]
+      ],
+      "duration_ms": 46275
+    },
+    {
+      "id": "QA-MOPA-003-02-EN",
+      "question": "What internship duration is permitted in government or state-owned institutions?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "executed": true,
+      "status": "not_found",
+      "answer": "The retrieved excerpts do not answer this question. Review the sources below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 7848,
+          "result_count": 5,
+          "status": "hybrid"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 51927,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "সর্বনিম্ন ৩ (তিন) মাস",
+        "সর্বোচ্চ ৬ (ছয়) মাস পর্যন্ত হতে পারবে"
+      ],
+      "warnings": [],
+      "trace_id": "19bb7779-54a7-4105-9bc4-626b3aeef574",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+        "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+        "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "0b9e4776859c66e3a65a7a2bcacb368a0039037a4a3fafb02757a11b708c4d17",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "ollama",
+        "answer_model_revision": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "answer_model": "qwen2.5:3b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          2
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          7
+        ]
+      ],
+      "duration_ms": 59782
+    },
+    {
+      "id": "QA-MOPA-003-03",
+      "question": "ইন্টার্নশিপের আবেদনকারীর জন্য নাগরিকত্ব সংক্রান্ত কী শর্ত রয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "invalid_citations",
+      "executed": true,
+      "status": "invalid_citations",
+      "answer": "The generated answer failed citation validation. Review the source excerpts.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 8497,
+          "result_count": 5,
+          "status": "hybrid"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 98443,
+          "result_count": 0,
+          "status": "invalid_citations"
+        }
+      ],
+      "expected_points": [
+        "প্রার্থীকে বাংলাদেশের নাগরিক হতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "dd88aad7-06a1-47d5-9f62-ae7793f8aaef",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "citation_unknown_id"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+        "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+        "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "0b9e4776859c66e3a65a7a2bcacb368a0039037a4a3fafb02757a11b708c4d17",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "ollama",
+        "answer_model_revision": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "answer_model": "qwen2.5:3b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          5
+        ],
+        [
+          "MOPA-003",
+          6
+        ],
+        [
+          "MOPA-003",
+          8
+        ]
+      ],
+      "duration_ms": 106947
+    },
+    {
+      "id": "QA-MOPA-003-03-EN",
+      "question": "What citizenship condition applies to internship applicants?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "invalid_citations",
+      "executed": true,
+      "status": "invalid_citations",
+      "answer": "The generated answer failed citation validation. Review the source excerpts.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 8677,
+          "result_count": 5,
+          "status": "hybrid"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 66086,
+          "result_count": 0,
+          "status": "invalid_citations"
+        }
+      ],
+      "expected_points": [
+        "প্রার্থীকে বাংলাদেশের নাগরিক হতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "32c0006e-f039-4fb2-a75c-06c2dec81516",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "unsupported_claim"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+        "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+        "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "0b9e4776859c66e3a65a7a2bcacb368a0039037a4a3fafb02757a11b708c4d17",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "ollama",
+        "answer_model_revision": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "answer_model": "qwen2.5:3b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          5
+        ],
+        [
+          "MOPA-003",
+          8
+        ]
+      ],
+      "duration_ms": 74771
+    },
+    {
+      "id": "QA-MOPA-003-04",
+      "question": "ইন্টার্নশিপের অবসান বা বাতিল করার কারণসমূহ কী কী?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "executed": true,
+      "status": "not_found",
+      "answer": "পাওয়া অংশগুলোতে এই প্রশ্নের উত্তর নেই। নিচের উৎসগুলো দেখে যাচাই করুন।",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 8832,
+          "result_count": 5,
+          "status": "hybrid"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 48841,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "কাজের মান সন্তোষজনক না হলে",
+        "আচরণ সরকারি সেবা প্রদানের প্রচলিত রীতির সহিত সামঞ্জস্যপূর্ণ না হলে",
+        "রাষ্ট্রবিরোধী কর্মকাণ্ডের সহিত সম্পৃক্ততা পাওয়া গেলে",
+        "দেশে প্রচলিত আইনে অপরাধমূলক কার্যক্রমে যুক্ত থাকিলে",
+        "পূর্বানুমতি ব্যতিরেকে কাজে অনুপস্থিত থাকিলে",
+        "কর্তৃপক্ষের আইনসংগত দাপ্তরিক আদেশ অমান্য করিলে",
+        "সুপারভাইজারের মাধ্যমে অব্যাহতির আবেদন করা যায়; কর্তৃপক্ষ উল্লিখিত বা অন্য যথাযথ কারণ উল্লেখ করে অথবা কারণ দর্শানো ব্যতিরেকেও বাতিলের অধিকার সংরক্ষণ করে"
+      ],
+      "warnings": [],
+      "trace_id": "da6f94eb-10e4-49b7-be12-c91c41c4cf5e",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+        "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+        "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "0b9e4776859c66e3a65a7a2bcacb368a0039037a4a3fafb02757a11b708c4d17",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "ollama",
+        "answer_model_revision": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "answer_model": "qwen2.5:3b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          5
+        ],
+        [
+          "MOPA-003",
+          6
+        ],
+        [
+          "MOPA-003",
+          7
+        ]
+      ],
+      "duration_ms": 57679
+    },
+    {
+      "id": "QA-MOPA-003-04-EN",
+      "question": "What are the grounds for termination or cancellation of an internship?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "error": "ReadError",
+      "executed": true,
+      "status": "request_failed",
+      "page_recall": 0.0,
+      "duration_ms": 32140
+    },
+    {
+      "id": "QA-MOPA-003-05",
+      "question": "ইন্টার্নশিপ নীতিমালা ২০২৩ কোন তারিখে এবং কোন সংবিধানের অনুচ্ছেদের আলোকে জারি করা হয়?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-003-05-EN",
+      "question": "When was the Internship Policy 2023 issued, and which constitutional article is cited?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-CAB-008-01",
+      "question": "সরকারি প্রতিষ্ঠানে সামাজিক যোগাযোগ মাধ্যম অ্যাকাউন্টের এডমিন বা মডারেটর হিসেবে কত সদস্যের টিম দায়িত্ব পালন করতে পারে?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-CAB-008-01-EN",
+      "question": "How many people may administer or moderate an institution's social media account?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-CAB-008-02",
+      "question": "সামাজিক যোগাযোগ মাধ্যম ব্যবহার নির্দেশিকা ২০১৯-এর অধিক্ষেত্র কোন কোন প্রতিষ্ঠানের ক্ষেত্রে প্রযোজ্য?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-CAB-008-02-EN",
+      "question": "Which institutions fall within the scope of the social media guideline 2019?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-CAB-008-03",
+      "question": "সরকারি প্রতিষ্ঠানের সামাজিক যোগাযোগ মাধ্যমে কোন ধরনের পোস্ট বা কনটেন্ট প্রকাশ করা যাবে না?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 5
+        },
+        {
+          "document_id": "CAB-008",
+          "page": 6
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-CAB-008-03-EN",
+      "question": "What posts or content must not be published on an official social media account?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 5
+        },
+        {
+          "document_id": "CAB-008",
+          "page": 6
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-CAB-008-04",
+      "question": "সামাজিক যোগাযোগ মাধ্যমের অফিসিয়াল পেজের ব্যানারে কোন কোন তথ্য দৃষ্টিগ্রাহ্য স্থানে থাকতে হবে?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-CAB-008-04-EN",
+      "question": "What information must be prominently displayed on an official social media page banner?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-005-01",
+      "question": "সরকারি ই-মেইল নীতিমালা ২০১৮ অনুযায়ী পাসওয়ার্ড এবং গোপনীয়তা রক্ষার নিয়ম কী?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-005-01-EN",
+      "question": "What password and confidentiality rules are specified in the government email policy 2018?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-005-02",
+      "question": "সরকারি ই-মেইল নীতিমালা ২০১৮ কোন তারিখে প্রজ্ঞাপন আকারে জারি করা হয় এবং এটি কখন কার্যকর হয়?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 1
+        },
+        {
+          "document_id": "MOPA-005",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-005-02-EN",
+      "question": "When was the government email policy 2018 issued and when does it take effect?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 1
+        },
+        {
+          "document_id": "MOPA-005",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-005-03",
+      "question": "সরকারি ই-মেইল সেবা ব্যবহার না করলে সংশ্লিষ্ট প্রতিষ্ঠানকে সার্ভার রাখার ক্ষেত্রে কী শর্ত পূরণ করতে হবে?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-005-03-EN",
+      "question": "What server requirements apply if an institution does not use the government email service?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-005-04",
+      "question": "গোপনীয় শ্রেণিভুক্ত ই-মেইল আদান-প্রদানের ক্ষেত্রে নীতিমালায় কী ব্যবহারের সুপারিশ করা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 6
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-005-04-EN",
+      "question": "What is recommended when exchanging classified email?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 6
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-004-01",
+      "question": "প্রশিক্ষক পুলের সদস্য বাছাই কমিটির সভাপতি কে হবেন?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-004-01-EN",
+      "question": "Who chairs the trainer-pool member selection committee?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-004-02",
+      "question": "প্রশিক্ষক পুল গঠন ও ব্যবস্থাপনা নীতিমালা ২০২২ কোন তারিখে জারি করা হয়?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-004-02-EN",
+      "question": "On what date was the trainer-pool formation and management policy 2022 issued?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-004-03",
+      "question": "প্রশিক্ষক পুলের সদস্য বাছাইয়ে উপস্থাপনার (presentation) জন্য কত নম্বর বরাদ্দ থাকে?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-004-03-EN",
+      "question": "How many marks are allocated to the presentation in trainer-pool member selection?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-004-04",
+      "question": "প্রশিক্ষক পুল গঠনের প্রধান উদ্দেশ্য কী?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-004-04-EN",
+      "question": "What is the main purpose of establishing a trainer pool?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-001-01",
+      "question": "উচ্চশিক্ষা সম্পন্ন করার ক্ষেত্রে কর্মচারী পূর্ণ বা আংশিক বৃত্তি পেলে প্রেষণ মঞ্জুরের নিয়ম কী?",
+      "language": "bn",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 2
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-001-01-EN",
+      "question": "What deputation provisions apply when an employee receives a full or partial scholarship?",
+      "language": "en",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 2
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-001-02",
+      "question": "জনপ্রশাসন প্রশিক্ষণ ও উচ্চশিক্ষা নীতিমালা ২০২৩-এর সংশোধিত প্রজ্ঞাপনটি কোন আইনের ক্ষমতাবলে জারি করা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-001-02-EN",
+      "question": "Under which Act was the amendment to the training and higher education policy 2023 issued?",
+      "language": "en",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-001-03",
+      "question": "উচ্চশিক্ষা নীতিমালা সংশোধন প্রজ্ঞাপনটির জারির তারিখ কত?",
+      "language": "bn",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "QA-MOPA-001-03-EN",
+      "question": "What is the issue date of the higher education policy amendment notification?",
+      "language": "en",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-001",
+      "question": "ইন্টার্নশিপ নীতিমালায় ইন্টার্নদের মাসিক ভাতার নির্দিষ্ট টাকার পরিমাণ কত উল্লেখ আছে?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-001-EN",
+      "question": "What exact monthly allowance amount does the internship policy specify for interns?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-002",
+      "question": "বাংলাদেশ সরকারের ই-পাসপোর্ট আবেদনের জন্য ফি কত টাকা নির্ধারণ করা হয়েছে?",
+      "language": "bn",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-002-EN",
+      "question": "What is the application fee for a Bangladesh electronic passport?",
+      "language": "en",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-003",
+      "question": "সরকারি কর্মকর্তাদের পেনশন গ্র্যাচুইটি গণনার নতুন হার কত?",
+      "language": "bn",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-003-EN",
+      "question": "What is the new rate used to calculate government officers' pension gratuity?",
+      "language": "en",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-004",
+      "question": "সামাজিক যোগাযোগ মাধ্যম নীতিমালায় ফেসবুক পেজ খোলার জন্য কত টাকা লাইসেন্স ফি দিতে হবে?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-004-EN",
+      "question": "What Facebook page licensing fee is specified by the social media guideline?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-005",
+      "question": "সরকারি ই-মেইল ব্যবহারে কর্মকর্তা ব্যক্তিগত কাজে দিনে সর্বোচ্চ কয়টি ই-মেইল পাঠাতে পারবেন?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-005-EN",
+      "question": "What daily maximum does the email policy set for an officer's personal emails?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-006",
+      "question": "প্রশিক্ষক পুলের সদস্যদের জন্য প্রতি সেশনের সম্মানীর নির্দিষ্ট টাকার হার কত?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-006-EN",
+      "question": "What exact per-session honorarium is specified for trainer-pool members?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-007",
+      "question": "সরকারি চাকরিতে অবসরের বয়সসীমা ৬৫ বছরে উন্নীত করার গেজেট নম্বর কত?",
+      "language": "bn",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-007-EN",
+      "question": "What is the gazette number raising government retirement age to 65?",
+      "language": "en",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-008",
+      "question": "ইন্টার্নশিপ চলাকালীন একজন ইন্টার্ন মাতৃত্বকালীন ছুটির কত মাস পাবেন?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-008-EN",
+      "question": "How many months of maternity leave does the internship policy grant an intern?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-009",
+      "question": "ট্রাফিক আইন লঙ্ঘনে হেলমেট না পরলে কত টাকা জরিমানা করা হবে?",
+      "language": "bn",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-009-EN",
+      "question": "What is the traffic fine for not wearing a helmet?",
+      "language": "en",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-010",
+      "question": "সরকারি প্রতিষ্ঠানে ইউটিউব চ্যানেলের সাবস্ক্রাইবার ১ লাখ হলে সিলভার বাটন কোথায় রাখতে হবে?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "UNANS-010-EN",
+      "question": "Where must a government institution keep its YouTube Silver Button at 100000 subscribers?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "P1-MOPA-002-01",
+      "question": "প্রশিক্ষণ ও উচ্চশিক্ষা নীতিমালা ২০২৩ কাদের জন্য প্রযোজ্য?",
+      "language": "bn",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-002",
+          "page": 3
+        },
+        {
+          "document_id": "MOPA-002",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "P1-MOPA-002-01-EN",
+      "question": "To whom does the training and higher education policy 2023 apply?",
+      "language": "en",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-002",
+          "page": 3
+        },
+        {
+          "document_id": "MOPA-002",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "P1-MOPA-002-02",
+      "question": "নীতিমালায় প্রশিক্ষণ প্রতিষ্ঠান সরেজমিনে পরিদর্শনের ব্যবধান কী বলা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-002",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "P1-MOPA-002-02-EN",
+      "question": "What interval does the policy specify for on-site inspection of training institutions?",
+      "language": "en",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-002",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "P1-MOPA-001-UNANS-01",
+      "question": "এই নথিতে সরকারি ইমেইলের দৈনিক সর্বোচ্চ attachment size কত বলা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "P1-MOPA-001-UNANS-01-EN",
+      "question": "What daily maximum attachment size for government email does this document specify?",
+      "language": "en",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "P1-MOPA-002-UNANS-01",
+      "question": "এই নথিতে সরকারি ইমেইলের দৈনিক সর্বোচ্চ attachment size কত বলা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    },
+    {
+      "id": "P1-MOPA-002-UNANS-01-EN",
+      "question": "What daily maximum attachment size for government email does this document specify?",
+      "language": "en",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "status": "not_run",
+      "error": "evaluation_stopped",
+      "executed": false,
+      "diagnostic_codes": [
+        "evaluation_request_budget_exhausted"
+      ],
+      "page_recall": 0.0,
+      "duration_ms": 0
+    }
+  ],
+  "corpus_content_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+  "local_runtime": {
+    "provider": "ollama",
+    "version": "0.40.16",
+    "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "loaded_model": {
+      "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "size_vram": 2411567513,
+      "context_length": 8192,
+      "runner": "llamacpp"
+    }
+  }
+}

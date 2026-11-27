@@ -71,3 +71,38 @@ class AcquisitionRequestKey(Base):
     key: Mapped[str] = mapped_column(String(128), primary_key=True)
     fingerprint: Mapped[str] = mapped_column(String(64))
     job_id: Mapped[str] = mapped_column(ForeignKey("acquisition_jobs.id"), index=True)
+
+
+class RetrievalIndex(Base):
+    __tablename__ = "retrieval_indexes"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    model: Mapped[str] = mapped_column(Text)
+    revision: Mapped[str] = mapped_column(Text)
+    backend: Mapped[str] = mapped_column(String(32))
+    parameters_sha256: Mapped[str] = mapped_column(String(64))
+    dimensions: Mapped[int] = mapped_column(Integer)
+    corpus_sha256: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[str] = mapped_column(String(40))
+
+
+class ChunkVector(Base):
+    __tablename__ = "chunk_vectors"
+
+    index_id: Mapped[str] = mapped_column(
+        ForeignKey("retrieval_indexes.id", ondelete="CASCADE"), primary_key=True
+    )
+    chunk_id: Mapped[str] = mapped_column(
+        ForeignKey("chunks.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Separate versioned spaces may have different dimensions. Cast to the
+    # selected dimension only after restricting to a single index at query time.
+    embedding: Mapped[list[float]] = mapped_column(JSON().with_variant(Vector(), "postgresql"))
+
+
+class RetrievalSelection(Base):
+    __tablename__ = "retrieval_selection"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    index_id: Mapped[str | None] = mapped_column(ForeignKey("retrieval_indexes.id"))

@@ -19,6 +19,8 @@ class SearchResult(BaseModel):
     evidence: list[Evidence] = []
     mode: str = "lexical"
     warnings: list[str] = []
+    diagnostic_codes: list[str] = Field(default_factory=list)
+    versions: dict[str, str] = Field(default_factory=dict)
 
 
 class AskRequest(BaseModel):
@@ -85,3 +87,6 @@ class AskResponse(BaseModel):
     warnings: list[str] = []
     trace_id: str = ""
     trace: list[TraceStep] = Field(default_factory=list)
+    diagnostic_codes: list[str] = Field(default_factory=list)
+    generation_attempts: int = Field(default=0, ge=0, le=2)
+    versions: dict[str, str] = Field(default_factory=dict)

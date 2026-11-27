@@ -52,12 +52,16 @@ def schema_revision(connection) -> str | None:
 
 
 def schema_status() -> dict:
-    """ "ready" only when the database is at the migration head (a partial schema breaks routes)."""
+    """Accept the current head and the explicitly rehearsed additive Phase 1 schema."""
     with get_engine().connect() as connection:
         revision = schema_revision(connection)
     expected = expected_revision()
-    if revision == expected:
-        return {"status": "ready", "revision": revision}
+    compatible = ["0004", "0005"] if expected == "0004" else [expected]
+    if revision in compatible:
+        return {
+            "status": "ready", "revision": revision,
+            **({"compatible_revisions": compatible} if expected == "0004" else {}),
+        }
     return {
         "status": "migration_required",
         "revision": revision,

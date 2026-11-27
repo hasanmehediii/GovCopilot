@@ -203,7 +203,9 @@ async def test_evaluator_over_api_and_real_mcp(sources, mcp_http, monkeypatch, t
 
     async def dependencies():
         return {
-            name: {"status": "ready", "configuration": {"answer_model": "fake-test-model"}}
+            name: {"status": "ready", "configuration": {
+                "answer_model": "fake-test-model", "evaluation_isolated": True,
+            }}
             for name in ["database", "mcp", "ollama"]
         }
 

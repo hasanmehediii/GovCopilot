@@ -1,0 +1,620 @@
+{
+  "dataset_sha256": "476ee230fe92a9e7b31c73c54d285891a5524669eb75ca4fd168194d2176b6ab",
+  "corpus_sha256": "c50a53dbeed9482358467c18e80a19aa4badc6911a9acfeb84fb7925663390df",
+  "instructions": "Check original PDF/source page and answerability; record actual reviewer. AI review and human/domain approval are separate evidence.",
+  "label_reviews": [
+    {
+      "case_id": "QA-MOPA-003-01",
+      "case_sha256": "61d44a7c8e5686b3bb43eb196181762b0c855bc079b6ba1094ea6c8c93c45829",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-003-01-EN",
+      "case_sha256": "aba382d709738c0f1bd5ae2e5f26c71361852a3310b80ea9572e9b632154ea61",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-003-02",
+      "case_sha256": "e9e3af7da4320ced62ac9799d7af62960557db8ff923774490926fd20a55d529",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-003-02-EN",
+      "case_sha256": "b1adeed77fc26ec689b94b003c9a29aa4cedd8ac97db9240dd960f39c49ff59a",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-003-03",
+      "case_sha256": "962810bf5b4790a52eb75ff396db5feff8c4f48d5538bd2d9e2bf2a9f8dcbfcb",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-003-03-EN",
+      "case_sha256": "30f3b18ea37f670eeb12405b09fa3cdc641b734305fc85ef90cb63761f89dc25",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-003-04",
+      "case_sha256": "c22e0c590447bbc9bb2ca28c81b49ea6664b4b2e24f5654868e31a44ad8d445b",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-003-04-EN",
+      "case_sha256": "b09ac25bfe729d642406a89d134d0db260d8e5aaf82fe9b4143ffa9923b58d26",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-003-05",
+      "case_sha256": "f1ab421ccdc8b82db4a8fa91bbb910d7d71e9b7b23568a4723c53882148b072d",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-003-05-EN",
+      "case_sha256": "e3d6abc6f629b79ecfd10e72c814e1d91844bbeb8fa983fed0a8642c3668f4c1",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-CAB-008-01",
+      "case_sha256": "f91f2e3f3caa14f9706bddc42d34e6f8e56b217a0fc5c15f4fde4cf531d0fae1",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-CAB-008-01-EN",
+      "case_sha256": "d3cfeee0e15210a3f83ebfcced257e32ad7d80324be1da2ad558e1028870e672",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-CAB-008-02",
+      "case_sha256": "39033d6346e32b7864ccf99424792f4f679499dfcfe25b4204dd097a2d35c48e",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-CAB-008-02-EN",
+      "case_sha256": "2a6f63b69bfde2ce71ad3c489cede849872ed14a6581c2044907c719ed4d8620",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-CAB-008-03",
+      "case_sha256": "b4f878f16ae6892677cc9a9afe38cc949ca0c70228c82bc1d517a18006b2e414",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-CAB-008-03-EN",
+      "case_sha256": "203e2af54173adfed2ac2202cbca04e1a39a53e570ce3ec3fac8913d9b6771cf",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-CAB-008-04",
+      "case_sha256": "54926e54932e0502f7c9641fb91a13657cc8bab07ef6044fcb21b1417206057a",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-CAB-008-04-EN",
+      "case_sha256": "ca79752dbd91eef871b70baa690ce7c1519c830e9d8ec128386a45a175b186c5",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-005-01",
+      "case_sha256": "e5453c85d9a8dedf5190d5e26be83539b516954040780880f0787160449d61a8",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-005-01-EN",
+      "case_sha256": "7de5d15c7cbbe468075581f9b5824795c70f843166dca3018516abc7ca06e808",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-005-02",
+      "case_sha256": "255e406b0176eb12d71a6812e72e8c1db0a17ea8c83464511c6db5479ef670c7",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-005-02-EN",
+      "case_sha256": "b105aa1ce387fc42f2577cddd6779b4e6936c1a2935fa396a0ef86a16f9f5f58",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-005-03",
+      "case_sha256": "e076fa8a45a7f0481fc0e22878b33430a76ed8ab283c2dfa4e4b2391cc4a9cdb",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-005-03-EN",
+      "case_sha256": "9dbc5aea2033205d19c12239b5cf5f68e45db5b5749b03d64893d46b497d4af6",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-005-04",
+      "case_sha256": "52fdd2e995b3b8d1979302c78da330c419f4cb5e199d1833bcf0ca51143d0da5",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-005-04-EN",
+      "case_sha256": "39dbcc7b6dba632d257f5356539d3713bb7551d3add2cbf964c847b390540186",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-004-01",
+      "case_sha256": "0e7071d11a1b6147bc99d9da4fc7e013efb2ba32d219fe841dc35aac771eecb1",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-004-01-EN",
+      "case_sha256": "87fe0886249892631d7b48eba767a0f7d7d14135bcc87e283f647a4a16132ade",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-004-02",
+      "case_sha256": "7e71b82dfa34b77d048fb38ae13d52c351c3748940700478c4565f84768740ca",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-004-02-EN",
+      "case_sha256": "c0481083edc357e17b8ab4084695c472173438c8ea6aa7872e45befe1d06eece",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-004-03",
+      "case_sha256": "b95315a4b7559477a6f515425ba4783a03174d49f6f59571b44fe594e23f0669",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-004-03-EN",
+      "case_sha256": "afa97abb7519194fa39bf73d701b386e1ee3c11810ff0bb9836f36aa43082ada",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-004-04",
+      "case_sha256": "b30fac116e9b82b1f4f3d84052b75f22ec9491e2ac4521cf3bee0edc32f2a729",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-004-04-EN",
+      "case_sha256": "72268bd6a9d77f0354dc1ecd2667af246e9cc1868a23061355002287fbba42eb",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-001-01",
+      "case_sha256": "ea320b106102ea91454a7fbbb10073f1be62f5ec12b418da8e284392b0b6c190",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-001-01-EN",
+      "case_sha256": "ad4cf820f5a4052ea81c7f770dbb365b6d104927db09e53f8e8888215f1c2e36",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-001-02",
+      "case_sha256": "fe04eb9ec4c847c1dbb5ef19b3efa4e0029fea2d416b663b0be307723fb145a0",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-001-02-EN",
+      "case_sha256": "ba01561def1e3b67b66cfea3cba21053381d3a35d4190bc214468bb1057b6693",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-001-03",
+      "case_sha256": "ad90f0784d14feb4faae938ce5b8e0203e2f56afb90b05b48c5efaf8066388e0",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "QA-MOPA-001-03-EN",
+      "case_sha256": "914799ab632c0708f50cbd7c07bd0945a58fb6609d6a3c3d1e19ed5d93b9c2a8",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-001",
+      "case_sha256": "6bc9173b8f31a8e7e4e4e35d0db8cbb06b36bb3bf015b2be837adcaaa74126a3",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-001-EN",
+      "case_sha256": "b657adc15997e4d9cf345ca21d3399ab3afa4f7687a0e63e38b91bc6d156a41a",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-002",
+      "case_sha256": "712433b7f477225c1eb86fec49832b014e9f8c8fdb123a994eedc0ce2b043a92",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-002-EN",
+      "case_sha256": "9d12dab25e4bd3907fd7a51522860ad0a0a46e5089282b3b8cd133a768d441bc",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-003",
+      "case_sha256": "56132185fbac2f47434f00ff4d1eb209b6358e51eda18891aff2f6480c5fd0d7",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-003-EN",
+      "case_sha256": "afb494bc30b5ab56d48a0c500f426f01a28bfac0a948d6df6068b45bd2471fd4",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-004",
+      "case_sha256": "7190d3e2bb2ad50e821ca7b198164e0b3987acb52093962b36a21db48f775040",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-004-EN",
+      "case_sha256": "a8b467720d9ee61d43eca8c94b6e00740c2c30805b6379dcab4667a6db746089",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-005",
+      "case_sha256": "f65af571caeef621f0b6aaf1b3441bd5a8c608fcc6281a417d11449db87d55e3",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-005-EN",
+      "case_sha256": "c47b5a75a250a3a402ebeb8d372bdc6a1b5d469ac1943dc62146907586e27ddf",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-006",
+      "case_sha256": "dbc6495663fb3389c9a8232bc0bcdcb0205b0d939fadbdf20a735810cb4639b5",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-006-EN",
+      "case_sha256": "332ae430eaf6c46c9f87d8c8e4eb5017f28586640285874e8ea3b3301f33ec88",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-007",
+      "case_sha256": "2d9b663f08f2de9935515b9cedc1a0b0fc86daca4f7188010bd9926711f1dd13",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-007-EN",
+      "case_sha256": "c3bed22e270c8db5e3cdc7bd148e953c6e7bc865e2cc09dd8ae3d1198b30a798",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-008",
+      "case_sha256": "b409d0cae8b86c4eeef1b5ebc84980b34ae39076ca03579fc48689961f9fd354",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-008-EN",
+      "case_sha256": "6c3ca46cebf80e547403803738f537e9cea7c46b7b003eb3870d4a28a0df522f",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-009",
+      "case_sha256": "f22b3cafeed2c12325d69bf00f54f38c0203708324b61dc1b4bc108557b8a1fa",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-009-EN",
+      "case_sha256": "36aecd8392c90798b004354e0d4840483a4d640a75ade70e5bd7d2fa53b04f66",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-010",
+      "case_sha256": "be2746f583c3c9540867adadc44c8df9f986a40a77ad9c4aa07e858101f63c4c",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "UNANS-010-EN",
+      "case_sha256": "5db7b40b65c353568877f8f019c60b4d866f6d9cde7936eef5975fe3b237327b",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "P1-MOPA-002-01",
+      "case_sha256": "118942bd86ae5a2a9dcb2a2a181c85c9c80a7c93067865260af2ca0e85937a47",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "P1-MOPA-002-01-EN",
+      "case_sha256": "6fe36a527c327136f3f58ca1f9aeccb0ec740c8b308dc23c338ded9b463130cd",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "P1-MOPA-002-02",
+      "case_sha256": "83962e9207d606242bb549d984fd0ae13ff65d4b4d0cdbc0ec414d8a34b94324",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "P1-MOPA-002-02-EN",
+      "case_sha256": "0bb3e78139e7052b6bf64eec1a12f0c2b06b35a4495e62ab42480b8124944418",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "P1-MOPA-001-UNANS-01",
+      "case_sha256": "45b3c81bbc8c91eb0cee9b1c732397c000f3c2975cc3536b14cd3378b61d4135",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "P1-MOPA-001-UNANS-01-EN",
+      "case_sha256": "b6b2a62e7ba7f02756b5554562705db86ea9c69970b0770ae74ace5285d9ecc7",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "P1-MOPA-002-UNANS-01",
+      "case_sha256": "fdd68bbb77b3585179131b643836369b128d0c4549dc4a54bda112358ee96f06",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    },
+    {
+      "case_id": "P1-MOPA-002-UNANS-01-EN",
+      "case_sha256": "90271181de0b2e6986f4a968c7c5d4afffa1576b0b759313f31c61d893f26333",
+      "decision": "pending",
+      "reviewer_id": "",
+      "reviewer_kind": "",
+      "reviewed_at": "",
+      "notes": ""
+    }
+  ],
+  "answer_reviews": []
+}

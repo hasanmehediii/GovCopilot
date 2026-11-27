@@ -7,6 +7,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.agents.tool_policy import call_qa_tool
 from services.common.contracts import AskResponse, SearchResult, TraceStep
+from services.rag.diagnostics import RetrievalUnavailable
 from services.rag.generator import generate_answer
 
 
@@ -22,15 +23,18 @@ class QuestionState(TypedDict, total=False):
 
 async def retrieve(state: QuestionState) -> dict:
     started = perf_counter()
-    result = await call_qa_tool(
-        "search_laws",
-        {
-            "query": state["question"],
-            "top_k": state["top_k"],
-            "document_id": state.get("document_id"),
-        },
-    )
-    search = SearchResult.model_validate(result)
+    try:
+        result = await call_qa_tool(
+            "search_laws",
+            {
+                "query": state["question"],
+                "top_k": state["top_k"],
+                "document_id": state.get("document_id"),
+            },
+        )
+        search = SearchResult.model_validate(result)
+    except Exception as error:
+        raise RetrievalUnavailable("Evidence retrieval unavailable") from error
     return {
         "search": search,
         "trace": [

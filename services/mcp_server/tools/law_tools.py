@@ -8,6 +8,15 @@ from services.common.contracts import DocumentMetadata, DocumentPage, PagePassag
 from services.common.database import get_engine, schema_status
 from services.common.models import Chunk, Document
 from services.mcp_server.audit import log_event
+from services.rag.generator import SYSTEM_PROMPT, generation_config_sha256
+from services.rag.indexes import active_index, compatible_index
+from services.rag.provenance import (
+    PIPELINE_VERSION,
+    RETRIEVAL_VERSION,
+    dependency_lock_sha256,
+    digest_text,
+    runtime_source_sha256,
+)
 from services.rag.retriever import hybrid_search
 
 
@@ -129,6 +138,7 @@ def system_status() -> dict:
     """Report database/corpus readiness without requiring an LLM."""
     settings = get_settings()
     schema = schema_status()
+    selected_index = active_index() if schema["status"] == "ready" else None
     with Session(get_engine()) as session:
         documents = session.scalar(select(func.count()).select_from(Document))
         chunks = session.scalar(select(func.count()).select_from(Chunk))
@@ -137,9 +147,30 @@ def system_status() -> dict:
         "schema_revision": schema["revision"],
         "documents": documents,
         "chunks": chunks,
-        "retrieval": "hybrid" if get_settings().enable_embeddings else "lexical",
+        "retrieval": "hybrid"
+        if settings.enable_embeddings and compatible_index(selected_index)
+        else "lexical",
         "configuration": {
+            "evaluation_isolated": settings.evaluation_isolated,
+            "pipeline_version": PIPELINE_VERSION,
+            "runtime_source_sha256": runtime_source_sha256(),
+            "dependency_lock_sha256": dependency_lock_sha256(),
+            "retrieval_version": RETRIEVAL_VERSION,
+            "prompt_sha256": digest_text(SYSTEM_PROMPT),
+            "generation_config_sha256": generation_config_sha256(),
+            "embedding_index_id": selected_index["id"] if selected_index else None,
+            "embedding_model_revision": settings.embedding_model_revision,
+            "embedding_backend": settings.embedding_backend,
+            "embedding_max_tokens": settings.embedding_max_tokens,
+            "reranker_enabled": settings.enable_reranker,
+            "reranker_model": settings.reranker_model,
+            "reranker_revision": settings.reranker_revision,
+            "reranker_max_tokens": settings.reranker_max_tokens,
+            "retrieval_candidate_k": settings.retrieval_candidate_k,
+            "answer_repair_enabled": settings.answer_repair_enabled,
             "answer_provider": settings.answer_provider,
+            "answer_model_revision": settings.ollama_model_revision or "unverified"
+            if settings.answer_provider == "ollama" else "provider_managed",
             "answer_model": settings.groq_model
             if settings.answer_provider == "groq"
             else settings.ollama_model,

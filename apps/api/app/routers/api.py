@@ -1,4 +1,5 @@
 import asyncio
+import importlib.util
 import traceback
 from pathlib import Path as FilePath
 
@@ -23,7 +24,10 @@ from services.common.contracts import (
 from services.common.database import get_engine, schema_status
 from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
 from services.ingestion.job_contracts import AcquisitionRequest
+from services.rag.diagnostics import RetrievalUnavailable
+from services.rag.embeddings import local_assets_available
 from services.rag.groq import model_status as groq_model_status
+from services.rag.indexes import active_index, compatible_index
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -85,20 +89,61 @@ async def dependency_status() -> dict:
         hosted = await groq_model_status() if settings.answer_provider == "groq" else None
         if hosted is not None and (hosted["status"] != "ready" or not settings.enable_embeddings):
             return {**hosted, "embedding_enabled": settings.enable_embeddings}
+        local_embeddings = None
+        selected = None
+        if settings.enable_embeddings:
+            try:
+                selected = await asyncio.to_thread(active_index)
+            except Exception:
+                return {
+                    "provider": settings.answer_provider,
+                    "status": "unavailable",
+                    "embedding_enabled": True,
+                    "detail": "Check database availability and apply pending migrations.",
+                }
+            if not compatible_index(selected):
+                return {
+                    **(hosted or {}),
+                    "provider": settings.answer_provider,
+                    "status": "unavailable",
+                    "embedding_enabled": True,
+                    "detail": "Build and activate a compatible pinned embedding index.",
+                }
+        if settings.enable_embeddings and settings.embedding_backend == "sentence_transformers":
+            local_embeddings = bool(
+                importlib.util.find_spec("sentence_transformers") and local_assets_available(
+                    settings.embedding_model, settings.embedding_model_revision,
+                    settings.local_model_cache,
+                )
+            )
+            if hosted is not None:
+                return {
+                    **hosted,
+                    "embedding_enabled": True,
+                    "status": "ready" if local_embeddings else "unavailable",
+                    **(
+                        {}
+                        if local_embeddings
+                        else {
+                            "detail": "Provision the pinned local embedding model "
+                            "and activate its index."
+                        }
+                    ),
+                }
         try:
             async with httpx.AsyncClient(timeout=3) as client:
                 response = await client.get(settings.ollama_base_url + "/api/tags")
                 response.raise_for_status()
             models = [item["name"] for item in response.json()["models"]]
             required = [settings.ollama_model] if hosted is None else []
-            if settings.enable_embeddings:
+            if settings.enable_embeddings and local_embeddings is None:
                 required.append(settings.embedding_model)
             missing = [
                 name for name in required if name not in models and name + ":latest" not in models
             ]
             return {
                 "provider": settings.answer_provider,
-                "status": "missing_models" if missing else "ready",
+                "status": "missing_models" if missing or local_embeddings is False else "ready",
                 "models": ([settings.groq_model] if hosted is not None else []) + models,
                 "missing": missing,
                 "embedding_enabled": settings.enable_embeddings,
@@ -310,7 +355,16 @@ async def ask(body: AskRequest, request: Request):
         return response
     except Exception as error:
         logger.warning("question_failed", trace_id=request.state.trace_id, **error_origin(error))
-        raise HTTPException(503, "Question workflow unavailable. Check MCP and database readiness.")
+        code = (
+            "retrieval_unavailable"
+            if isinstance(error, RetrievalUnavailable)
+            else ("workflow_unavailable")
+        )
+        raise HTTPException(
+            503,
+            "Question workflow unavailable. Check MCP and database readiness.",
+            headers={"X-Diagnostic-Code": code},
+        ) from error
     finally:
         questions_in_progress -= 1
 
