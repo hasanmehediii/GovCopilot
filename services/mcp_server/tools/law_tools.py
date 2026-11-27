@@ -8,6 +8,7 @@ from services.common.contracts import DocumentMetadata, DocumentPage, PagePassag
 from services.common.database import get_engine, schema_status
 from services.common.models import Chunk, Document
 from services.mcp_server.audit import log_event
+from services.mcp_server.scope_guard import CONTENT, READERS, allowed_documents, check
 from services.rag.generator import SYSTEM_PROMPT, generation_config_sha256
 from services.rag.indexes import active_index, compatible_index
 from services.rag.provenance import (
@@ -20,9 +21,12 @@ from services.rag.provenance import (
 from services.rag.retriever import hybrid_search
 
 
-async def search_laws(query: str, top_k: int = 5, document_id: str | None = None) -> dict:
+async def search_laws(
+    query: str, top_k: int = 5, document_id: str | None = None, scope: str | None = None
+) -> dict:
     """Retrieve source passages by keyword and optional local embeddings."""
-    result = await hybrid_search(query, top_k, document_id)
+    allowed = allowed_documents(check(scope, CONTENT))
+    result = await hybrid_search(query, top_k, document_id, document_ids=allowed)
     await asyncio.to_thread(
         log_event,
         "search_laws",
@@ -35,11 +39,12 @@ async def search_laws(query: str, top_k: int = 5, document_id: str | None = None
     return result.model_dump()
 
 
-def get_passage(chunk_id: str) -> dict:
+def get_passage(chunk_id: str, scope: str | None = None) -> dict:
     """Return an indexed passage by ID; arbitrary paths and URLs are not accepted."""
+    allowed = allowed_documents(check(scope, CONTENT))
     with Session(get_engine()) as session:
         chunk = session.get(Chunk, chunk_id)
-        if chunk is None:
+        if chunk is None or (allowed is not None and chunk.document_id not in allowed):
             raise ValueError("Passage not found.")
         doc = session.get(Document, chunk.document_id)
         return {
@@ -79,21 +84,27 @@ def document_metadata(
     )
 
 
-def get_document_metadata(document_id: str) -> dict:
+def get_document_metadata(document_id: str, scope: str | None = None) -> dict:
     """Read indexed source hashes and page coverage. Does not fetch or approve sources."""
+    allowed = allowed_documents(check(scope, READERS))
     with Session(get_engine()) as session:
         doc = session.get(Document, document_id)
+        if allowed is not None and document_id not in allowed:
+            doc = None
         metadata = document_metadata(session, doc).model_dump() if doc else None
     log_event("get_document_metadata", {"found": metadata is not None})
     return {"document": metadata}
 
 
-def get_document_page(document_id: str, page: int) -> dict:
+def get_document_page(document_id: str, page: int, scope: str | None = None) -> dict:
     """Read indexed excerpts on one PDF page; not a complete ordered page transcription."""
+    allowed = allowed_documents(check(scope, READERS))
     if not 1 <= page <= 1000:
         raise ValueError("Page must be between 1 and 1000.")
     with Session(get_engine()) as session:
         doc = session.get(Document, document_id)
+        if allowed is not None and document_id not in allowed:
+            doc = None
         chunks = (
             list(
                 session.scalars(
@@ -118,8 +129,9 @@ def get_document_page(document_id: str, page: int) -> dict:
     return {"page": result}
 
 
-def list_documents() -> list[dict]:
+def list_documents(scope: str | None = None) -> list[dict]:
     """List manually verified, indexed source documents."""
+    allowed = allowed_documents(check(scope, READERS))
     with Session(get_engine()) as session:
         pages: dict[str, list[int]] = {}
         for document_id, page in session.execute(
@@ -131,11 +143,13 @@ def list_documents() -> list[dict]:
                 exclude={"local_filename"}
             )
             for doc in session.scalars(select(Document).order_by(Document.title, Document.id))
+            if allowed is None or doc.id in allowed
         ]
 
 
-def system_status() -> dict:
+def system_status(scope: str | None = None) -> dict:
     """Report database/corpus readiness without requiring an LLM."""
+    check(scope, READERS, service=True)
     settings = get_settings()
     schema = schema_status()
     selected_index = active_index() if schema["status"] == "ready" else None

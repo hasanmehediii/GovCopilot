@@ -70,7 +70,9 @@ def generation_config_sha256() -> str:
     }, sort_keys=True))
 
 
-async def generate_answer(question: str, language: str, search: SearchResult) -> AskResponse:
+async def generate_answer(
+    question: str, language: str, search: SearchResult, *, external_allowed: bool = True
+) -> AskResponse:
     settings = get_settings()
     versions = {
         **search.versions,
@@ -103,6 +105,14 @@ async def generate_answer(question: str, language: str, search: SearchResult) ->
 
     if not search.evidence:
         return result(NOT_FOUND_ANSWER[_language(language)], "not_found", "no_evidence")
+    if settings.answer_provider != "ollama" and not external_allowed:
+        # Non-public evidence never leaves for an external provider (access contract §6).
+        return result(
+            "This question uses non-public sources, which the configured external model may "
+            "not receive. Review the source excerpts below.",
+            "model_unavailable",
+            "egress_not_allowed",
+        )
     # Short ids: a small model copies "E2" reliably, a 64-character hash less so.
     short_ids = {f"E{index}": item.chunk_id for index, item in enumerate(search.evidence, 1)}
     excerpts = [

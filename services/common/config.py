@@ -57,6 +57,17 @@ class Settings(BaseSettings):
     api_max_body_bytes: int = Field(default=256 * 1024, ge=1024, le=16 * 1024 * 1024)
     ask_max_concurrent: int = Field(default=2, ge=1, le=32)
     audit_anchor_file: Path = Path("data/local/audit-anchor.json")
+    # Identity (docs/guideline/access-contract.md). "off" keeps the pre-login behaviour
+    # until the login UI lands; staging and shared deployments set "required".
+    auth_mode: Literal["off", "required"] = "off"
+    # Shared by API and MCP only: signs the per-request document scope.
+    mcp_scope_key: SecretStr = SecretStr("")
+    session_idle_seconds: int = Field(default=1800, ge=60, le=86400)
+    session_absolute_seconds: int = Field(default=28800, ge=300, le=7 * 86400)
+    # Set true whenever the web app is served over HTTPS.
+    session_cookie_secure: bool = False
+    login_max_failures: int = Field(default=5, ge=1, le=100)
+    login_window_seconds: int = Field(default=900, ge=60, le=86400)
 
     @field_validator("database_url")
     @classmethod

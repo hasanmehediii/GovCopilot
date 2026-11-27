@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.routers.api import router
+from app.routers.auth import router as auth_router
 from services.common.config import get_settings
 
 structlog.configure(
@@ -18,7 +19,10 @@ logger = structlog.get_logger()
 app = FastAPI(
     title="GovCopilot API",
     version="0.1.0",
-    description="Local development baseline. Auth/RBAC and full RTI workflows are pending.",
+    description=(
+        "Local development baseline. Login and document permissions follow "
+        "docs/guideline/access-contract.md (AUTH_MODE); full RTI workflows are pending."
+    ),
 )
 app.add_middleware(
     CORSMiddleware,
@@ -118,7 +122,7 @@ app.add_middleware(BodySizeLimit)
 async def trace_request(request: Request, call_next):
     request.state.trace_id = str(uuid4())
     started = time.monotonic()
-    # No authentication exists yet, so refuse what other websites can send: a rebound
+    # Independent of login (and the only guard when AUTH_MODE=off): refuse a rebound
     # DNS name (unknown Host) and browser requests marked cross-site (e.g. <img> or forms).
     if host_name(request.headers.get("host", "")) not in get_settings().api_allowed_hosts:
         response = error_response(request, 400, "Unknown host.")
@@ -179,3 +183,4 @@ def live():
 
 
 app.include_router(router, prefix="/api")
+app.include_router(auth_router, prefix="/api")

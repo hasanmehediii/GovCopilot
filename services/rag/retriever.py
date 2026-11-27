@@ -49,12 +49,19 @@ def retrieve(
     *,
     index_id: str | None = None,
     dimensions: int = 1024,
+    document_ids: frozenset | None = None,
 ) -> list[Evidence]:
+    if document_ids is not None and (
+        not document_ids or (document_id and document_id not in document_ids)
+    ):
+        return []  # Nothing the caller may read: no query, no evidence.
     engine = get_engine()
     with Session(engine) as session:
         base = select(Chunk, Document).join(Document, Chunk.document_id == Document.id)
         if document_id:
             base = base.where(Document.id == document_id)
+        if document_ids is not None:
+            base = base.where(Document.id.in_(sorted(document_ids)))
         if engine.dialect.name == "postgresql":
             # Build search tsquery using PostgreSQL's 'simple' parser
             # so decimals (5.2), dates (01.02.2020), URLs, etc. match indexed lexemes
@@ -152,7 +159,13 @@ def retrieve(
         return sorted(fused.values(), key=lambda item: item.score, reverse=True)[:top_k]
 
 
-async def hybrid_search(query: str, top_k: int = 5, document_id: str | None = None) -> SearchResult:
+async def hybrid_search(
+    query: str,
+    top_k: int = 5,
+    document_id: str | None = None,
+    *,
+    document_ids: frozenset | None = None,
+) -> SearchResult:
     if not query.strip() or len(query) > 4000 or not 1 <= top_k <= 10:
         raise ValueError("Query must be 1-4000 characters and top_k between 1 and 10.")
     warnings = []
@@ -191,7 +204,9 @@ async def hybrid_search(query: str, top_k: int = 5, document_id: str | None = No
             warnings.append("Embeddings unavailable; using lexical retrieval.")
     count = settings.retrieval_candidate_k if settings.enable_reranker else top_k
     kwargs = {"index_id": index["id"], "dimensions": index["dimensions"]} if vector else {}
-    evidence = await asyncio.to_thread(retrieve, query, count, document_id, vector, **kwargs)
+    evidence = await asyncio.to_thread(
+        retrieve, query, count, document_id, vector, document_ids=document_ids, **kwargs
+    )
     if settings.enable_reranker and evidence:
         try:
             # A failed or timed-out worker must not mutate the evidence used by generation.

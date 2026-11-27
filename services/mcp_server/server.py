@@ -42,6 +42,7 @@ for tool in [
 
 @mcp.resource("passage://{chunk_id}")
 def passage_resource(chunk_id: str) -> str:
+    # A resource URI cannot carry a signed scope: refused when AUTH_MODE=required.
     return get_passage(chunk_id)["text"]
 
 

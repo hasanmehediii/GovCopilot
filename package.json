@@ -13,6 +13,7 @@
     "corpus:restore": "node scripts/python.mjs -m services.ops.corpus_restore",
     "demo:check": "node scripts/python.mjs -m eval.demo_check",
     "audit:verify": "node scripts/python.mjs -m services.mcp_server.audit verify",
+    "auth:seed-demo": "node scripts/python.mjs -m services.auth.seed_demo",
     "db:backup": "node scripts/python.mjs -m services.ops.backup backup",
     "db:restore": "node scripts/python.mjs -m services.ops.backup restore",
     "audit:reset-anchor": "node scripts/python.mjs -m services.mcp_server.audit reset-anchor",

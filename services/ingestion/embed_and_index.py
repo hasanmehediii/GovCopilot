@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import json
 import tempfile
+import time
 from pathlib import Path
 
 from sqlalchemy import delete, select
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from services.common.config import ROOT, get_settings
 from services.common.database import get_engine
-from services.common.models import Chunk, Document
+from services.common.models import Chunk, Document, DocumentAccess
 from services.ingestion.legal_chunker import chunk_pages
 from services.ingestion.manifest import read_manifest
 from services.ingestion.pdf_sandbox import write_extraction
@@ -124,6 +125,15 @@ async def ingest_row(row: dict) -> dict:
                 )
             )
         session.flush()
+        if session.get(DocumentAccess, row["source_id"]) is None:
+            # Approved register rows are published government policy. Documents from any
+            # other path (acquisition, fixtures) stay unclassified until a source_admin acts.
+            session.add(
+                DocumentAccess(
+                    document_id=row["source_id"], classification="public",
+                    updated_by="indexer", updated_at=time.time(),
+                )
+            )
         for index, (page, text) in enumerate(passages):
             key = f"{row['source_id']}:{checksum}:{page}:{index}"
             if text_sha256:

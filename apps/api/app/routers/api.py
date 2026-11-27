@@ -11,7 +11,17 @@ from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 
 from app.agents.compliance_graph import question_graph
+from app.security import (
+    CASE_WORKERS,
+    CONTENT,
+    READERS,
+    Scope,
+    require,
+    scope_for,
+    service_args,
+)
 from app.services.mcp_client import call_tool, list_tools
+from services.auth.access import Principal
 from services.common.config import get_settings
 from services.common.contracts import (
     AskRequest,
@@ -64,7 +74,7 @@ async def dependency_status() -> dict:
 
     async def mcp_status():
         try:
-            result = await call_tool("system_status")
+            result = await call_tool("system_status", service_args())
             # The MCP server may use another database (or schema) than the API.
             status = "ready" if result.get("database") == "ready" else "unavailable"
             return {"status": status, **result}
@@ -220,7 +230,7 @@ async def mcp_call(name: str, args: dict | None = None):
 
 
 @router.get("/mcp/tools")
-async def tools():
+async def tools(_: Principal = require("source_admin", "operator")):
     try:
         return {"tools": await list_tools()}
     except Exception:
@@ -228,12 +238,13 @@ async def tools():
 
 
 @router.get("/documents")
-async def documents():
-    return {"documents": await mcp_call("list_documents")}
+async def documents(principal: Principal = require(*READERS)):
+    scope = await scope_for(principal)
+    return {"documents": await mcp_call("list_documents", scope.args())}
 
 
-async def acquisition_call(name: str, arguments: dict) -> dict:
-    result = await mcp_call(name, arguments)
+async def acquisition_call(name: str, arguments: dict, principal: Principal) -> dict:
+    result = await mcp_call(name, (await scope_for(principal)).args(arguments))
     if not result["ok"]:
         code = result["code"]
         status = {
@@ -248,50 +259,68 @@ async def acquisition_call(name: str, arguments: dict) -> dict:
 
 
 @router.get("/acquisition/jobs")
-async def acquisition_jobs(limit: int = Query(default=20, ge=1, le=100)):
-    return await acquisition_call("list_source_acquisitions", {"limit": limit})
+async def acquisition_jobs(
+    limit: int = Query(default=20, ge=1, le=100),
+    principal: Principal = require("source_admin"),
+):
+    return await acquisition_call("list_source_acquisitions", {"limit": limit}, principal)
 
 
 @router.post("/acquisition/jobs")
-async def request_acquisition(body: AcquisitionRequest, response: Response):
-    result = await acquisition_call("request_source_acquisition", {"request": body.model_dump()})
+async def request_acquisition(
+    body: AcquisitionRequest, response: Response, principal: Principal = require("source_admin")
+):
+    result = await acquisition_call(
+        "request_source_acquisition", {"request": body.model_dump()}, principal
+    )
     response.status_code = 201 if result["created"] else 200
     return result
 
 
 @router.get("/acquisition/jobs/{job_id}")
-async def acquisition_job(job_id: str):
-    return await acquisition_call("get_source_acquisition", {"job_id": job_id})
+async def acquisition_job(job_id: str, principal: Principal = require("source_admin")):
+    return await acquisition_call("get_source_acquisition", {"job_id": job_id}, principal)
 
 
 @router.post("/acquisition/jobs/{job_id}/cancel")
-async def cancel_acquisition(job_id: str):
-    return await acquisition_call("cancel_source_acquisition", {"job_id": job_id})
+async def cancel_acquisition(job_id: str, principal: Principal = require("source_admin")):
+    return await acquisition_call("cancel_source_acquisition", {"job_id": job_id}, principal)
 
 
-async def indexed_document(document_id: str) -> DocumentMetadata:
-    result = await mcp_call("get_document_metadata", {"document_id": document_id})
+async def indexed_document(document_id: str, scope: Scope) -> DocumentMetadata:
+    scope.require_document(document_id)
+    result = await mcp_call("get_document_metadata", scope.args({"document_id": document_id}))
     if result["document"] is None:
-        raise HTTPException(404, "Indexed document not found.")
+        raise HTTPException(
+            404, "Indexed document not found.", headers={"X-Diagnostic-Code": "document_not_found"}
+        )
     return DocumentMetadata.model_validate(result["document"])
 
 
 @router.get("/documents/{document_id}", response_model=DocumentSummary)
-async def document_metadata(document_id: str):
-    return await indexed_document(document_id)
+async def document_metadata(document_id: str, principal: Principal = require(*READERS)):
+    return await indexed_document(document_id, await scope_for(principal))
 
 
 @router.get("/documents/{document_id}/pages/{page}", response_model=DocumentPage)
-async def document_page(document_id: str, page: int = Path(ge=1, le=1000)):
-    result = await mcp_call("get_document_page", {"document_id": document_id, "page": page})
+async def document_page(
+    document_id: str,
+    page: int = Path(ge=1, le=1000),
+    principal: Principal = require(*READERS),
+):
+    scope = await scope_for(principal)
+    scope.require_document(document_id)
+    result = await mcp_call(
+        "get_document_page", scope.args({"document_id": document_id, "page": page})
+    )
     if result["page"] is None:
         raise HTTPException(404, "Indexed source page not found.")
     return result["page"]
 
 
 @router.get("/documents/{document_id}/pdf")
-async def source_pdf(document_id: str):
-    document = await indexed_document(document_id)
+async def source_pdf(document_id: str, principal: Principal = require(*READERS)):
+    document = await indexed_document(document_id, await scope_for(principal))
     try:
         content = await asyncio.to_thread(source_pdf_bytes, document)
     except SourceSnapshotUnavailable as error:
@@ -313,8 +342,15 @@ async def search(
     q: str = Query(min_length=1, max_length=4000, pattern=r"\S"),
     top_k: int = Query(default=5, ge=1, le=10),
     document_id: str | None = Query(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$"),
+    principal: Principal = require(*CONTENT),
 ):
-    return await mcp_call("search_laws", {"query": q, "top_k": top_k, "document_id": document_id})
+    scope = await scope_for(principal)
+    if document_id:
+        scope.require_document(document_id)
+    return await mcp_call(
+        "search_laws",
+        scope.args({"query": q, "top_k": top_k, "document_id": document_id}),
+    )
 
 
 questions_in_progress = 0
@@ -327,14 +363,25 @@ async def wait_for_disconnect(request: Request) -> None:
 
 
 @router.post("/ask", response_model=AskResponse)
-async def ask(body: AskRequest, request: Request):
+async def ask(body: AskRequest, request: Request, principal: Principal = require(*CONTENT)):
+    scope = await scope_for(principal)
+    if body.document_id:
+        scope.require_document(body.document_id)
     # The local model answers one question at a time; refuse instead of queueing without limit.
     global questions_in_progress
     if questions_in_progress >= get_settings().ask_max_concurrent:
         raise HTTPException(429, "Too many questions in progress. Try again shortly.")
     questions_in_progress += 1
     try:
-        workflow = asyncio.create_task(question_graph.ainvoke(body.model_dump()))
+        workflow = asyncio.create_task(
+            question_graph.ainvoke(
+                {
+                    **body.model_dump(),
+                    "scope": scope.token,
+                    "public_documents": scope.public_documents,
+                }
+            )
+        )
         disconnect = asyncio.create_task(wait_for_disconnect(request))
         try:
             done, _ = await asyncio.wait(
@@ -374,10 +421,10 @@ class RedactRequest(BaseModel):
 
 
 @router.post("/pii/redact")
-async def pii(body: RedactRequest):
-    return await mcp_call("redact_text", body.model_dump())
+async def pii(body: RedactRequest, principal: Principal = require(*CASE_WORKERS)):
+    return await mcp_call("redact_text", (await scope_for(principal)).args(body.model_dump()))
 
 
 @router.get("/audit/verify")
-async def audit():
-    return await mcp_call("verify_audit_chain")
+async def audit(principal: Principal = require("operator")):
+    return await mcp_call("verify_audit_chain", (await scope_for(principal)).args())
