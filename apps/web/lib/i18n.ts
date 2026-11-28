@@ -15,6 +15,7 @@ const en = {
     language: "Interface language", footerTitle: "Evidence first. Human approved.",
     footerLine1: "Independent development prototype.", footerLine2: "Not an official government service.",
     workspace: "WORKSPACE", environment: "Local development", apiDocs: "API docs",
+    collapseSidebar: "Collapse sidebar", expandSidebar: "Expand sidebar",
   },
   nav: { label: "Main navigation", dashboard: "Overview", docs: "Project guide", ask: "Ask the Law", sources: "Source collection", rti: "RTI workspace", simplify: "Simplify", audit: "Audit trail", admin: "Configuration" },
   dashboard: {
@@ -191,6 +192,7 @@ const bn: Messages = {
     language: "ইন্টারফেসের ভাষা", footerTitle: "আগে প্রমাণ, সিদ্ধান্ত মানুষের।",
     footerLine1: "স্বতন্ত্র ডেভেলপমেন্ট প্রোটোটাইপ।", footerLine2: "এটি কোনো অফিসিয়াল সরকারি সেবা নয়।",
     workspace: "কর্মক্ষেত্র", environment: "লোকাল ডেভেলপমেন্ট", apiDocs: "API ডক",
+    collapseSidebar: "সাইডবার ছোট করুন", expandSidebar: "সাইডবার বড় করুন",
   },
   nav: { label: "প্রধান মেনু", dashboard: "ড্যাশবোর্ড", docs: "প্রকল্প পরিচিতি", ask: "আইন জিজ্ঞাসা", sources: "উৎস সংগ্রহ", rti: "তথ্য অধিকার (RTI)", simplify: "সহজ ভাষা", audit: "অডিট ট্রেইল", admin: "কনফিগারেশন" },
   dashboard: {
