@@ -7,7 +7,7 @@
 <p align="center"><strong><em>Find policy answers. Follow the evidence.</em></strong></p>
 
 <p align="center">
-  <img src="./docs/govcopilot-badges.svg" width="354" alt="API v0.1.0; Languages: BN + EN; Citations: page-level">
+  <img src="./docs/govcopilot-badges.svg" width="462" alt="API: v0.1.0; languages: BN + EN; citations: page-level; frontend: Next.js 16; backend: FastAPI; search: Postgres + pgvector; workflow: LangGraph; tools: MCP; OCR: Bangla + English; AI: Ollama / Groq; sources: PDF evidence; audit: hash-chain">
 </p>
 
 <p align="center">
