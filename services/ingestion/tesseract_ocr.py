@@ -81,7 +81,7 @@ def parse_tsv(value: str, language: str = "ben+eng") -> dict:
 
 
 def resolve_tessdata_dir() -> str | None:
-    """Return the best available tessdata directory that includes required TSV configs."""
+    """Return the best available tessdata directory with Bengali language data."""
     candidates = []
     prefix = os.environ.get("TESSDATA_PREFIX")
     if prefix:
@@ -93,62 +93,9 @@ def resolve_tessdata_dir() -> str | None:
         ]
     )
 
-    system_config_dirs = [
-        ROOT / "data" / "tessdata" / "configs",
-        ROOT / "eval" / "results" / "experiments" / "ocr" / "tessdata" / "configs",
-        Path("/usr/share/tesseract-ocr/5/tessdata/configs"),
-        Path("/usr/share/tesseract-ocr/4.00/tessdata/configs"),
-        Path("/usr/share/tessdata/configs"),
-        Path("/opt/homebrew/share/tessdata/configs"),
-        Path("/opt/homebrew/opt/tesseract/share/tessdata/configs"),
-        Path("/usr/local/share/tessdata/configs"),
-    ]
-    bin_path = shutil.which("tesseract")
-    if bin_path:
-        bin_dir = Path(bin_path).resolve().parent.parent
-        system_config_dirs.extend(
-            [
-                bin_dir / "share" / "tessdata" / "configs",
-                bin_dir / "share" / "tesseract-ocr" / "5" / "tessdata" / "configs",
-            ]
-        )
-
     for candidate in candidates:
-        if not (candidate / "ben.traineddata").is_file():
-            continue
-
-        has_tsv = (candidate / "configs" / "tsv").is_file() or (
-            candidate / "tessconfigs" / "tsv"
-        ).is_file()
-        if not has_tsv:
-            for config_src in system_config_dirs:
-                if config_src.is_dir():
-                    try:
-                        target = candidate / "configs"
-                        target.mkdir(parents=True, exist_ok=True)
-                        for item in config_src.iterdir():
-                            if item.is_file() and not (target / item.name).exists():
-                                shutil.copy2(item, target / item.name)
-                        has_tsv = (candidate / "configs" / "tsv").is_file()
-                        if has_tsv:
-                            break
-                    except (OSError, PermissionError):
-                        pass
-
-            if not has_tsv:
-                try:
-                    target = candidate / "configs"
-                    target.mkdir(parents=True, exist_ok=True)
-                    tsv_file = target / "tsv"
-                    if not tsv_file.exists():
-                        tsv_file.write_text("tessedit_create_tsv 1\n", encoding="utf-8")
-                    has_tsv = tsv_file.is_file()
-                except (OSError, PermissionError):
-                    pass
-
-        if has_tsv:
+        if (candidate / "ben.traineddata").is_file():
             return str(candidate)
-
     return None
 
 
@@ -241,7 +188,8 @@ def recognize_image(
                 str(oem),
                 "--psm",
                 str(psm),
-                "tsv",
+                "-c",
+                "tessedit_create_tsv=1",
             ],
             input=image,
             capture_output=True,

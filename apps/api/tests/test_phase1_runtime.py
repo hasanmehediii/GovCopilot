@@ -35,6 +35,35 @@ def content(identity="E1", quote=None, answer=None):
     )
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("question", "reply", "expected"),
+    [
+        ("ইন্টার্নশিপের মেয়াদকাল কত মাস?", [1], "grounded"),
+        ("ইন্টার্নশিপের ছুটি কত মাস?", [1], "not_found"),
+        ("ইন্টার্নশিপের মেয়াদকাল কত মাস?", [], "not_found"),
+        ("ইন্টার্নশিপের মেয়াদকাল কত মাস?", [99], "invalid_citations"),
+    ],
+)
+async def test_local_bengali_clause_selection(monkeypatch, question, reply, expected):
+    source = evidence().model_copy(update={
+        "title": "ইন্টার্নশিপ নীতিমালা",
+        "text": "৭। ইন্টার্নশিপের মেয়াদকাল\nইন্টার্নশিপের মেয়াদকাল তিন মাস।",
+    })
+
+    async def select(settings, messages, schema):
+        assert schema is generator.StatementSelection
+        return json.dumps({"statement_ids": reply})
+
+    monkeypatch.setattr(generator, "_ollama_content", select)
+    result = await generator.generate_answer(question, "bn", SearchResult(evidence=[source]))
+    assert result.status == expected
+    if expected == "grounded":
+        assert result.answer == result.citations[0].quote == source.text.splitlines()[1]
+    else:
+        assert not result.citations
+
+
 @pytest.mark.parametrize("value,expected", [("", None), ("12", 12)])
 def test_optional_generation_budget_from_compose(monkeypatch, value, expected):
     monkeypatch.setenv("ANSWER_TIME_BUDGET_SECONDS", value)

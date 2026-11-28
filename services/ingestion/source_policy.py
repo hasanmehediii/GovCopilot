@@ -7,6 +7,9 @@ from urllib.parse import unquote, urlsplit
 
 STORAGE_HOST = "objectstorage.ap-dcc-gazipur-1.oraclecloud15.com"
 STORAGE_ROOT = "/n/axvjbnqprylg/b/V2Ministry/o/"
+EMBEDDED_IPV4 = tuple(
+    ipaddress.IPv6Network(prefix) for prefix in ("::/96", "::ffff:0:0/96", "64:ff9b::/96")
+)
 
 
 def require_public_address(value: str) -> None:
@@ -19,7 +22,11 @@ def require_public_address(value: str) -> None:
         answers = socket.getaddrinfo(urlsplit(value).hostname, 443, type=socket.SOCK_STREAM)
     except OSError as error:
         raise ValueError("Source hostname could not be resolved safely.") from error
-    if not answers or any(not ipaddress.ip_address(item[4][0]).is_global for item in answers):
+    addresses = [ipaddress.ip_address(item[4][0]) for item in answers]
+    if not addresses or any(
+        not addr.is_global or addr.is_multicast or any(addr in prefix for prefix in EMBEDDED_IPV4)
+        for addr in addresses
+    ):
         raise ValueError("Source hostname resolves to a non-public IP address.")
 
 

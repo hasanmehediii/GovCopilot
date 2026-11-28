@@ -1,6 +1,7 @@
 """Bounded official-source discovery and PDF acquisition into a pending-review register."""
 
 import argparse
+import asyncio
 import csv
 import hashlib
 import json
@@ -129,11 +130,11 @@ def retry_delay(retry_after: str | None, attempt: int) -> float:
 class SourceHTTP:
     def __init__(
         self,
-        client: httpx.Client,
+        transport: httpx.AsyncBaseTransport | None = None,
         delay: float = 1.0,
         deadline_seconds: float = DOWNLOAD_DEADLINE_SECONDS,
     ):
-        self.client = client
+        self.transport = transport
         self.delay = max(1.0, delay)
         self.last_request = 0.0
         self.robots = {}
@@ -161,35 +162,57 @@ class SourceHTTP:
             require_public_address(url)
             pause(max(0, self.last_request + self.delay - time.monotonic()))
             self.last_request = time.monotonic()
-            wait = None
-            with self.client.stream(
-                "GET", url, headers={"User-Agent": USER_AGENT}, timeout=min(30, remaining())
-            ) as response:
-                remaining()
-                if response.is_redirect:
-                    location = response.headers.get("location")
-                    if not location:
-                        raise ValueError("Redirect has no Location header.")
-                    url = urljoin(url, location)
-                    redirects += 1
-                    continue
-                if response.status_code in RETRY_STATUSES and retries < MAX_RETRIES:
-                    wait = retry_delay(response.headers.get("retry-after"), retries)
-                if wait is None or wait > MAX_RETRY_WAIT:
-                    if int(response.headers.get("content-length", "0")) > limit:
-                        raise ValueError("Response exceeds the download size limit.")
-                    data = bytearray()
-                    for chunk in response.iter_bytes():
-                        remaining()
-                        data.extend(chunk)
-                        if len(data) > limit:
-                            raise ValueError("Response exceeds the download size limit.")
-                    remaining()
-                    return url, response.status_code, response.headers, bytes(data)
+            status, headers, data = asyncio.run(self._read(url, limit, remaining, retries))
+            if 300 <= status < 400:
+                location = headers.get("location")
+                if not location:
+                    raise ValueError("Redirect has no Location header.")
+                url = urljoin(url, location)
+                redirects += 1
+                continue
+            if data is not None:
+                return url, status, headers, data
+            wait = retry_delay(headers.get("retry-after"), retries)
             # Transient overload/server error: wait outside the open response, then retry.
             retries += 1
             pause(wait)
         raise ValueError("Too many redirects.")
+
+    async def _read(self, url, limit, remaining, retries):
+        # Cancellation closes the transport even while HTTPX is waiting for headers.
+        try:
+            async with (
+                asyncio.timeout(remaining()),
+                httpx.AsyncClient(
+                    transport=self.transport
+                    or httpx.AsyncHTTPTransport(retries=2, trust_env=False),
+                    trust_env=False,
+                ) as client,
+                client.stream(
+                    "GET", url, headers={"User-Agent": USER_AGENT}, timeout=min(30, remaining())
+                ) as response,
+            ):
+                remaining()
+                status, headers = response.status_code, response.headers
+                retrying = (
+                    status in RETRY_STATUSES
+                    and retries < MAX_RETRIES
+                    and retry_delay(headers.get("retry-after"), retries) <= MAX_RETRY_WAIT
+                )
+                if response.is_redirect or retrying:
+                    return status, headers, None
+                if int(headers.get("content-length", "0")) > limit:
+                    raise ValueError("Response exceeds the download size limit.")
+                data = bytearray()
+                async for chunk in response.aiter_bytes():
+                    remaining()
+                    if len(data) + len(chunk) > limit:
+                        raise ValueError("Response exceeds the download size limit.")
+                    data.extend(chunk)
+                remaining()
+                return status, headers, bytes(data)
+        except TimeoutError as error:
+            raise ValueError("Source download exceeded the overall deadline.") from error
 
     def _check_robots(self, url):
         parts = urlsplit(url)
@@ -409,7 +432,7 @@ def download(http, site, page_url, pdf_url, source_id, root=ROOT, *, progress=No
     # register rows were written. A fresh source ID must not duplicate those either.
     for existing in raw.rglob("*"):
         if existing.is_file() and existing.suffix.lower() == ".pdf" and existing != file:
-            if file_sha256(existing) == checksum:
+            if existing.stat().st_size == len(data) and file_sha256(existing) == checksum:
                 raise ValueError(f"Duplicate PDF content already stored as {existing.name}.")
     if file.exists() and file_sha256(file) != checksum:
         raise ValueError("Existing local PDF checksum mismatch; investigate before retrying.")
@@ -499,18 +522,13 @@ def main() -> None:
         with collector_lock(ROOT) as acquired:
             if not acquired:
                 raise RuntimeError("Collector busy; another CLI/worker holds the shared data lock.")
-            with httpx.Client(
-                timeout=30, follow_redirects=False, transport=httpx.HTTPTransport(retries=2)
-            ) as client:
-                http = SourceHTTP(client)
-                if args.command == "discover":
-                    result = discover(
-                        http, SITES[args.site], ROOT / "data/processed", args.max_pages
-                    )
-                else:
-                    result = download(
-                        http, SITES[args.site], args.page_url, args.pdf_url, args.source_id
-                    )
+            http = SourceHTTP()
+            if args.command == "discover":
+                result = discover(http, SITES[args.site], ROOT / "data/processed", args.max_pages)
+            else:
+                result = download(
+                    http, SITES[args.site], args.page_url, args.pdf_url, args.source_id
+                )
     except (ValueError, OSError, RuntimeError, httpx.HTTPError) as error:
         parser.exit(1, f"Acquisition failed: {error}\n")
     print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -21,6 +21,15 @@ from services.pii.anonymizer import redact
         "０１７１２３４５６７８",
         "+８８０ １７１２ ３４５６７８",
         "01712\ufeff345678",
+        "01712–345678",
+        "01712‑345678",
+        "01712.345678",
+        "01712/345678",
+        "(017) 12345678",
+        "+88 (01712) 345678",
+        "[017] 12345678",
+        "(+880) 1712345678",
+        "01712\ufe0f345678",
     ],
 )
 def test_phone_formats_and_original_offsets(value):
@@ -99,6 +108,15 @@ def test_multiple_entities_preserve_email_priority_and_unrelated_unicode():
     assert detect("") == []
     with pytest.raises(ValueError, match="20,000"):
         detect("x" * 20001)
+
+
+@pytest.mark.parametrize("prefix", ["ref 2023 ", "Room 12 "])
+def test_phone_after_independent_number(prefix):
+    assert redact(prefix + "01712345678")["text"] == prefix + "[BD_PHONE]"
+
+
+def test_bracket_obfuscated_email_offsets():
+    assert redact("Mail a.b [at] gov [dot] bd.")["text"] == "Mail [EMAIL]."
 
 
 def test_api_redacts_issue_36_examples_through_real_mcp(mcp_http):

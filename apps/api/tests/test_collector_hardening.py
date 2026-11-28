@@ -1,5 +1,6 @@
 """Regression boundaries for issue #35, using synthetic downloads and PDFs only."""
 
+import asyncio
 import csv
 import hashlib
 import json
@@ -122,13 +123,13 @@ def test_csv_control_and_formula_prefixes(value):
 def test_slow_stream_has_overall_deadline_and_is_closed(monkeypatch):
     clock, closed = [0.0], []
 
-    class SlowStream(httpx.SyncByteStream):
-        def __iter__(self):
+    class SlowStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
             for _ in range(20):
                 clock[0] += 1
                 yield b"a"
 
-        def close(self):
+        async def aclose(self):
             closed.append(True)
 
     def handler(request):
@@ -156,6 +157,59 @@ def test_retry_wait_does_not_reset_or_exceed_deadline(monkeypatch):
     assert len(calls) == 1
 
 
+def test_deadline_cancels_transport_while_waiting_for_headers(monkeypatch):
+    cancelled = []
+
+    async def awaiting_headers(request):
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.append(True)
+
+    client, http = transport(awaiting_headers, monkeypatch)
+    http.deadline_seconds = 0.1
+    with client, pytest.raises(ValueError, match="overall deadline"):
+        http._request(PAGE, lambda _: True, 100)
+    assert cancelled == [True]
+
+
+def test_parser_output_size_is_checked_before_read(tmp_path):
+    error = tmp_path / "error.json"
+    error.write_bytes(b"x" * (pdf_sandbox.MAX_ERROR_BYTES + 1))
+    with pytest.raises(ValueError, match="oversized"):
+        pdf_sandbox._check_file(error, pdf_sandbox.MAX_ERROR_BYTES)
+
+
+@pytest.mark.skipif(
+    sys.platform != "linux", reason="The desktop parser uses the Linux tools image."
+)
+def test_linux_parser_can_only_write_its_job_and_has_no_network(tmp_path):
+    scratch = tmp_path / "job"
+    scratch.mkdir()
+    pdf = tmp_path / "fixture.pdf"
+    pdf.write_bytes(b"fixture")
+    other = tmp_path / "sibling.txt"
+    other.write_bytes(b"private fixture")
+    check = """
+from pathlib import Path
+import socket, sys
+from services.ingestion.linux_sandbox import restrict_parser
+pdf, job, sibling = map(Path, sys.argv[1:])
+restrict_parser(pdf, job)
+assert pdf.read_bytes() == b'fixture'
+(job / 'result').write_bytes(b'ok')
+for operation in (sibling.read_bytes, lambda: pdf.write_bytes(b'changed'), socket.socket):
+    try:
+        operation()
+    except PermissionError:
+        continue
+    raise AssertionError('Unexpected parser permission')
+"""
+    subprocess.run(
+        [sys.executable, "-c", check, str(pdf), str(scratch), str(other)], check=True, timeout=10
+    )
+
+
 @pytest.mark.parametrize(
     "addresses",
     [
@@ -163,6 +217,8 @@ def test_retry_wait_does_not_reset_or_exceed_deadline(monkeypatch):
         ["10.0.0.1"],
         ["169.254.169.254"],
         ["::1"],
+        ["::127.0.0.1"],
+        ["64:ff9b::a9fe:a9fe"],
         ["fc00::1"],
         ["8.8.8.8", "192.168.1.1"],
         [],
@@ -233,9 +289,10 @@ def test_extraction_deadline_kills_child_and_leaves_no_exports(monkeypatch, tmp_
 
 
 @pytest.mark.parametrize("work", ["data = bytearray(256 * 1024 * 1024)", "while True: pass"])
+@pytest.mark.skipif(
+    sys.platform != "linux", reason="The parser runs on Linux, including on Docker Desktop."
+)
 def test_real_subprocess_memory_and_cpu_limits(work, tmp_path):
-    if sys.platform == "darwin" and "bytearray" in work:
-        pytest.skip("macOS Darwin does not support process memory limits via RLIMIT_AS")
     ready = tmp_path / "limits-applied"
     code = (
         "from services.ingestion.pdf_sandbox import apply_limits\n"

@@ -15,6 +15,7 @@ from services.common.database import get_engine
 from services.common.models import Chunk, ChunkVector, Document
 from services.rag.diagnostics import LocalInferenceBusy, unique_codes
 from services.rag.embeddings import embed
+from services.rag.guardrails import STOP_WORDS
 from services.rag.indexes import active_index, compatible_index
 from services.rag.provenance import RETRIEVAL_VERSION
 from services.rag.reranker import rerank
@@ -41,6 +42,34 @@ def cosine(a: list[float], b: list[float]) -> float:
     return sum(x * y for x, y in zip(a, b)) / denominator if denominator else 0.0
 
 
+def bengali_terms(text: str) -> set[str]:
+    """Normalize common inflections while retaining the original evidence for citation."""
+    terms = set()
+    for word in tokens(text):
+        if word in STOP_WORDS or not re.fullmatch(r"[\u0980-\u09ff]+", word):
+            continue
+        for suffix in ("গুলোর", "গুলো", "দের", "ত্ব", "ের", "কে", "তে", "র", "ে"):
+            if word.endswith(suffix) and len(word) - len(suffix) >= 4:
+                word = word.removesuffix(suffix)
+                break
+        terms.add(word)
+    return terms
+
+
+def _rank_bengali(rows, query_terms):
+    # Rank distinct query concepts, discounting those shared by most candidates.
+    matches = [
+        (bengali_terms(c.text) & query_terms, bengali_terms(d.title) & query_terms) for c, d in rows
+    ]
+    counts = Counter(term for body, title in matches for term in body | title)
+    weights = {term: math.log1p(len(rows) / count) for term, count in counts.items()}
+    scores = [
+        math.fsum(weights[t] for t in body) + math.fsum(weights[t] for t in title)
+        for body, title in matches
+    ]
+    return [row for score, row in sorted(zip(scores, rows), key=lambda pair: -pair[0]) if score]
+
+
 def retrieve(
     query: str,
     top_k: int,
@@ -62,6 +91,8 @@ def retrieve(
             base = base.where(Document.id == document_id)
         if document_ids is not None:
             base = base.where(Document.id.in_(sorted(document_ids)))
+        # Keep the exact lexical ranking for mixed identifiers, dates and clause numbers.
+        bn_terms = set() if re.search(r"[a-zA-Z\d]", query) else bengali_terms(query)
         if engine.dialect.name == "postgresql":
             # Build search tsquery using PostgreSQL's 'simple' parser
             # so decimals (5.2), dates (01.02.2020), URLs, etc. match indexed lexemes
@@ -75,6 +106,9 @@ def retrieve(
             )
             lexical = []
             if ts_query_str:
+                if bn_terms:
+                    # The simple dictionary indexes Bengali inflections as different words.
+                    ts_query_str += " | " + " | ".join(f"'{t}':*" for t in sorted(bn_terms))
                 search_query = func.to_tsquery(literal_column("'simple'"), ts_query_str)
                 document_vector = func.to_tsvector(literal_column("'simple'"), Chunk.text)
                 rank = func.ts_rank_cd(document_vector, search_query)
@@ -82,9 +116,11 @@ def retrieve(
                     session.execute(
                         base.where(document_vector.bool_op("@@")(search_query))
                         .order_by(rank.desc(), Chunk.id)
-                        .limit(30)
+                        .limit(120 if bn_terms else 30)
                     )
                 )
+                if bn_terms:
+                    lexical = _rank_bengali(lexical, bn_terms)[:30] or lexical[:30]
             dense = []
             if vector is not None:
                 dense_base = base
@@ -111,6 +147,8 @@ def retrieve(
             ranked = [(sum((terms & Counter(tokens(c.text))).values()), c, d) for c, d in rows]
             ranked.sort(key=lambda row: row[0], reverse=True)
             lexical = [(c, d) for score, c, d in ranked[:30] if score > 0]
+            if bn_terms:
+                lexical = _rank_bengali(rows, bn_terms)[:30] or lexical
             dense = []
             if vector is not None:
                 selected_vectors = (
