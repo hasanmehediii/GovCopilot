@@ -146,6 +146,16 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
     }
   });
 
+  await t.test("the saved sidebar width is rendered on the server", async () => {
+    for (const [cookie, state] of [["", "expanded"], ["govcopilot-sidebar=collapsed", "collapsed"],
+      ["govcopilot-sidebar=unexpected", "expanded"]]) {
+      const result = await request(port, "/docs", { headers: cookie ? { Cookie: cookie } : {} });
+      assert.equal(result.status, 200);
+      assert.ok(result.text.includes(`data-sidebar="${state}"`), `Expected a ${state} sidebar for "${cookie}"`);
+      assert.ok(result.text.includes(`aria-expanded="${state === "expanded"}"`));
+    }
+  });
+
   await t.test("#34: unknown Host cannot render pages or reach the upstream", async () => {
     const before = upstreamCalls;
     for (const route of ["/ask", "/sources", "/api/documents", "/api/ask", "/_next/static/test.js"]) {
