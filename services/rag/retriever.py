@@ -191,6 +191,8 @@ def retrieve(
                         official_url=doc.official_url,
                         score=0,
                         retrieval_methods=[],
+                        pdf_sha256=doc.sha256,
+                        reviewed_text_sha256=doc.text_sha256,
                     )
                 fused[chunk.id].score += 1 / (60 + rank)
                 fused[chunk.id].retrieval_methods.append(method)
@@ -266,8 +268,38 @@ async def hybrid_search(
             diagnostics.append("reranker_unavailable")
         if any(code.startswith("reranker_") for code in diagnostics):
             warnings.append("Reranker unavailable; preserving retrieval ranking.")
+    evidence = evidence[:top_k]
+    if evidence:
+        # passages/editions reuse this module's tokenizers, so import them here.
+        from services.rag.editions import UNRESOLVED_WARNING, annotate, edition_map
+
+        try:
+            relations, map_sha256 = edition_map(settings.edition_map_file)
+            if map_sha256:
+                versions["edition_map_sha256"] = map_sha256
+        except (OSError, UnicodeDecodeError, ValueError):
+            relations = ()
+            diagnostics.append("edition_map_unavailable")
+            warnings.append("Amendment links unavailable; passages are shown without them.")
+        try:
+            # Annotation only adds fields; a failure must leave the ranked evidence intact.
+            evidence, codes = await asyncio.to_thread(
+                annotate,
+                query,
+                [item.model_copy(deep=True) for item in evidence],
+                top_k,
+                relations,
+                document_ids=document_ids,
+                # A search confined to one document links, but does not return, the other.
+                include_partners=document_id is None,
+            )
+            diagnostics.extend(codes)
+            if "edition_unresolved" in codes:
+                warnings.append(UNRESOLVED_WARNING)
+        except Exception:
+            diagnostics.append("evidence_annotation_failed")
     return SearchResult(
-        evidence=evidence[:top_k],
+        evidence=evidence,
         mode="hybrid" if vector else "lexical",
         warnings=warnings,
         diagnostic_codes=unique_codes(diagnostics),

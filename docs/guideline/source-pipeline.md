@@ -216,6 +216,28 @@ bytes, so page warnings inside it do not block indexing. Editing the file requir
 new review and hash; a new hash re-indexes the document with new chunk IDs. Rows
 without these columns use native extraction as before.
 
+### Record an amendment
+
+`data/amendment_map.csv` has one row per amended clause. Search uses it to return the
+original clause beside the clause that amends it (see
+[backend contract](backend-contract.md)).
+
+- `original_clause` and `amending_clause` are copied verbatim from the reviewed text of
+  the page named in `*_page`; line breaks may become single spaces. Each side names the
+  PDF version in `*_pdf_sha256`. A test checks every clause against
+  `data/reviewed/<id>-<sha16>.json`.
+- `change` is `replaced` or `inserted`. For `inserted`, `original_clause` is the heading
+  of the section that receives the new clause.
+- `effective_on` and `effective_evidence` record the effective date and where the
+  document states it. A website listing date is not evidence of either.
+- `review_status` starts as `pending`. Set `approved` only with `reviewer` and
+  `reviewed_on` filled; the loader refuses an approval without them. Use `unresolved`
+  for a pair whose applicability is still open, and `rejected` to keep a wrong
+  candidate on file without serving it.
+
+The current rows for `MOPA-002` → `MOPA-001` were extracted mechanically from the
+amendment text and are all `pending`; search shows them as `unresolved`.
+
 `data/` is not committed, and OCR output differs between Tesseract installations, so
 a register row is only usable where the same reviewed file exists. Share reviewed
 artifacts together with their PDFs. Apply migration `0002` (`npm run db:migrate`, or
