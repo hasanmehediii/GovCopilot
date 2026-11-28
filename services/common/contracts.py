@@ -3,6 +3,21 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 
+class EditionLink(BaseModel):
+    """The other side of a recorded amendment, from data/amendment_map.csv."""
+
+    relation: Literal["amended_by", "amends"]
+    document_id: str
+    title: str
+    # The original's clause number, or the amending notification's item number.
+    section: str
+    page: int
+    chunk_id: str | None = None
+    change: Literal["replaced", "inserted"]
+    review_status: Literal["approved", "pending", "unresolved"]
+    effective_on: str | None = None
+
+
 class Evidence(BaseModel):
     chunk_id: str
     document_id: str
@@ -13,6 +28,18 @@ class Evidence(BaseModel):
     official_url: str
     score: float
     retrieval_methods: list[str]
+    # Additive: the exact document version, the clause heading and a verbatim
+    # substring of `text` that matched the question (with any following exception).
+    pdf_sha256: str = ""
+    reviewed_text_sha256: str | None = None
+    section: str | None = None
+    quote: str | None = None
+    # Only an approved amendment-map row sets amending/superseded/amended. A recorded
+    # but unreviewed relation is "unresolved"; "no_mapping" makes no claim of force.
+    applicability: Literal["no_mapping", "amending", "superseded", "amended", "unresolved"] = (
+        "no_mapping"
+    )
+    editions: list[EditionLink] = Field(default_factory=list)
 
 
 class SearchResult(BaseModel):
