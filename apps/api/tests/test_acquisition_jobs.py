@@ -46,9 +46,6 @@ def fake_source(enabled_queue, monkeypatch):
     html = f'<h1>Synthetic fixture</h1><a href="{PDF}">PDF</a>'.encode()
 
     class FixtureHTTP:
-        def __init__(self, client):
-            pass
-
         def fetch(self, url, allowed, limit=acquire.HTML_LIMIT):
             assert allowed(url)
             if url == PDF:

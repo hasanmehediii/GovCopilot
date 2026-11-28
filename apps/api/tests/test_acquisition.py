@@ -41,7 +41,7 @@ def transport(handler, monkeypatch):
     monkeypatch.setattr("services.ingestion.acquire.time.sleep", lambda _: None)
     # These HTTP fixtures never use DNS; address policy is tested separately.
     monkeypatch.setattr(acquire, "require_public_address", lambda _: None)
-    client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False)
+    client = httpx.MockTransport(handler)
     return client, SourceHTTP(client)
 
 

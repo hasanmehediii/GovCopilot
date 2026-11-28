@@ -9,13 +9,12 @@ from services.common.database import get_engine, schema_status
 from services.common.models import Chunk, Document
 from services.mcp_server.audit import log_event
 from services.mcp_server.scope_guard import CONTENT, READERS, allowed_documents, check
-from services.rag.generator import SYSTEM_PROMPT, generation_config_sha256
+from services.rag.generator import generation_config_sha256, prompt_sha256
 from services.rag.indexes import active_index, compatible_index
 from services.rag.provenance import (
     PIPELINE_VERSION,
     RETRIEVAL_VERSION,
     dependency_lock_sha256,
-    digest_text,
     runtime_source_sha256,
 )
 from services.rag.retriever import hybrid_search
@@ -170,7 +169,7 @@ def system_status(scope: str | None = None) -> dict:
             "runtime_source_sha256": runtime_source_sha256(),
             "dependency_lock_sha256": dependency_lock_sha256(),
             "retrieval_version": RETRIEVAL_VERSION,
-            "prompt_sha256": digest_text(SYSTEM_PROMPT),
+            "prompt_sha256": prompt_sha256(),
             "generation_config_sha256": generation_config_sha256(),
             "embedding_index_id": selected_index["id"] if selected_index else None,
             "embedding_model_revision": settings.embedding_model_revision,

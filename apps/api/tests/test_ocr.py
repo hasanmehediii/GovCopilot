@@ -286,7 +286,7 @@ def test_resolve_ocr_language_never_downgrades_bengali_or_bijoy():
     )
 
 
-def test_resolve_tessdata_dir_auto_populates_missing_tsv_configs(tmp_path, monkeypatch):
+def test_resolve_tessdata_dir_leaves_read_only_language_data_intact(tmp_path, monkeypatch):
     from services.common.config import ROOT
     from services.ingestion.tesseract_ocr import resolve_tessdata_dir
 
@@ -306,8 +306,7 @@ def test_resolve_tessdata_dir_auto_populates_missing_tsv_configs(tmp_path, monke
     monkeypatch.setenv("TESSDATA_PREFIX", str(custom_tessdata))
     resolved = resolve_tessdata_dir()
     assert resolved == str(custom_tessdata)
-    assert (custom_tessdata / "configs/tsv").is_file()
-    assert "tessedit_create_tsv 1" in (custom_tessdata / "configs/tsv").read_text(encoding="utf-8")
+    assert not (custom_tessdata / "configs").exists()
 
 
 def test_tessdata_prefix_cleared_from_subprocess_env_when_invalid(tmp_path, monkeypatch):

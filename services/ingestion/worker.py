@@ -28,32 +28,26 @@ def process(job: dict) -> dict:
     request = AcquisitionRequest.model_validate(job["request"])
     site = SITES[request.site]
     output = ROOT / "data/processed"
-    with httpx.Client(
-        timeout=30,
-        follow_redirects=False,
-        transport=httpx.HTTPTransport(retries=2),
-        trust_env=False,
-    ) as client:
-        http = acquire.SourceHTTP(client)
-        if request.kind == "discover":
-            result = acquire.discover(http, site, output, request.max_pages)
-            return {
-                "candidates": result["candidates"][:200],
-                "candidate_count": len(result["candidates"]),
-                "truncated": len(result["candidates"]) > 200,
-                "visited_page_count": len(result["visited_pages"]),
-                "remaining_pages": result["remaining_pages"],
-                "requires_human_review": True,
-            }
-        result = acquire.download(
-            http,
-            site,
-            request.source_page_url,
-            request.pdf_url,
-            request.source_id,
-            root=ROOT,
-            progress=lambda stage: jobs.update_stage(job["id"], stage),
-        )
+    http = acquire.SourceHTTP()
+    if request.kind == "discover":
+        result = acquire.discover(http, site, output, request.max_pages)
+        return {
+            "candidates": result["candidates"][:200],
+            "candidate_count": len(result["candidates"]),
+            "truncated": len(result["candidates"]) > 200,
+            "visited_page_count": len(result["visited_pages"]),
+            "remaining_pages": result["remaining_pages"],
+            "requires_human_review": True,
+        }
+    result = acquire.download(
+        http,
+        site,
+        request.source_page_url,
+        request.pdf_url,
+        request.source_id,
+        root=ROOT,
+        progress=lambda stage: jobs.update_stage(job["id"], stage),
+    )
     if request.run_ocr:
         jobs.update_stage(job["id"], "ocr")
         report = write_extraction(

@@ -6,7 +6,7 @@ from functools import lru_cache
 from services.common.config import ROOT
 
 PIPELINE_VERSION = "phase1-v1"
-RETRIEVAL_VERSION = "postgres-simple-rrf-v1"
+RETRIEVAL_VERSION = "postgres-simple-rrf-v2"
 
 RUNTIME_PATHS = (
     "apps/api/app/agents/compliance_graph.py",
@@ -27,6 +27,7 @@ RUNTIME_PATHS = (
     "services/rag/provenance.py",
     "services/rag/reranker.py",
     "services/rag/retriever.py",
+    "services/rag/sections.py",
 )
 
 

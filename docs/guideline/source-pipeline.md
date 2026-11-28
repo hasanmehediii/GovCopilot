@@ -33,6 +33,13 @@ HTML and visible-text snapshots for inspection; these are not approved RAG evide
 
 ## Run in Docker
 
+PDF extraction on Linux requires an x86-64 or arm64 kernel with Landlock ABI 3
+or newer and libseccomp. The parser can read the input PDF and its runtime
+dependencies and write its per-job directory. Its network and process-group
+restrictions also apply to OCR subprocesses. Windows and macOS callers use
+Docker Desktop with Linux containers and the local `govcopilot-tools:latest`
+image. Build that image with the first command below before downloading a PDF.
+
 ```powershell
 docker compose --profile tools build tools
 docker compose --profile tools run --rm --no-deps tools python -m services.ingestion.acquire discover --site cabinet --max-pages 40
@@ -113,17 +120,17 @@ spreadsheet formula safety; provenance JSON retains the original title. Source I
 and filenames are decoded when reading the CSV for retries or approved ingestion.
 
 Each HTTP request has a 120-second monotonic deadline across redirects/retry waits,
-checked as bytes arrive. A blocked read retains at most a 30-second timeout;
+including the wait for response headers. Individual reads also have a 30-second timeout;
 robots requests have their own budget. Public DNS checks run before every hop,
 including robots requests. Deployment egress restrictions remain necessary against
 DNS rebinding because the check does not pin the connection's address.
 
 Collector PDF extraction and worker OCR run in a child process: 180 seconds elapsed,
-120 seconds CPU and 1 GiB memory, with 64 MiB reports. Windows enforces aggregate
-CPU/memory via a Job Object; POSIX enforces per-process CPU/address-space limits.
+120 seconds CPU and 1 GiB of address space per parser process, with 64 MiB reports.
+The desktop extraction container also limits total memory to 1 GiB.
 Failed/unsupported isolation is terminal and leaves existing exports untouched.
-These limits apply to acquisition, including queued OCR; the direct review CLI
-below and the indexer do not use this process wrapper.
+These limits apply to acquisition, queued OCR and native-text extraction by the indexer.
+The direct review CLI below runs in the operator's environment.
 
 ## Repair scanned or garbled Bengali text with OCR
 

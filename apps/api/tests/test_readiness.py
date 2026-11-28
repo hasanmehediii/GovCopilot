@@ -66,6 +66,25 @@ def test_readiness_requires_approval_and_matching_index(database, tmp_path, monk
     with Session(database) as session, session.begin():
         session.add(Chunk(id="C", document_id="TEST", page=1, text="Synthetic", embedding=None))
     assert check.readiness(register, candidates)["ready"]
+    row["title"] = "Updated title"
+    write(register)
+    assert check.readiness(register, candidates)["documents"][0]["status"] == "needs_indexing"
+    row["title"] = "Synthetic"
+    write(register)
+    monkeypatch.setenv("ENABLE_EMBEDDINGS", "true")
+    check.get_settings.cache_clear()
+    report = check.readiness(register, candidates)
+    assert not report["ready"] and any("embedding index" in e for e in report["errors"])
+    monkeypatch.setenv("ENABLE_EMBEDDINGS", "false")
+    check.get_settings.cache_clear()
+    row["verification_status"] = "pending_review"
+    write(register)
+    report = check.readiness(register, candidates)
+    assert not report["ready"] and report["documents"] == [
+        {"source_id": "TEST", "status": "needs_removal"}
+    ]
+    row["verification_status"] = "verified"
+    write(register)
     pdf.write_bytes(b"changed")
     report = check.readiness(register, candidates)
     assert not report["ready"] and report["documents"][0]["status"] == "invalid_artifact"
