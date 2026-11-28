@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Search, BookOpenText, RefreshCw, BadgeCheck, CircleSlash, TriangleAlert, type LucideIcon } from "lucide-react";
-import { api, requestError, type Answer, type SourceDocument } from "@/lib/api";
+import { api, requestError, type Answer, type SourceDocument, type SearchResult } from "@/lib/api";
+import { EvidenceDetails } from "@/components/evidence-details";
 import { citationNumbers, quoteSegments } from "@/lib/citations";
 import { formatNumber } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
@@ -18,7 +19,7 @@ const tones: Record<string, { icon: LucideIcon; tone: string }> = {
 };
 
 export function AskWorkspace() {
-  const { locale, t: { ask: t, errors: errorsT } } = useMessages();
+  const { locale, t: { ask: t, errors: errorsT, evidenceDetails: detailsT } } = useMessages();
   const [question, setQuestion] = useState("");
   const [askedQuestion, setAskedQuestion] = useState("");
   const [languageChoice, setLanguageChoice] = useState<{ locale: string; value: string } | null>(null);
@@ -29,6 +30,8 @@ export function AskWorkspace() {
   const [documentsLoading, setDocumentsLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
+  const [searching, setSearching] = useState(false);
   const [source, setSource] = useState<SourceSelection | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -51,22 +54,37 @@ export function AskWorkspace() {
     return () => controller.abort();
   }, [refresh]);
 
-  function openSource(item: { document_id: string; page: number; title: string; official_url: string }, trigger: HTMLButtonElement) {
+  function openSource(item: { document_id: string; page: number; title: string; official_url?: string; section?: string | null; pdf_sha256?: string }, trigger: HTMLButtonElement) {
     sourceTrigger.current = trigger;
-    setSource({ documentId: item.document_id, page: item.page, title: item.title, officialUrl: item.official_url });
+    setSource({ documentId: item.document_id, page: item.page, title: item.title, officialUrl: item.official_url, section: item.section, pdfSha256: item.pdf_sha256 });
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (askController.current) return;
     const controller = new AbortController();
+    const searchOnly = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "search";
     askController.current = controller;
-    setPending(true); setError(null); setAnswer(null); setSource(null); setAskedQuestion(question.trim());
+    setPending(true); setSearching(searchOnly); setError(null); setAnswer(null);
+    if (searchOnly || askedQuestion !== question.trim()) setSearchResult(null);
+    setSource(null); setAskedQuestion(question.trim());
     try {
-      const result = await api<Answer>("/ask", { method: "POST", signal: controller.signal, body: JSON.stringify({
-        question: question.trim(), language, document_id: documentId || null,
-      }) });
-      if (!controller.signal.aborted) setAnswer(result);
+      if (searchOnly) {
+        const query = new URLSearchParams({ q: question.trim() });
+        if (documentId) query.set("document_id", documentId);
+        const result = await api<SearchResult>(`/search?${query}`, { signal: controller.signal });
+        if (!controller.signal.aborted) setSearchResult(result);
+      } else {
+        const result = await api<Answer>("/ask", { method: "POST", signal: controller.signal, body: JSON.stringify({
+          question: question.trim(), language, document_id: documentId || null,
+        }) });
+        if (!controller.signal.aborted) {
+          setAnswer(result);
+          // Retain searched passages on request failure, but a successful Ask
+          // response owns the answer/evidence and must replace search-only notices.
+          setSearchResult(null);
+        }
+      }
     } catch (error) {
       if (!controller.signal.aborted) setError(error);
     } finally {
@@ -81,6 +99,7 @@ export function AskWorkspace() {
   const style = answer ? tones[answer.status] : undefined;
   const cited = citationNumbers(answer?.citations ?? []);
   const selectedDocument = documents?.find((document) => document.id === documentId);
+  const evidence = answer?.evidence ?? searchResult?.evidence ?? [];
   return <div className="workflow-content mt-8 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
     <div className="min-w-0 space-y-5">
       <form onSubmit={submit} aria-busy={pending} className="panel p-4 sm:p-6">
@@ -88,7 +107,7 @@ export function AskWorkspace() {
           <label htmlFor="source-document" className="text-sm font-semibold">{t.documentLabel}</label>
           <div className="mt-3 flex gap-2">
             <select id="source-document" aria-describedby={selectedDocument ? "selected-document" : undefined} disabled={pending || documentsLoading} value={documentId} onChange={(event) => {
-              setDocumentId(event.target.value); setAnswer(null); setSource(null);
+              setDocumentId(event.target.value); setAnswer(null); setSearchResult(null); setSource(null);
             }} className="min-w-0 flex-1 rounded-lg border border-slate-200 p-3 text-sm">
               <option value="">{t.allDocuments}</option>
               {documents?.map((document) => <option key={document.id} value={document.id}>{document.title} · {document.agency}</option>)}
@@ -104,10 +123,15 @@ export function AskWorkspace() {
         <textarea id="question" required maxLength={4000} disabled={pending} value={question} onChange={(event) => setQuestion(event.target.value)} rows={5} placeholder={t.placeholder} className="mt-4 w-full resize-y rounded-lg border border-slate-300 p-4 text-sm leading-relaxed outline-emerald-700" />
         <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row">
           <select aria-label={t.answerLanguage} disabled={pending} value={language} onChange={(event) => setLanguageChoice({ locale, value: event.target.value })} className="rounded-lg border border-slate-200 px-3 py-2 text-sm"><option value="bn">বাংলা</option><option value="en">English</option></select>
-          <Button disabled={pending || !question.trim()} type="submit" className="h-auto min-h-11 whitespace-normal py-3"><Search size={16} className="shrink-0" aria-hidden />{pending ? t.pending : t.submit}</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={pending || !question.trim()} type="submit" name="action" value="search" variant="outline" className="h-auto min-h-11 whitespace-normal py-3">{pending && searching ? detailsT.searching : detailsT.search}</Button>
+            <Button disabled={pending || !question.trim()} type="submit" name="action" value="ask" className="h-auto min-h-11 whitespace-normal py-3"><Search size={16} className="shrink-0" aria-hidden />{pending && !searching ? t.pending : t.submit}</Button>
+          </div>
         </div>
       </form>
-      <p role="status" aria-live="polite" className={pending ? "text-sm text-slate-600" : "sr-only"}>{pending ? t.loadingEvidence : notice?.label ?? ""}</p>
+      <p role="status" aria-live="polite" className={pending || searchResult ? "text-sm text-slate-600" : "sr-only"}>{pending ? (searching ? detailsT.searching : t.loadingEvidence) : searchResult ? (searchResult.evidence.length ? detailsT.searchOnly : detailsT.noResults) : notice?.label ?? ""}</p>
+      {searchResult?.warnings.map((warning) => <p key={warning} className="text-xs text-amber-800">{errorsT.warnings[warning] ?? warning}</p>)}
+      {searchResult && <p className="text-sm leading-7">{askedQuestion}</p>}
       {error != null && <p role="alert" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">{requestError(error, errorsT)}</p>}
       {answer && <section aria-label={notice?.label} className="panel p-4 sm:p-6">
         {notice && style ? <div className={cn("flex gap-3 rounded-lg p-4", style.tone)}><style.icon size={18} className="mt-0.5 shrink-0" aria-hidden /><div><p className="text-sm font-semibold">{notice.label}</p><p className="mt-1 text-xs leading-relaxed opacity-80">{notice.detail}</p></div></div> : <div className="eyebrow">{answer.status.replaceAll("_", " ")}</div>}
@@ -138,13 +162,14 @@ export function AskWorkspace() {
       {source && <SourceViewer key={source.documentId} source={source} onClose={() => { setSource(null); sourceTrigger.current?.focus(); }} />}
     </div>
     <aside className="panel min-w-0 p-4 sm:p-6"><div className="flex items-center gap-2"><BookOpenText size={18} className="shrink-0 text-emerald-800" aria-hidden /><h2 className="text-sm font-semibold">{t.evidenceTitle}</h2></div>
-      {!answer?.evidence.length ? <div className="py-14 text-center"><BookOpenText size={30} className="mx-auto mb-4 text-slate-300" /><p className="text-sm text-slate-500">{t.emptyTitle}</p><p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-slate-400">{t.emptyText}</p></div> : <div className="mt-5 space-y-4">{answer.evidence.map((item, index) => {
+      {!evidence.length ? <div className="py-14 text-center"><BookOpenText size={30} className="mx-auto mb-4 text-slate-300" /><p className="text-sm text-slate-500">{t.emptyTitle}</p><p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-slate-400">{t.emptyText}</p></div> : <div className="mt-5 space-y-4">{evidence.map((item, index) => {
         const numbers = cited.get(item.chunk_id) ?? [];
-        const quotes = answer.citations.filter((citation) => citation.chunk_id === item.chunk_id).map((citation) => citation.quote);
+        const quotes = answer?.citations.filter((citation) => citation.chunk_id === item.chunk_id).map((citation) => citation.quote) ?? (item.quote ? [item.quote] : []);
         return <article key={item.chunk_id} id={`evidence-${index + 1}`} tabIndex={-1} aria-label={`${item.title} · ${t.page(num(item.page))}`} className={cn("scroll-mt-6 rounded-lg border p-4 target:ring-2 target:ring-emerald-500", numbers.length ? "border-emerald-300" : "border-slate-200")}>
           <div className="flex flex-wrap items-center justify-between gap-2"><p className="eyebrow">{t.page(num(item.page))} · {item.retrieval_methods.map((method) => t.retrievalMethods[method] ?? method).join(" + ")}</p>{numbers.length > 0 && <span className="text-[11px] font-semibold text-emerald-800">{t.cited(numbers.map((number) => `[${num(number)}]`).join(" "))}</span>}</div>
           <h3 className="mt-2 text-sm font-semibold">{item.title}</h3>
           <p className="mt-1 text-xs text-slate-500">{item.agency}</p>
+          <EvidenceDetails evidence={item} openEdition={(edition, trigger) => openSource({ document_id: edition.document_id, page: edition.page, title: edition.title, section: edition.section }, trigger)} />
           <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-600">{quoteSegments(item.text, quotes).map((segment, key) => segment.quoted ? <mark key={key} className="rounded bg-emerald-100 px-0.5 text-emerald-950">{segment.text}</mark> : <span key={key}>{segment.text}</span>)}</p>
           <button type="button" onClick={(event) => openSource(item, event.currentTarget)} className="mt-4 min-h-11 text-sm font-semibold text-emerald-800 underline underline-offset-4">{t.viewPage}</button>
         </article>;

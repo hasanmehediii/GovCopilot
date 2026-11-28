@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import { createRequire } from "node:module";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 // These modules have only erased type imports. Compile with the project's existing
 // TypeScript dependency so Node's test runner needs no extra framework or loader.
@@ -18,6 +21,92 @@ const { api, ApiError, requestError } = load("api.ts");
 const { messages } = load("i18n.ts");
 const { docsContent } = load("docs-content.ts");
 const { quoteSegments, normalizeQuote } = load("citations.ts");
+const { canOpen, safeReturnPath, loginPath } = load("auth.ts");
+
+for (const locale of ["bn", "en"]) {
+  test(`edition component preserves provenance and pending-versus-approved meaning (${locale})`, () => {
+    const filename = new URL("../components/evidence-details.tsx", import.meta.url);
+    const { outputText } = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX },
+    });
+    const exports = {};
+    const require = createRequire(import.meta.url);
+    new Function("require", "exports", outputText)((name) => {
+      if (name === "@/components/locale-provider") return { useMessages: () => ({ locale, t: messages[locale] }) };
+      if (name === "@/lib/i18n") return load("i18n.ts");
+      return require(name);
+    }, exports);
+    const edition = { relation: "amended_by", document_id: "SYN-AMENDMENT", title: "Synthetic amendment", section: "ii", page: 2, change: "replaced", review_status: "pending", effective_on: null };
+    const evidence = { section: "18.1", pdf_sha256: "a".repeat(64), applicability: "unresolved", editions: [edition] };
+    const render = () => renderToStaticMarkup(createElement(exports.EvidenceDetails, { evidence, openEdition: () => {} }));
+    const pending = render();
+    const t = messages[locale].evidenceDetails;
+    for (const text of ["SYN-AMENDMENT", "18.1", "ii", "a".repeat(64), t.pending, t.uncertainty, t.amendedBy, t.replaced]) assert.ok(pending.includes(text), text);
+    assert.ok(!pending.includes(t.approved));
+    edition.review_status = "approved";
+    assert.ok(render().includes(t.approved));
+    evidence.pdf_sha256 = "";
+    assert.ok(render().includes(t.missingVersion));
+  });
+}
+
+test("logout accepts the contracted 204 response and requests use same-origin cookies", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "/api/auth/logout");
+    assert.equal(options.credentials, "same-origin");
+    assert.equal(options.method, "POST");
+    return new Response(null, { status: 204 });
+  });
+  assert.equal(await api("/auth/logout", { method: "POST" }), undefined);
+});
+
+test("authentication errors preserve stable codes and localized trace guidance", async (t) => {
+  for (const [status, code] of [[401, "invalid_credentials"], [401, "session_expired"], [429, "too_many_attempts"], [403, "forbidden"]]) {
+    t.mock.method(globalThis, "fetch", async () => Response.json({ error: { code, message: "Do not expose provider details", trace_id: "auth-fixture" } }, { status }));
+    await assert.rejects(api("/auth/login", { method: "POST" }), (error) => {
+      assert.equal(error.code, code);
+      for (const locale of ["bn", "en"]) {
+        const text = requestError(error, messages[locale].errors, messages[locale].auth.errors);
+        assert.ok(text.includes("auth-fixture"));
+        assert.ok(!text.includes("provider details"));
+        assert.ok(!text.includes("Check the inputs"));
+      }
+      return true;
+    });
+  }
+});
+
+test("only protected 401s notify session recovery; login failures and 403s do not", async (t) => {
+  const previous = globalThis.window;
+  const events = [];
+  globalThis.window = { dispatchEvent: (event) => { events.push(event.detail.code); return true; } };
+  t.after(() => { if (previous === undefined) delete globalThis.window; else globalThis.window = previous; });
+  for (const [route, status, code] of [["/documents", 401, "session_expired"], ["/auth/login", 401, "invalid_credentials"], ["/auth/me", 401, "unauthenticated"], ["/audit/verify", 403, "forbidden"]]) {
+    t.mock.method(globalThis, "fetch", async () => Response.json({ error: { code, message: code } }, { status }));
+    await assert.rejects(api(route));
+  }
+  assert.deepEqual(events, ["session_expired"]);
+});
+
+test("UI role affordances follow the API matrix and auth-off retains development access", () => {
+  const identity = (roles, auth_mode = "required") => ({ auth_mode, user: { id: "test", display_name: "Synthetic", office_id: "A", roles } });
+  assert.equal(canOpen("/ask", identity(["officer"])), true);
+  assert.equal(canOpen("/audit", identity(["officer"])), false);
+  assert.equal(canOpen("/ask", identity(["operator"])), false);
+  assert.equal(canOpen("/audit", identity(["operator"])), true);
+  assert.equal(canOpen("/sources", identity(["source_admin"])), true);
+  assert.equal(canOpen("/sources", identity(["officer"])), false);
+  assert.equal(canOpen("/rti", identity(["source_admin"])), false);
+  assert.equal(canOpen("/audit", identity([], "off")), true);
+});
+
+test("post-login returns allow internal workspaces and reject external, encoded and login loops", () => {
+  assert.equal(safeReturnPath("/ask?document=MOPA-002#evidence-1"), "/ask?document=MOPA-002#evidence-1");
+  assert.equal(loginPath("/audit", true), "/login?next=%2Faudit&reason=session_expired");
+  for (const path of ["//evil.example", "https://evil.example", "javascript:alert(1)", "/\\evil.example", "/login?next=/login", "/api/auth/logout", "/%2f%2fevil.example", "/ask\n", "/ask/../login"]) {
+    assert.equal(safeReturnPath(path), "/dashboard", path);
+  }
+});
 
 test("API preserves request fields and returns the backend payload unchanged", async (t) => {
   const payload = { question: "বাংলা প্রশ্ন", language: "bn", document_id: "SOURCE-1" };

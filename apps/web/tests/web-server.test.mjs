@@ -47,6 +47,31 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
     }
     let body = "";
     for await (const chunk of req) body += chunk;
+    const error = (status, code) => {
+      res.writeHead(status, { "Content-Type": "application/json", "X-Trace-Id": "synthetic-auth" });
+      res.end(JSON.stringify({ error: { code, message: code, trace_id: "synthetic-auth" } }));
+    };
+    const role = /gc_session=fixture-(officer|operator)/.exec(req.headers.cookie ?? "")?.[1];
+    if (req.url === "/api/auth/login") {
+      const credentials = JSON.parse(body);
+      if (!["officer", "operator"].includes(credentials.username) || credentials.password !== "fixture-only") return error(401, "invalid_credentials");
+      res.writeHead(200, { "Content-Type": "application/json", "Set-Cookie": `gc_session=fixture-${credentials.username}; HttpOnly; SameSite=Strict; Path=/` });
+      res.end(JSON.stringify({ user: { id: "fixture", display_name: "Synthetic", office_id: "A", roles: [credentials.username] }, session: { expires_at: "2099-01-01T00:00:00Z", idle_timeout_seconds: 1800 } }));
+      return;
+    }
+    if (req.url === "/api/auth/logout") {
+      res.writeHead(204, { "Set-Cookie": "gc_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/" }); res.end(); return;
+    }
+    if (req.url === "/api/auth/me" || req.url === "/api/audit/verify") {
+      if (req.headers["x-synthetic-expired"]) return error(401, "session_expired");
+      if (!role) return error(401, "unauthenticated");
+      if (req.url === "/api/audit/verify" && role !== "operator") return error(403, "forbidden");
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(req.url === "/api/auth/me"
+        ? { user: { id: "fixture", display_name: "Synthetic", office_id: "A", roles: [role] }, auth_mode: "required" }
+        : { valid: true, checked: 0, anchored: false }));
+      return;
+    }
     if (req.url === "/api/ask") {
       const parsed = JSON.parse(body);
       assert.equal(parsed.question, "বাংলা পরীক্ষার প্রশ্ন");
@@ -106,6 +131,28 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
+
+  await t.test("auth cookies, stable errors and officer/operator denials survive the actual web proxy (synthetic upstream)", async () => {
+    assert.equal((await request(port, "/api/auth/me")).status, 401);
+    const invalid = await request(port, "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "officer", password: "wrong" }) });
+    assert.equal(invalid.status, 401);
+    assert.equal(JSON.parse(invalid.text).error.code, "invalid_credentials");
+    for (const role of ["officer", "operator"]) {
+      const login = await request(port, "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: role, password: "fixture-only" }) });
+      assert.equal(login.status, 200);
+      const cookie = login.headers["set-cookie"][0];
+      assert.match(cookie, /HttpOnly/i); assert.match(cookie, /SameSite=Strict/i);
+      const headers = { Cookie: cookie.split(";")[0] };
+      const me = await request(port, "/api/auth/me", { headers });
+      assert.deepEqual(JSON.parse(me.text).user.roles, [role]);
+      assert.equal((await request(port, "/api/audit/verify", { headers })).status, role === "operator" ? 200 : 403);
+      const expired = await request(port, "/api/auth/me", { headers: { ...headers, "X-Synthetic-Expired": "1" } });
+      assert.equal(JSON.parse(expired.text).error.code, "session_expired");
+      const logout = await request(port, "/api/auth/logout", { method: "POST", headers });
+      assert.equal(logout.status, 204); assert.equal(logout.text, "");
+      assert.match(logout.headers["set-cookie"][0], /Max-Age=0/i);
+    }
+  });
 
   await t.test("#23: a silent upstream can answer after the old 30-second cutoff", async () => {
     const started = Date.now();

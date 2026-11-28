@@ -10,6 +10,25 @@ export function formatNumber(locale: Locale, value: number) { return locale === 
 type Notice = { label: string; detail: string };
 
 const en = {
+  auth: {
+    title: "Sign in to your workspace", intro: "Use your assigned account. Access is enforced by the server.",
+    username: "Username", password: "Password", signIn: "Sign in", signingIn: "Signing in…",
+    signOut: "Sign out", signingOut: "Signing out…", checking: "Checking your session…", retry: "Retry",
+    expired: "Your session expired. Sign in again to return to your page.",
+    denied: "Your account cannot open this workspace. Contact your administrator if you need access.",
+    signedIn: "Signed in", continue: "Continue to the workspace", off: "Authentication is disabled in this development environment.",
+    errors: { invalid_credentials: "The username or password is incorrect.", too_many_attempts: "Too many sign-in attempts. Wait before trying again.", forbidden: "This action is not permitted for your account." } as Record<string, string>,
+  },
+  evidenceDetails: {
+    search: "Find passages", searching: "Finding source passages…", searchOnly: "Source passages only — no generated answer or policy approval.", noResults: "No relevant passages found.",
+    amendedBy: "Recorded as amended by", amends: "Recorded as amending", replaced: "Replacement", inserted: "Insertion",
+    section: "Section", version: "PDF SHA-256", missingVersion: "Version unavailable", publisher: "Publisher", related: "Related edition",
+    applicability: "Applicability", no_mapping: "No mapping; applicability is not established", unresolved: "Applicability needs review",
+    superseded: "Mapped to an amending edition", amended: "Section has an approved amendment mapping", amending: "Amending edition",
+    pending: "Pending review", approved: "Mapping approved; not a case decision", effective: "Recorded effective date",
+    uncertainty: "Read both editions. Pending mappings do not establish which rule applies.",
+    integrity: "Integrity verification is separate from review or approval. Event-history browsing awaits its backend API.",
+  },
   layout: {
     skip: "Skip to main content",
     language: "Interface language", footerTitle: "Evidence first. Human approved.",
@@ -68,6 +87,7 @@ const en = {
     cited: (numbers: string) => `Cited ${numbers}`, viewPage: "View the original page",
   },
   errors: {
+    unauthenticated: "Sign in to continue.", sessionExpired: "Your session expired. Sign in again.",
     network: "Cannot connect to the service. Check your connection and try again.",
     unavailable: "The service is unavailable. Check the dashboard and try again.",
     invalidResponse: "The service returned an unreadable response. Try again.",
@@ -153,7 +173,7 @@ const en = {
   audit: { eyebrow: "Traceable by design", title: "Audit trail", intro: "Verify the tool execution chain stored in your local database." },
   auditCheck: {
     title: "Check the local audit chain",
-    intro: "Search and PII tools record metadata in a persisted hash chain. Raw request text is excluded. This development chain is not externally anchored and does not provide production audit guarantees.",
+    intro: "Search and PII tools record metadata in a persisted hash chain. Raw request text is excluded. Verification checks the chain and its configured local checkpoint; this is not an approval or a production audit guarantee.",
     verify: "Verify chain", pending: "Verifying…", failed: "Verification failed.",
     anchored: "Local anchor verified", unanchored: "No local anchor verified", failedEvent: "Failed event",
     resetAnchor: "After reviewing the chain, an operator can restore the anchor with",
@@ -167,7 +187,7 @@ const en = {
   },
   admin: {
     eyebrow: "Development configuration", title: "Keep the workspace running.",
-    intro: "Configuration is managed in the root .env file. Authentication and administrator permissions are not implemented yet.",
+    intro: "Runtime configuration is managed by the operator. Session and role checks are enforced by the backend when authentication is required; this page does not change permissions.",
     connectTitle: "Connect your document collection",
     steps: [
       ["Add approved public PDFs to ", "data/raw/", "."],
@@ -177,8 +197,8 @@ const en = {
     ],
   },
   login: {
-    eyebrow: "Local development", title: "Authentication comes next.",
-    text: "This baseline runs on localhost without user accounts. JWT login, role-based access, and officer approval permissions have not been implemented.",
+    eyebrow: "Workspace access", title: "Sign in to your workspace",
+    text: "Session access is enforced by the backend. Development environments may explicitly disable authentication.",
     action: "Open development workspace",
   },
   notFound: { title: "Page not found", back: "Return to the workspace" },
@@ -187,6 +207,25 @@ const en = {
 export type Messages = typeof en;
 
 const bn: Messages = {
+  auth: {
+    title: "আপনার কর্মক্ষেত্রে প্রবেশ করুন", intro: "আপনার নির্ধারিত অ্যাকাউন্ট ব্যবহার করুন। সার্ভার প্রবেশাধিকার যাচাই করে।",
+    username: "ব্যবহারকারীর নাম", password: "পাসওয়ার্ড", signIn: "প্রবেশ করুন", signingIn: "প্রবেশ করা হচ্ছে…",
+    signOut: "লগআউট", signingOut: "লগআউট হচ্ছে…", checking: "সেশন যাচাই করা হচ্ছে…", retry: "আবার চেষ্টা করুন",
+    expired: "আপনার সেশনের মেয়াদ শেষ। আগের পাতায় ফিরতে আবার প্রবেশ করুন।",
+    denied: "আপনার অ্যাকাউন্টের এই কর্মক্ষেত্রে প্রবেশাধিকার নেই। প্রয়োজনে প্রশাসকের সঙ্গে যোগাযোগ করুন।",
+    signedIn: "প্রবেশ সম্পন্ন", continue: "কর্মক্ষেত্রে যান", off: "এই ডেভেলপমেন্ট পরিবেশে পরিচয় যাচাই বন্ধ আছে।",
+    errors: { invalid_credentials: "ব্যবহারকারীর নাম বা পাসওয়ার্ড সঠিক নয়।", too_many_attempts: "প্রবেশের চেষ্টা বেশি হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।", forbidden: "আপনার অ্যাকাউন্টে এই কাজের অনুমতি নেই।" },
+  },
+  evidenceDetails: {
+    search: "ধারা খুঁজুন", searching: "উৎসের ধারা খোঁজা হচ্ছে…", searchOnly: "শুধু উৎসের ধারা — এটি তৈরি করা উত্তর বা নীতির অনুমোদন নয়।", noResults: "প্রাসঙ্গিক ধারা পাওয়া যায়নি।",
+    amendedBy: "যে সংস্করণে সংশোধন নথিভুক্ত", amends: "যে সংস্করণকে সংশোধন নথিভুক্ত", replaced: "প্রতিস্থাপন", inserted: "সংযোজন",
+    section: "ধারা", version: "PDF-এর SHA-256", missingVersion: "সংস্করণের তথ্য নেই", publisher: "প্রকাশক", related: "সম্পর্কিত সংস্করণ",
+    applicability: "প্রযোজ্যতা", no_mapping: "সম্পর্ক নথিভুক্ত নেই; প্রযোজ্যতা প্রতিষ্ঠিত নয়", unresolved: "প্রযোজ্যতা পর্যালোচনা প্রয়োজন",
+    superseded: "সংশোধনকারী সংস্করণের সঙ্গে সম্পর্কিত", amended: "ধারার সংশোধনী-সম্পর্ক অনুমোদিত", amending: "সংশোধনকারী সংস্করণ",
+    pending: "পর্যালোচনার অপেক্ষায়", approved: "সম্পর্ক অনুমোদিত; এটি আবেদনের সিদ্ধান্ত নয়", effective: "নথিভুক্ত কার্যকর হওয়ার তারিখ",
+    uncertainty: "উভয় সংস্করণ পড়ুন। অপেক্ষমাণ সম্পর্ক কোন বিধান প্রযোজ্য তা প্রতিষ্ঠা করে না।",
+    integrity: "অডিটের অখণ্ডতা যাচাই পর্যালোচনা বা অনুমোদন থেকে আলাদা। ঘটনার ইতিহাসের জন্য backend API প্রয়োজন।",
+  },
   layout: {
     skip: "মূল বিষয়বস্তুতে যান",
     language: "ইন্টারফেসের ভাষা", footerTitle: "আগে প্রমাণ, সিদ্ধান্ত মানুষের।",
@@ -245,6 +284,7 @@ const bn: Messages = {
     cited: (numbers) => `উদ্ধৃতি ${numbers}`, viewPage: "মূল পৃষ্ঠা দেখুন",
   },
   errors: {
+    unauthenticated: "চালিয়ে যেতে প্রবেশ করুন।", sessionExpired: "সেশনের মেয়াদ শেষ। আবার প্রবেশ করুন।",
     network: "সার্ভিসে সংযোগ করা যাচ্ছে না। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
     unavailable: "সার্ভিস এখন পাওয়া যাচ্ছে না। ড্যাশবোর্ডে অবস্থা দেখে আবার চেষ্টা করুন।",
     invalidResponse: "সার্ভিসের প্রতিক্রিয়া পড়া যাচ্ছে না। আবার চেষ্টা করুন।",
@@ -328,7 +368,7 @@ const bn: Messages = {
   audit: { eyebrow: "প্রতিটি ধাপ অনুসরণযোগ্য", title: "অডিট ট্রেইল", intro: "লোকাল ডেটাবেসে সংরক্ষিত tool চালানোর চেইন যাচাই করুন।" },
   auditCheck: {
     title: "লোকাল অডিট চেইন যাচাই করুন",
-    intro: "সার্চ আর PII tool-গুলো একটি সংরক্ষিত hash chain-এ metadata লিখে রাখে। অনুরোধের মূল টেক্সট রাখা হয় না। এই ডেভেলপমেন্ট চেইন বাইরের কোনো নির্ভরযোগ্য উৎসের সাথে যুক্ত নয়, তাই প্রোডাকশন অডিটের নিশ্চয়তা দেয় না।",
+    intro: "সার্চ ও PII tool সংরক্ষিত hash chain-এ metadata রাখে; অনুরোধের মূল টেক্সট নয়। যাচাইয়ে চেইন ও নির্ধারিত লোকাল checkpoint পরীক্ষা হয়; এটি অনুমোদন বা প্রোডাকশন অডিটের নিশ্চয়তা নয়।",
     verify: "চেইন যাচাই করুন", pending: "যাচাই হচ্ছে…", failed: "যাচাই ব্যর্থ হয়েছে।",
     anchored: "লোকাল অ্যাঙ্কর যাচাই হয়েছে", unanchored: "কোনো লোকাল অ্যাঙ্কর যাচাই হয়নি", failedEvent: "যাচাইয়ে ব্যর্থ ইভেন্ট",
     resetAnchor: "চেইন পর্যালোচনার পরে অপারেটর এই কমান্ড দিয়ে অ্যাঙ্কর পুনরুদ্ধার করতে পারেন",
@@ -342,7 +382,7 @@ const bn: Messages = {
   },
   admin: {
     eyebrow: "ডেভেলপমেন্ট কনফিগারেশন", title: "কর্মক্ষেত্র সচল রাখুন।",
-    intro: "কনফিগারেশন রাখা হয় রুট ফোল্ডারের .env ফাইলে। লগইন আর অ্যাডমিন অনুমতি এখনো বাস্তবায়িত হয়নি।",
+    intro: "পরিচালনাকারী runtime কনফিগারেশন নিয়ন্ত্রণ করেন। পরিচয় যাচাই চালু থাকলে backend সেশন ও ভূমিকা যাচাই করে; এই পাতা অনুমতি পরিবর্তন করে না।",
     connectTitle: "ডকুমেন্ট সংগ্রহ যুক্ত করুন",
     steps: [
       ["অনুমোদিত পাবলিক PDF ফাইল রাখুন ", "data/raw/", " ফোল্ডারে।"],
@@ -352,8 +392,8 @@ const bn: Messages = {
     ],
   },
   login: {
-    eyebrow: "লোকাল ডেভেলপমেন্ট", title: "লগইন ব্যবস্থা আসছে।",
-    text: "এই সংস্করণ ইউজার অ্যাকাউন্ট ছাড়াই localhost-এ চলে। JWT লগইন, role-ভিত্তিক অ্যাক্সেস আর কর্মকর্তার অনুমোদনের অনুমতি এখনো বাস্তবায়িত হয়নি।",
+    eyebrow: "কর্মক্ষেত্রে প্রবেশ", title: "আপনার কর্মক্ষেত্রে প্রবেশ করুন",
+    text: "backend সেশনের প্রবেশাধিকার যাচাই করে। ডেভেলপমেন্ট পরিবেশে পরিচয় যাচাই স্পষ্টভাবে বন্ধ রাখা যেতে পারে।",
     action: "ডেভেলপমেন্ট কর্মক্ষেত্র খুলুন",
   },
   notFound: { title: "পেজটি পাওয়া যায়নি", back: "কর্মক্ষেত্রে ফিরে যান" },
