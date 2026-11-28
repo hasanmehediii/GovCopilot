@@ -1,13 +1,22 @@
-# GovCopilot · Dhara / ধারা
-
 <p align="center">
-  <img src="docs/govcopilot.png" alt="GovCopilot Logo" width="150" height="150" style="border-radius: 50%; border: 2px solid #ccc;" />
-  <br>
-  <strong>GovCopilot – Support for Bangladesh Public Servants</strong>
+  <img src="./docs/govcopilot.png" width="152" height="152" alt="GovCopilot logo">
 </p>
 
+<h1 align="center">GovCopilot</h1>
 
-**Local, source-grounded decision support for Bangladesh public servants.**
+<p align="center"><strong><em>Find policy answers. Follow the evidence.</em></strong></p>
+
+<p align="center">
+  <img src="./docs/govcopilot-badges.svg" width="354" alt="API v0.1.0; Languages: BN + EN; Citations: page-level">
+</p>
+
+<p align="center">
+  <a href="#run-locally">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="docs/demo-script.md">Demo</a> ·
+  <a href="#checks-and-evaluation">Testing</a> ·
+  <a href="#future-updates">Roadmap</a>
+</p>
 
 GovCopilot helps officers find answers in official policies, circulars, and other
 government publications, inspect the supporting passages, and open the original
