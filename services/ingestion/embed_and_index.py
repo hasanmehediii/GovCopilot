@@ -152,17 +152,27 @@ async def ingest_row(row: dict) -> dict:
 
 
 async def run(manifest: Path) -> dict:
+    from services.ingestion.published_index import published_versions
+
     rows = read_manifest(manifest)
     if not rows:
         print(
             "No approved documents. Add verified PDFs and provenance to data/source_register.csv."
         )
-    approved_ids = {row["source_id"] for row in rows}
+    # A published document version outranks the register: `npm run index:published`
+    # owns that document, so neither re-index an older register row nor purge it.
+    published = published_versions()
+    approved_ids = {row["source_id"] for row in rows} | set(published)
     purged = purge_deapproved_sources(approved_ids)
     for doc_id in purged:
         print(json.dumps({"source_id": doc_id, "status": "purged_deapproved"}, ensure_ascii=False))
     results = []
     for row in rows:
+        if published.get(row["source_id"], row["sha256"].lower()) != row["sha256"].lower():
+            result = {"source_id": row["source_id"], "status": "superseded_by_published_version"}
+            print(json.dumps(result, ensure_ascii=False))
+            results.append(result)
+            continue
         result = await ingest_row(row)
         print(json.dumps(result, ensure_ascii=False))
         results.append(result)

@@ -24,7 +24,12 @@ Related: [registered sources](source-registry.md) · [audit events](audit-events
 
 - **Same transaction.** Recording and review append their audit event in the same database transaction. If the audit write fails, the publication is rolled back.
 - **Old citations.** `GET /api/documents/{id}/versions/{sha}/pdf` opens the original bytes of a published or superseded version. The response is digest-checked.
-- **Not yet in answers.** Publishing marks the version for use. The answer index still reads the register corpus until the published version is indexed (Sojib), so a pending edition never reaches an answer before review.
+- **Answers use the published version.** Publishing marks the version for use; `npm run index:published` then brings the answer index in line (Sojib). It never indexes a pending or rejected version, so an edition reaches answers only after review.
+  - The published version replaces the indexed edition of the same document ID in place, so its access classification and grants are kept.
+  - Text: the register's reviewed text when the register pins that version; otherwise the version's stored page text, but only if no page carries an extraction warning.
+  - Without usable text, the document points at the published version with no passages (`needs_text_review`). The superseded edition is not served in its place.
+  - The PDF viewer opens the published version from the object store when `data/raw` has no copy.
+  - `npm run ingest` skips a register row whose version has been superseded and never purges a document that has a published version.
 
 ## API
 
@@ -60,7 +65,8 @@ npm.cmd run source:submit -- --source mopa-supplied --document-id MOPA-SUP-1 --f
 3. **Load configuration:**
    - `npm run sources:sync` applies `data/source_registry.json`;
    - `npm run versions:backfill` records the approved register PDFs as **published** versions, so current citations have their original bytes;
-   - `npm run auth:seed-demo` creates staging accounts.
+   - `npm run auth:seed-demo` creates staging accounts;
+   - `npm run index:published` indexes each document's published version (all `current` right after a backfill).
 4. **Restore into a fresh environment:** run `npm run db:restore -- data\backups\<folder>` with the services stopped. It restores:
    - the database;
    - the audit checkpoint entries;
