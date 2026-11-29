@@ -129,6 +129,15 @@ allowed = public
         ∪ restricted where grant.user_id = principal.user_id
 ```
 
+**Pilot relevance.** When `PILOT_SCOPE_FILE` points to a list (`data/pilot_scope.json`, owned by Nafisha), the allowed set is also limited to the documents on that list.
+- Both pilot relevance and the user's grants must allow a document.
+- If the configured list can't be read, nothing is allowed.
+
+**New read paths must use the same scope.** This applies to Simplify (Sojib), any cache, and exports:
+- call `scope_for(principal)`, then `require_document(id)` for an explicit document;
+- pass `scope.args(...)` to MCP;
+- include the scope in any cache key, or cache only per document and check access before each read.
+
 The API sends the allowed set to MCP in the signed scope, and MCP filters every query by it:
 - `search_laws`, `list_documents`
 - `get_passage`
@@ -284,6 +293,8 @@ CI checks these files against the API.
 1. Set `AUTH_MODE=required` and the same `MCP_SCOPE_KEY` (at least 32 characters; `npm run setup` generates one) for **both** API and MCP. Docker Compose passes both.
 2. Serve the web app over HTTPS and set `SESSION_COOKIE_SECURE=true`.
 3. Run `npm run db:migrate`, then `npm run auth:seed-demo`, and hand out the printed passwords outside git.
+   - For the pilot, also set `PILOT_SCOPE_FILE=data/pilot_scope.json`.
+   - Give each worker its own `WORKER_ID`; it is recorded as the actor `worker:<id>`.
 4. Browser calls through the web app's `/api` proxy carry the cookie automatically.
    - **Server-side fetches** in Next.js (server components, route handlers) do not carry it.
    - They must forward the incoming `cookie` header to the API, or they get `401`.

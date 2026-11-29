@@ -532,3 +532,18 @@ def test_web_fixtures_match_the_api(secured):
     for name, case in cases.items():
         stored = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
         assert stored == case, name
+
+
+def test_pilot_relevance_and_grants_both_apply(secured, tmp_path, monkeypatch):
+    client, passwords = secured
+    pilot = tmp_path / "pilot.json"
+    pilot.write_text(json.dumps({"document_ids": [PUBLIC_ID]}), encoding="utf-8")
+    monkeypatch.setenv("PILOT_SCOPE_FILE", str(pilot))
+    get_settings.cache_clear()
+    login(client, passwords, "officer.b")  # granted DEMO-RESTRICTED-B, but it is not pilot
+    listed = {item["id"] for item in client.get("/api/documents").json()["documents"]}
+    assert listed == {PUBLIC_ID}
+    assert code(client.get(f"/api/documents/{FIXTURE_ID}/pages/1")) == "document_not_found"
+    assert evidence_ids(client.get("/api/search", params={"q": "ZX7341"})) == set()
+    pilot.write_text("not json", encoding="utf-8")  # unreadable list: fail closed
+    assert client.get("/api/documents").json()["documents"] == []

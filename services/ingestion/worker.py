@@ -9,7 +9,7 @@ import httpx
 import structlog
 from sqlalchemy.exc import InterfaceError, OperationalError
 
-from services.common.config import ROOT
+from services.common.config import ROOT, get_settings
 from services.ingestion import acquire, jobs, versions
 from services.ingestion.collector_lock import CollectorRuntimeError, collector_lock
 from services.ingestion.job_contracts import AcquisitionRequest
@@ -61,7 +61,9 @@ def process(job: dict) -> dict:
             workers=2,
         )
         result["extraction_status"] = report["status"]
-    version = versions.record_download(result, site, request.pdf_url, actor="worker", root=ROOT)
+    version = versions.record_download(
+        result, site, request.pdf_url, actor=f"worker:{get_settings().worker_id}", root=ROOT
+    )
     return {
         "source_id": result["source_id"],
         "version": version["version"]["version"],

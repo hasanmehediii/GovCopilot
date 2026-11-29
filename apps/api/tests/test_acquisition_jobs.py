@@ -368,3 +368,36 @@ def test_worker_runtime_conflict_does_not_claim_or_process_jobs(
     assert "Collector runtime conflict" in capsys.readouterr().err
     unchanged = jobs.get_job(job["id"])
     assert unchanged["status"] == "queued" and unchanged["attempts"] == 0
+
+
+def test_worker_restart_completes_the_same_download_once(fake_source, database, monkeypatch):
+    """Crash after the version is recorded but before the job is finished: the recovered
+    attempt reuses the version (duplicate) and the job completes exactly once."""
+    from services.common.models import DocumentVersion
+
+    monkeypatch.setenv("WORKER_ID", "staging-1")
+    get_settings.cache_clear()
+    real_finish = jobs.finish
+    crashed = []
+
+    class WorkerKilled(BaseException):
+        pass
+
+    def finish_once(*args, **kwargs):
+        if not crashed:
+            crashed.append(True)
+            raise WorkerKilled  # the process dies before marking the job finished
+        return real_finish(*args, **kwargs)
+
+    monkeypatch.setattr(jobs, "finish", finish_once)
+    job = jobs.enqueue(download_request())["job"]
+    with pytest.raises(WorkerKilled):
+        worker.run_once()
+    recovered = worker.run_once()["job"]
+    assert recovered["id"] == job["id"] and recovered["attempts"] == 2
+    assert recovered["status"] == "needs_review"
+    assert recovered["result"]["version_outcome"] == "duplicate"
+    with Session(database) as session:
+        versions = session.scalars(select(DocumentVersion)).all()
+    assert len(versions) == 1 and versions[0].created_by == "worker:staging-1"
+    assert versions[0].status == "pending"
