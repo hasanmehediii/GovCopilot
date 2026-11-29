@@ -434,8 +434,8 @@ def download(http, site, page_url, pdf_url, source_id, root=ROOT, *, progress=No
     filename = f"{source_id}-{checksum[:16]}.pdf"
     for row in known:
         stored_hash = row.get("sha256", "").lower()
-        if row["source_id"] == source_id and stored_hash and stored_hash != checksum:
-            raise ValueError("Source ID has changed content; assign a new edition/source ID.")
+        # Different bytes for a known source ID are a new edition: they get their own
+        # file name (checksum prefix) and become a pending document version (worker).
         if stored_hash == checksum:
             if row["source_id"] != source_id:
                 raise ValueError(f"Duplicate PDF content already belongs to {row['source_id']}.")

@@ -100,6 +100,8 @@ A user can hold more than one role. Every route needs a session (E1) unless mark
 | `GET/POST /api/acquisition/jobs…` | — | — | ✓ | — | |
 | `GET /api/audit/verify` | — | — | — | ✓ | |
 | `GET /api/audit/events` | — | — | — | ✓ | [Event history](audit-events.md) |
+| `GET /api/documents/{id}/versions`, `…/versions/{sha}/pdf` | ✓ | ✓ | ✓ (all statuses) | public only | [Versions](document-versions.md); published/superseded for readers |
+| `GET /api/versions/review`, `POST …/versions/{sha}/publish`, `…/reject` | — | — | ✓ | — | Review and publication |
 | `PUT /api/documents/{id}/access` | — | — | ✓ | — | Set class and grants (§4) |
 | `GET /api/sources` | — | — | ✓ | ✓ | [Registered sources](source-registry.md) |
 | `PUT /api/sources/{id}`, `POST …/pause`, `…/resume` | — | — | ✓ | — | Register, update, pause |

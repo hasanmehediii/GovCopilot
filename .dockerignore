@@ -14,6 +14,8 @@
 data/raw
 data/processed
 data/local
+data/objects
+data/backups
 logs
 eval/results
 # test_fetch_sources_hardening.py imports this script; keep the rest of the results out.

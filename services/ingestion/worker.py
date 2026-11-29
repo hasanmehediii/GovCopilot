@@ -10,7 +10,7 @@ import structlog
 from sqlalchemy.exc import InterfaceError, OperationalError
 
 from services.common.config import ROOT
-from services.ingestion import acquire, jobs
+from services.ingestion import acquire, jobs, versions
 from services.ingestion.collector_lock import CollectorRuntimeError, collector_lock
 from services.ingestion.job_contracts import AcquisitionRequest
 from services.ingestion.pdf_sandbox import write_extraction
@@ -31,8 +31,11 @@ def process(job: dict) -> dict:
     http = acquire.SourceHTTP()
     if request.kind == "discover":
         result = acquire.discover(http, site, output, request.max_pages)
+        # Known URLs carry their document/version; the rest are previously unknown documents.
+        candidates = versions.annotate_candidates(result["candidates"])
         return {
-            "candidates": result["candidates"][:200],
+            "candidates": candidates[:200],
+            "unknown_candidate_count": sum(1 for item in candidates if not item["known_version"]),
             "candidate_count": len(result["candidates"]),
             "truncated": len(result["candidates"]) > 200,
             "visited_page_count": len(result["visited_pages"]),
@@ -58,8 +61,12 @@ def process(job: dict) -> dict:
             workers=2,
         )
         result["extraction_status"] = report["status"]
+    version = versions.record_download(result, site, request.pdf_url, actor="worker", root=ROOT)
     return {
         "source_id": result["source_id"],
+        "version": version["version"]["version"],
+        "version_outcome": version["outcome"],
+        "version_status": version["version"]["status"],
         "filename": result["local_filename"],
         "sha256": result["sha256"],
         "extraction_status": result["extraction_status"],
