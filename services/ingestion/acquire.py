@@ -22,13 +22,13 @@ from services.ingestion.csv_safety import csv_cell, decode_identity
 from services.ingestion.ocr_pipeline import MAX_PDF_BYTES
 from services.ingestion.pdf_sandbox import write_extraction
 from services.ingestion.source_policy import (
-    SITES,
     SourceSite,
     attachment_url,
     publisher_url,
     require_public_address,
     secure_url,
 )
+from services.ingestion.source_registry import resolve
 
 USER_AGENT = "GovCopilotSourceCollector/0.1"
 HTML_LIMIT = 4 * 1024 * 1024
@@ -270,11 +270,11 @@ def read_page(http: SourceHTTP, url: str, site: SourceSite, output: Path):
     return resolved, parsed, key
 
 
-def pdf_links(parsed: SourceHTML, page_url: str):
+def pdf_links(parsed: SourceHTML, page_url: str, site: SourceSite | None = None):
     found = {}
     for href, label in parsed.links:
         url = urldefrag(urljoin(page_url, href))[0]
-        if urlsplit(url).path.lower().endswith(".pdf") and attachment_url(url, page_url):
+        if urlsplit(url).path.lower().endswith(".pdf") and attachment_url(url, page_url, site):
             found.setdefault(url, label)
     return found
 
@@ -308,20 +308,22 @@ def archive_total(parsed: SourceHTML) -> int | None:
 def discover(http: SourceHTTP, site: SourceSite, output: Path, max_pages=3):
     if not 1 <= max_pages <= MAX_DISCOVERY_PAGES:
         raise ValueError(f"max-pages must be between 1 and {MAX_DISCOVERY_PAGES}.")
-    archive = f"https://{site.host}{site.archive}"
-    queue = [archive]
+    # Every registered entry (listing) page, each with its own pagination and detail pages.
+    entries = list(site.pages())
+    queue = [(f"https://{site.host}{entry}", entry) for entry in entries]
     visited = set()
     candidates = {}
     listing = {}
-    listed = 0
-    archive_page, total = 1, None
+    listed = dict.fromkeys(entries, 0)
+    archive_pages = dict.fromkeys(entries, 1)
+    totals: dict[str, int] = {}
     while queue and len(visited) < max_pages:
-        page_url = queue.pop(0)
+        page_url, entry = queue.pop(0)
         if page_url in visited:
             continue
         visited.add(page_url)
         resolved, parsed, checksum = read_page(http, page_url, site, output)
-        is_archive = urlsplit(resolved).path.rstrip("/") == site.archive.rstrip("/")
+        is_archive = urlsplit(resolved).path.rstrip("/") == entry.rstrip("/")
         if is_archive:
             # A row usually links several URLs (detail page, file); count rows, not links.
             new_rows = [
@@ -330,13 +332,22 @@ def discover(http: SourceHTTP, site: SourceSite, output: Path, max_pages=3):
             for metadata, urls in new_rows:
                 for url in urls:
                     listing.setdefault(url, metadata)
-            listed += len(new_rows)
-            total = archive_total(parsed) or total
+            listed[entry] += len(new_rows)
+            total = archive_total(parsed) or totals.get(entry)
+            if total:
+                totals[entry] = total
             # The archive's page links are script-driven, but each page is served at ?page=N.
-            if total and new_rows and listed < total and archive_page < MAX_ARCHIVE_PAGES:
-                archive_page += 1
-                queue.append(f"{archive}?page={archive_page}")
-        for url in pdf_links(parsed, resolved):
+            if (
+                total
+                and new_rows
+                and listed[entry] < total
+                and archive_pages[entry] < MAX_ARCHIVE_PAGES
+            ):
+                archive_pages[entry] += 1
+                queue.append(
+                    (f"https://{site.host}{entry}?page={archive_pages[entry]}", entry)
+                )
+        for url in pdf_links(parsed, resolved, site):
             row = listing.get(resolved) or listing.get(url) or {}
             candidate = {
                 "source_page_url": resolved,
@@ -347,27 +358,33 @@ def discover(http: SourceHTTP, site: SourceSite, output: Path, max_pages=3):
                     else row.get("title", "")
                 ),
                 **{key: value for key, value in row.items() if key != "title"},
+                "source": site.id or None,
+                "entry_page": entry,
                 "source_page_sha256": checksum,
                 "verification_status": "pending_review",
             }
             if url not in candidates or (candidate["title"] and not is_archive):
                 candidates[url] = candidate
+        queued = {url for url, _ in queue}
         for href, _ in parsed.links:
             target = urldefrag(urljoin(resolved, href))[0]
             if (
                 publisher_url(target, site)
-                and urlsplit(target).path.startswith(site.archive.rstrip("/") + "/")
+                and urlsplit(target).path.startswith(entry.rstrip("/") + "/")
                 and target not in visited
-                and target not in queue
+                and target not in queued
             ):
-                queue.append(target)
+                queue.append((target, entry))
+                queued.add(target)
     result = {
         "agency": site.agency,
+        "source": site.id or None,
+        "entry_pages": entries,
         "visited_pages": sorted(visited),
         "candidates": list(candidates.values()),
         "remaining_pages": len(queue),
-        "archive_total": total,
-        "listed_entries": listed,
+        "archive_total": sum(totals.values()) if totals else None,
+        "listed_entries": sum(listed.values()),
         "requires_human_review": True,
         "note": (
             "Static HTML only. Zero results may mean layout/JavaScript changes. "
@@ -401,7 +418,7 @@ def download(http, site, page_url, pdf_url, source_id, root=ROOT, *, progress=No
     if progress:
         progress("downloading_pdf")
     resolved, headers, data = http.fetch(
-        pdf_url, lambda target: attachment_url(target, page_url), MAX_PDF_BYTES
+        pdf_url, lambda target: attachment_url(target, page_url, site), MAX_PDF_BYTES
     )
     if not data.lstrip().startswith(b"%PDF-"):
         raise ValueError("Download is not a PDF; HTML error pages are never saved as PDFs.")
@@ -417,8 +434,8 @@ def download(http, site, page_url, pdf_url, source_id, root=ROOT, *, progress=No
     filename = f"{source_id}-{checksum[:16]}.pdf"
     for row in known:
         stored_hash = row.get("sha256", "").lower()
-        if row["source_id"] == source_id and stored_hash and stored_hash != checksum:
-            raise ValueError("Source ID has changed content; assign a new edition/source ID.")
+        # Different bytes for a known source ID are a new edition: they get their own
+        # file name (checksum prefix) and become a pending document version (worker).
         if stored_hash == checksum:
             if row["source_id"] != source_id:
                 raise ValueError(f"Duplicate PDF content already belongs to {row['source_id']}.")
@@ -505,7 +522,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     discovery = commands.add_parser("discover")
-    discovery.add_argument("--site", choices=SITES, required=True)
+    discovery.add_argument("--site", required=True, help="Registered source ID.")
     discovery.add_argument(
         "--max-pages",
         type=int,
@@ -513,7 +530,7 @@ def main() -> None:
         help=f"Pages to visit, archive pages included (1-{MAX_DISCOVERY_PAGES}).",
     )
     acquire = commands.add_parser("download")
-    acquire.add_argument("--site", choices=SITES, required=True)
+    acquire.add_argument("--site", required=True, help="Registered source ID.")
     acquire.add_argument("--page-url", required=True)
     acquire.add_argument("--pdf-url", required=True)
     acquire.add_argument("--source-id", required=True)
@@ -524,10 +541,10 @@ def main() -> None:
                 raise RuntimeError("Collector busy; another CLI/worker holds the shared data lock.")
             http = SourceHTTP()
             if args.command == "discover":
-                result = discover(http, SITES[args.site], ROOT / "data/processed", args.max_pages)
+                result = discover(http, resolve(args.site), ROOT / "data/processed", args.max_pages)
             else:
                 result = download(
-                    http, SITES[args.site], args.page_url, args.pdf_url, args.source_id
+                    http, resolve(args.site), args.page_url, args.pdf_url, args.source_id
                 )
     except (ValueError, OSError, RuntimeError, httpx.HTTPError) as error:
         parser.exit(1, f"Acquisition failed: {error}\n")

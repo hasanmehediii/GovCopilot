@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     audit_anchor_file: Path = Path("data/local/audit-anchor.json")
     # Reviewed links between an original clause and the clause that amends it.
     edition_map_file: Path = Path("data/amendment_map.csv")
+    # Immutable, content-addressed PDF bytes and page text (document versions).
+    object_store_dir: Path = Path("data/objects")
     # Identity (docs/guideline/access-contract.md). "off" keeps the pre-login behaviour
     # until the login UI lands; staging and shared deployments set "required".
     auth_mode: Literal["off", "required"] = "off"
@@ -70,6 +72,10 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = False
     login_max_failures: int = Field(default=5, ge=1, le=100)
     login_window_seconds: int = Field(default=900, ge=60, le=86400)
+    # Optional list of pilot-relevant document IDs (data/pilot_scope.json); empty = no limit.
+    pilot_scope_file: Path | None = None
+    # Recorded as the actor of what the acquisition worker does ("worker:<id>").
+    worker_id: str = Field(default="worker", pattern=r"^[A-Za-z0-9_.-]{1,48}$")
 
     @field_validator("database_url")
     @classmethod
@@ -86,13 +92,21 @@ class Settings(BaseSettings):
             return "sqlite:///" + path.as_posix()
         return value
 
+    @field_validator("pilot_scope_file", mode="before")
+    @classmethod
+    def optional_pilot_scope(cls, value):
+        if value in (None, ""):
+            return None
+        path = Path(value)
+        return path if path.is_absolute() else ROOT / path
+
     @field_validator("answer_time_budget_seconds", mode="before")
     @classmethod
     def optional_answer_budget(cls, value):
         # Compose forwards an unset optional value as an empty string.
         return None if value == "" else value
 
-    @field_validator("audit_anchor_file", "edition_map_file")
+    @field_validator("audit_anchor_file", "edition_map_file", "object_store_dir")
     @classmethod
     def absolute_anchor_path(cls, value: Path) -> Path:
         return value if value.is_absolute() else ROOT / value

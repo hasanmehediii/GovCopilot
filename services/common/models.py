@@ -182,3 +182,49 @@ class LoginAttempt(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     username_sha256: Mapped[str] = mapped_column(String(64), index=True)
     attempted_at: Mapped[float] = mapped_column(Float, index=True)
+
+
+class RegisteredSource(Base):
+    """A publisher the collector may read (access contract and WORK_ALLOCATION item 1)."""
+
+    __tablename__ = "registered_sources"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    publisher: Mapped[str] = mapped_column(Text)
+    method: Mapped[str] = mapped_column(String(24))
+    host: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    entry_pages: Mapped[list] = mapped_column(JSON)
+    attachment_rules: Mapped[list] = mapped_column(JSON)
+    document_types: Mapped[list] = mapped_column(JSON)
+    relevance: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16))
+    updated_by: Mapped[str] = mapped_column(String(64))
+    updated_at: Mapped[float] = mapped_column(Float)
+
+
+class DocumentVersion(Base):
+    """One edition of a work: immutable PDF bytes plus provenance (WORK_ALLOCATION item 2)."""
+
+    __tablename__ = "document_versions"
+
+    document_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    status: Mapped[str] = mapped_column(String(16), index=True)
+    source: Mapped[str] = mapped_column(String(64))
+    publisher: Mapped[str] = mapped_column(Text)
+    issuer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    original_url: Mapped[str | None] = mapped_column(Text, nullable=True, index=True)
+    final_url: Mapped[str | None] = mapped_column(Text, nullable=True, index=True)
+    source_page_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    retrieved_at: Mapped[float] = mapped_column(Float)
+    byte_size: Mapped[int] = mapped_column(Integer)
+    page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    object_path: Mapped[str] = mapped_column(Text)
+    text_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    supplied_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    supplied_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    permitted_use: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(String(64))
+    reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reviewed_at: Mapped[float | None] = mapped_column(Float, nullable=True)

@@ -42,6 +42,8 @@ x-python: &python
     AUTH_MODE: ${AUTH_MODE:-off}
     MCP_SCOPE_KEY: ${MCP_SCOPE_KEY:-}
     SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    PILOT_SCOPE_FILE: ${PILOT_SCOPE_FILE:-}
+    WORKER_ID: ${WORKER_ID:-worker}
   volumes:
     - ./data:/app/data
 

@@ -99,7 +99,12 @@ A user can hold more than one role. Every route needs a session (E1) unless mark
 | `GET /api/mcp/tools` | — | — | ✓ | ✓ | |
 | `GET/POST /api/acquisition/jobs…` | — | — | ✓ | — | |
 | `GET /api/audit/verify` | — | — | — | ✓ | |
+| `GET /api/audit/events` | — | — | — | ✓ | [Event history](audit-events.md) |
+| `GET /api/documents/{id}/versions`, `…/versions/{sha}/pdf` | ✓ | ✓ | ✓ (all statuses) | public only | [Versions](document-versions.md); published/superseded for readers |
+| `GET /api/versions/review`, `POST …/versions/{sha}/publish`, `…/reject` | — | — | ✓ | — | Review and publication |
 | `PUT /api/documents/{id}/access` | — | — | ✓ | — | Set class and grants (§4) |
+| `GET /api/sources` | — | — | ✓ | ✓ | [Registered sources](source-registry.md) |
+| `PUT /api/sources/{id}`, `POST …/pause`, `…/resume` | — | — | ✓ | — | Register, update, pause |
 | Case routes (Farhan) | own office | own office | — | — | §5 |
 
 ## 4. Document classification and scope
@@ -123,6 +128,15 @@ allowed = public
         ∪ internal where grant.office_id = principal.office_id
         ∪ restricted where grant.user_id = principal.user_id
 ```
+
+**Pilot relevance.** When `PILOT_SCOPE_FILE` points to a list (`data/pilot_scope.json`, owned by Nafisha), the allowed set is also limited to the documents on that list.
+- Both pilot relevance and the user's grants must allow a document.
+- If the configured list can't be read, nothing is allowed.
+
+**New read paths must use the same scope.** This applies to Simplify (Sojib), any cache, and exports:
+- call `scope_for(principal)`, then `require_document(id)` for an explicit document;
+- pass `scope.args(...)` to MCP;
+- include the scope in any cache key, or cache only per document and check access before each read.
 
 The API sends the allowed set to MCP in the signed scope, and MCP filters every query by it:
 - `search_laws`, `list_documents`
@@ -164,8 +178,13 @@ The case schema is Farhan's. Akram reviews the migration and permissions. These 
 | any `internal`, `restricted` or unknown | ✓ | **✗ zero external calls** |
 | case text (Farhan) | ✓ | ✗ until a written data-egress approval exists |
 
-If the evidence is not allowed to leave and no local model is configured:
-- `/ask` returns status `model_unavailable` with code `egress_not_allowed`;
+The whole outgoing request is checked, not only the evidence:
+- **Evidence:** every passage must come from a `public` document.
+- **Question:** it must contain no detected personal data (phone, NID, TIN, email and the other `services/pii` formats).
+- **Without login:** the check also applies with `AUTH_MODE=off`, because the hosted demo uses Groq without login. The classification comes from `document_access` in both modes.
+
+If the request is not allowed to leave and no local model is configured:
+- `/ask` returns status `model_unavailable` with code `egress_not_allowed`, plus `egress_non_public_evidence` and/or `egress_question_personal_data`;
 - the retrieved evidence is still returned, so the officer can read the source, but there are no generated citations;
 - the test counts external calls and expects 0.
 
@@ -234,9 +253,15 @@ Run `npm run auth:seed-demo` for staging and local runs (after `npm run db:migra
 - It exists only in test and staging data, never in the public corpus or the register.
 - Re-indexing the register (`embed_and_index`) removes it, because it is not a register row. Run the seed again after that.
 
-**For UI work before the backend lands:**
-- Mock `GET /api/auth/me` with the `user` object in §2.
-- Mock the errors in §7. The `code` values are final.
+**For UI work:** use the real responses in [apps/api/tests/fixtures/access](../../apps/api/tests/fixtures/access/README.md):
+- successful login;
+- a permitted read;
+- an expired session;
+- an out-of-scope document;
+- forbidden;
+- unauthenticated.
+
+CI checks these files against the API.
 
 ## 9. Database changes (migration `0006`)
 
@@ -268,6 +293,8 @@ Run `npm run auth:seed-demo` for staging and local runs (after `npm run db:migra
 1. Set `AUTH_MODE=required` and the same `MCP_SCOPE_KEY` (at least 32 characters; `npm run setup` generates one) for **both** API and MCP. Docker Compose passes both.
 2. Serve the web app over HTTPS and set `SESSION_COOKIE_SECURE=true`.
 3. Run `npm run db:migrate`, then `npm run auth:seed-demo`, and hand out the printed passwords outside git.
+   - For the pilot, also set `PILOT_SCOPE_FILE=data/pilot_scope.json`.
+   - Give each worker its own `WORKER_ID`; it is recorded as the actor `worker:<id>`.
 4. Browser calls through the web app's `/api` proxy carry the cookie automatically.
    - **Server-side fetches** in Next.js (server components, route handlers) do not carry it.
    - They must forward the incoming `cookie` header to the API, or they get `401`.

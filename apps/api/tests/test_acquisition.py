@@ -199,14 +199,21 @@ def test_failed_download_is_not_registered(monkeypatch, tmp_path, content, linke
     assert not (tmp_path / "data/processed/source_candidates.csv").exists()
 
 
-def test_changed_edition_cannot_overwrite_source_id(monkeypatch, tmp_path):
+def test_changed_edition_is_stored_beside_and_never_overwrites_the_old_one(monkeypatch, tmp_path):
+    """A changed file for a known source ID is a new edition (a pending document version,
+    services/ingestion/versions.py); the earlier file stays byte-identical."""
     client, http = transport(acquisition_handler(pdf_bytes()), monkeypatch)
     with client:
-        download(http, SITE, PAGE, PDF, "SYNTHETIC", tmp_path)
+        first = download(http, SITE, PAGE, PDF, "SYNTHETIC", tmp_path)
+    old_file = tmp_path / "data/raw" / first["local_filename"]
+    old_bytes = old_file.read_bytes()
     client, http = transport(acquisition_handler(pdf_bytes(mixed=True)), monkeypatch)
-    with client, pytest.raises(ValueError, match="new edition"):
-        download(http, SITE, PAGE, PDF, "SYNTHETIC", tmp_path)
-    assert len(list((tmp_path / "data/raw").glob("*.pdf"))) == 1
+    with client:
+        second = download(http, SITE, PAGE, PDF, "SYNTHETIC", tmp_path)
+    assert second["sha256"] != first["sha256"]
+    assert second["local_filename"] != first["local_filename"]
+    assert old_file.read_bytes() == old_bytes
+    assert len(list((tmp_path / "data/raw").glob("*.pdf"))) == 2
 
 
 @pytest.mark.parametrize(

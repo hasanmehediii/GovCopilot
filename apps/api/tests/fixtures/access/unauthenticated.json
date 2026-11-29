@@ -1,0 +1,11 @@
+{
+  "request": "GET /api/documents (no cookie)",
+  "status": 401,
+  "body": {
+    "error": {
+      "message": "Sign in to continue.",
+      "trace_id": "<trace-id>",
+      "code": "unauthenticated"
+    }
+  }
+}

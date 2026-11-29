@@ -1,0 +1,15 @@
+{
+  "request": "GET /api/auth/me",
+  "status": 200,
+  "body": {
+    "user": {
+      "id": "u-officer-a",
+      "display_name": "Officer A",
+      "office_id": "mopa-training",
+      "roles": [
+        "officer"
+      ]
+    },
+    "auth_mode": "required"
+  }
+}

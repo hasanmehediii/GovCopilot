@@ -1,0 +1,25 @@
+{
+  "request": "GET /api/documents/PUB-1/pages/1",
+  "status": 200,
+  "body": {
+    "document": {
+      "id": "PUB-1",
+      "title": "PUB-1",
+      "agency": "test",
+      "official_url": "about:blank",
+      "pdf_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reviewed_text_sha256": null,
+      "embedding_model": null,
+      "indexed_pages": [
+        1
+      ]
+    },
+    "page": 1,
+    "passages": [
+      {
+        "chunk_id": "cdfa9619692928f2c621a6bd3a076d39f12c8318c17b35370e9a2dd0d2bf9393",
+        "text": "ছুটি নিয়ম public leave rule"
+      }
+    ]
+  }
+}
