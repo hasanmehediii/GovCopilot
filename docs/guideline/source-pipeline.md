@@ -230,13 +230,15 @@ original clause beside the clause that amends it (see
   of the section that receives the new clause.
 - `effective_on` and `effective_evidence` record the effective date and where the
   document states it. A website listing date is not evidence of either.
-- `review_status` starts as `pending`. Set `approved` only with `reviewer` and
-  `reviewed_on` filled; the loader refuses an approval without them. Use `unresolved`
+- `review_status` starts as `pending`. Set `approved` (or `verified`, the same thing)
+  only with `reviewer` and `reviewed_on` filled; the loader refuses an approval without
+  them. Use `unresolved`
   for a pair whose applicability is still open, and `rejected` to keep a wrong
   candidate on file without serving it.
 
-The current rows for `MOPA-002` → `MOPA-001` were extracted mechanically from the
-amendment text and are all `pending`; search shows them as `unresolved`.
+The `MOPA-002` → `MOPA-001` rows were reviewed against the page images on 2026-11-29:
+eight are `verified`, and `MOPA-001-v` is deliberately `unresolved`, so search shows that
+pair with its uncertainty.
 
 `data/` is not committed, and OCR output differs between Tesseract installations, so
 a register row is only usable where the same reviewed file exists. Share reviewed

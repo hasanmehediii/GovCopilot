@@ -40,7 +40,7 @@ Request/response examples: [API examples](api-examples.md).
 - **Amended clauses.** `applicability` is `no_mapping`, `unresolved`, `superseded`,
   `amended` (a clause was inserted into the section) or `amending`. `editions` lists the
   other side of each recorded amendment (`relation`, `document_id`, `title`, `section`,
-  `page`, `chunk_id`, `change`, `review_status`, `effective_on`). Only an `approved` row of
+  `page`, `chunk_id`, `change`, `review_status`, `effective_on`). Only an `approved` (or `verified`) row of
   `data/amendment_map.csv` yields `superseded`/`amended`/`amending`; any other recorded
   relation, or one recorded against a different PDF version, is `unresolved`, and
   `SearchResult` then carries diagnostic `edition_unresolved` and a warning. `no_mapping`
