@@ -1,14 +1,17 @@
 """Sessions, roles and document scope (access contract §2–§4)."""
 
 import hashlib
+import json
 import secrets
 import time
 from dataclasses import dataclass, field
 
+import structlog
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from services.auth.passwords import DUMMY_HASH, verify_password
+from services.common.config import get_settings
 from services.common.database import get_engine
 from services.common.models import (
     Document,
@@ -21,6 +24,7 @@ from services.common.models import (
     UserSession,
 )
 
+logger = structlog.get_logger()
 ROLES = frozenset({"officer", "reviewer", "source_admin", "operator"})
 CLASSIFICATIONS = ("public", "internal", "restricted")
 # Roles that may read internal/restricted documents. The operator role sees public only.
@@ -156,8 +160,29 @@ def logout(token: str | None, now: float | None = None) -> None:
             record.revoked_at = now or time.time()
 
 
+def pilot_documents() -> frozenset | None:
+    """Pilot-relevant document IDs, or None when no pilot list is configured.
+
+    A configured list that cannot be read allows nothing (fail closed).
+    """
+    path = get_settings().pilot_scope_file
+    if path is None:
+        return None
+    try:
+        ids = json.loads(path.read_text(encoding="utf-8"))["document_ids"]
+        if not isinstance(ids, list) or not all(isinstance(item, str) for item in ids):
+            raise ValueError("document_ids must be a list of IDs")
+        return frozenset(ids)
+    except (OSError, ValueError, KeyError, TypeError):
+        logger.error("pilot_scope_unreadable")
+        return frozenset()
+
+
 def document_scope(principal: Principal) -> dict[str, str]:
-    """Allowed document ID → classification (§4). Unclassified documents are never included."""
+    """Allowed document ID → classification (§4). Unclassified documents are never included.
+
+    Pilot relevance (PILOT_SCOPE_FILE) and the user's grants both apply.
+    """
     with Session(get_engine()) as session:
         rows = session.execute(
             select(DocumentAccess.document_id, DocumentAccess.classification).join(
@@ -177,8 +202,11 @@ def document_scope(principal: Principal) -> dict[str, str]:
                 )
             ):
                 (user_grants if user_id == principal.user_id else office_grants).add(document_id)
+    pilot = pilot_documents()
     allowed = {}
     for document_id, classification in rows:
+        if pilot is not None and document_id not in pilot:
+            continue
         if (
             classification == "public"
             or (classification == "internal" and document_id in office_grants | user_grants)

@@ -72,6 +72,10 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = False
     login_max_failures: int = Field(default=5, ge=1, le=100)
     login_window_seconds: int = Field(default=900, ge=60, le=86400)
+    # Optional list of pilot-relevant document IDs (data/pilot_scope.json); empty = no limit.
+    pilot_scope_file: Path | None = None
+    # Recorded as the actor of what the acquisition worker does ("worker:<id>").
+    worker_id: str = Field(default="worker", pattern=r"^[A-Za-z0-9_.-]{1,48}$")
 
     @field_validator("database_url")
     @classmethod
@@ -87,6 +91,14 @@ class Settings(BaseSettings):
                 path = ROOT / path
             return "sqlite:///" + path.as_posix()
         return value
+
+    @field_validator("pilot_scope_file", mode="before")
+    @classmethod
+    def optional_pilot_scope(cls, value):
+        if value in (None, ""):
+            return None
+        path = Path(value)
+        return path if path.is_absolute() else ROOT / path
 
     @field_validator("answer_time_budget_seconds", mode="before")
     @classmethod
