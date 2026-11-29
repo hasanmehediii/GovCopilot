@@ -239,7 +239,7 @@ Run `npm run auth:seed-demo` for staging and local runs (after `npm run db:migra
 - It exists only in test and staging data, never in the public corpus or the register.
 - Re-indexing the register (`embed_and_index`) removes it, because it is not a register row. Run the seed again after that.
 
-**For UI work:** use the real responses in [fixtures/access](fixtures/access/README.md):
+**For UI work:** use the real responses in [apps/api/tests/fixtures/access](../../apps/api/tests/fixtures/access/README.md):
 - successful login;
 - a permitted read;
 - an expired session;

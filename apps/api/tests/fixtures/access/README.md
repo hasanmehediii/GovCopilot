@@ -18,4 +18,4 @@ These are real API responses with `AUTH_MODE=required`, from `apps/api/tests/tes
 | `unauthenticated.json` | No session cookie |
 | `session-expired.json` | Idle timeout; send the user to login and return to the same page afterwards |
 
-The rules are in the [access contract](../../access-contract.md).
+The rules are in the [access contract](../../../../../docs/guideline/access-contract.md).

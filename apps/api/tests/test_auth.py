@@ -468,7 +468,7 @@ def test_egress_check_also_applies_without_login(database, monkeypatch):
 
 # --- request/response fixtures for the web app (access contract §8) -------------------
 
-FIXTURES = ROOT / "docs/guideline/fixtures/access"
+FIXTURES = ROOT / "apps/api/tests/fixtures/access"
 
 
 def normalized(response) -> dict:
@@ -519,7 +519,7 @@ def fixture_cases(client, passwords):
 
 
 def test_web_fixtures_match_the_api(secured):
-    """docs/guideline/fixtures/access/*.json are real responses; regenerate with
+    """apps/api/tests/fixtures/access/*.json are real responses; regenerate with
     UPDATE_ACCESS_FIXTURES=1 when the contract changes on purpose."""
     client, passwords = secured
     cases = fixture_cases(client, passwords)
