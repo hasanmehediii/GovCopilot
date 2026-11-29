@@ -34,3 +34,10 @@ with audited_session() as session:
 - Pass `next_before` as `before` to get the next page.
 - `subjects` shows only identifier fields: `user_id`, `document_id`, `version`, `source`, `job_id`, `classification`, `status`, `kind`, `method`, `code`, `route`, `from`, `to`. Counts and other fields stay hidden.
 - Chain verification (`GET /api/audit/verify`) is separate: integrity is not the same thing as review status.
+
+**Web:** the Audit trail page (`/audit`) shows this history to operators:
+- a table of event ID, time in Dhaka, action and subject identifiers;
+- *Load older events* for the next page;
+- the chain *Verify* panel, kept separate.
+
+Other roles see "only an operator can view the event history", and the page is hidden from their menu.

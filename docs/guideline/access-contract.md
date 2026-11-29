@@ -295,7 +295,15 @@ CI checks these files against the API.
 3. Run `npm run db:migrate`, then `npm run auth:seed-demo`, and hand out the printed passwords outside git.
    - For the pilot, also set `PILOT_SCOPE_FILE=data/pilot_scope.json`.
    - Give each worker its own `WORKER_ID`; it is recorded as the actor `worker:<id>`.
-4. Browser calls through the web app's `/api` proxy carry the cookie automatically.
+4. The web app has the sign-in flow:
+   - `/login` signs in and returns to the page the user came from;
+   - the header shows the user, their roles and a sign-out button;
+   - the menu shows only the pages the user's roles can use;
+   - a `401 unauthenticated` or `session_expired` from any API call sends the user to `/login?next=…`.
+
+   With `AUTH_MODE=off` the web app behaves as before.
+
+   Browser calls through the web app's `/api` proxy carry the cookie automatically.
    - **Server-side fetches** in Next.js (server components, route handlers) do not carry it.
    - They must forward the incoming `cookie` header to the API, or they get `401`.
 5. Check:
