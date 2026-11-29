@@ -24,7 +24,8 @@ Related: [registered sources](source-registry.md) · [audit events](audit-events
 
 - **Same transaction.** Recording and review append their audit event in the same database transaction. If the audit write fails, the publication is rolled back.
 - **Old citations.** `GET /api/documents/{id}/versions/{sha}/pdf` opens the original bytes of a published or superseded version. The response is digest-checked.
-- **Not yet in answers.** Publishing marks the version for use. The answer index still reads the register corpus until the published version is indexed (Sojib), so a pending edition never reaches an answer before review.
+- **Search publication.** Approval validates the stored PDF and complete page text, then updates searchable passages, the active edition and the audit event in one database transaction. New passages are available to keyword search immediately. Rebuild a versioned semantic index using its normal procedure after a corpus change. Existing document grants and pilot scope still apply. Metadata-only legacy versions can still be reached by their original PDF links.
+- Use `/sources` as a source admin to open the candidate and previous PDFs, then publish or reject the candidate. The browser pins PDFs opened from Ask to the digest of the selected evidence.
 
 ## API
 

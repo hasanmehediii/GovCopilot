@@ -320,10 +320,14 @@ async def document_page(
 
 
 @router.get("/documents/{document_id}/pdf")
-async def source_pdf(document_id: str, principal: Principal = require(*READERS)):
+async def source_pdf(
+    document_id: str,
+    version: str | None = Query(default=None, pattern=r"^[0-9a-f]{64}$"),
+    principal: Principal = require(*READERS),
+):
     document = await indexed_document(document_id, await scope_for(principal))
     try:
-        content = await asyncio.to_thread(source_pdf_bytes, document)
+        content = await asyncio.to_thread(source_pdf_bytes, document, version)
     except SourceSnapshotUnavailable as error:
         raise HTTPException(409, str(error)) from error
     return Response(
@@ -333,6 +337,7 @@ async def source_pdf(document_id: str, principal: Principal = require(*READERS))
             "Content-Disposition": 'inline; filename="source.pdf"',
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
+            "X-Document-Version": version or document.pdf_sha256,
         },
     )
 
