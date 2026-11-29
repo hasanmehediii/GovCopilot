@@ -1,0 +1,11 @@
+{
+  "request": "GET /api/documents (idle 31 min)",
+  "status": 401,
+  "body": {
+    "error": {
+      "message": "Your session has expired. Sign in again.",
+      "trace_id": "<trace-id>",
+      "code": "session_expired"
+    }
+  }
+}

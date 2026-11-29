@@ -5,6 +5,8 @@ D11/D12 (case review) belong to the case API and are tested there.
 
 import hashlib
 import inspect
+import json
+import os
 import time
 
 import pytest
@@ -19,7 +21,7 @@ from services.auth import scope as scope_module
 from services.auth.access import Principal, document_scope
 from services.auth.scope import ScopeError, service_scope, sign_scope, user_scope
 from services.auth.seed_demo import FIXTURE_ID, seed
-from services.common.config import get_settings
+from services.common.config import ROOT, get_settings
 from services.common.database import get_engine
 from services.common.models import Chunk, Document, DocumentAccess, UserSession
 from services.mcp_server import scope_guard
@@ -417,3 +419,116 @@ def test_scope_travels_through_the_real_mcp_transport(secured, mcp_http, monkeyp
     assert evidence_ids(client.get("/api/search", params={"q": "ZX7341"})) == set()
     login(client, passwords, "officer.b")
     assert evidence_ids(client.get("/api/search", params={"q": "ZX7341"})) == {FIXTURE_ID}
+
+
+# --- outgoing request policy (§6) ----------------------------------------------------
+
+
+def external_provider(monkeypatch, answer='{"answer": "NOT_FOUND", "citations": []}'):
+    monkeypatch.setenv("ANSWER_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    get_settings.cache_clear()
+    calls = []
+
+    async def external(messages):
+        calls.append(messages)
+        return answer
+
+    monkeypatch.setattr(generator, "generate_content", external)
+    return calls
+
+
+def test_question_with_personal_data_never_reaches_an_external_provider(secured, monkeypatch):
+    client, passwords = secured
+    calls = external_provider(monkeypatch)
+    login(client, passwords, "officer.a")
+    response = client.post("/api/ask", json={"question": "ছুটি নিয়ম, আমার নম্বর 01711111111"})
+    body = response.json()
+    assert response.status_code == 200 and calls == []
+    assert body["status"] == "model_unavailable"
+    assert {"egress_not_allowed", "egress_question_personal_data"} <= set(body["diagnostic_codes"])
+    assert "egress_non_public_evidence" not in body["diagnostic_codes"]
+    assert {item["document_id"] for item in body["evidence"]} == {PUBLIC_ID}
+
+
+def test_egress_check_also_applies_without_login(database, monkeypatch):
+    """The hosted demo runs with AUTH_MODE=off: classification still decides egress."""
+    monkeypatch.setattr(routes, "call_tool", direct_call)
+    monkeypatch.setattr(tool_policy, "call_tool", direct_call)
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    add_document(PUBLIC_ID, "ছুটি নিয়ম public leave rule", "public")
+    add_document(UNCLASSIFIED_ID, "ZX7341 unreviewed acquisition", None)
+    calls = external_provider(monkeypatch)
+    with TestClient(app) as client:
+        blocked = client.post("/api/ask", json={"question": "ZX7341 কী?"}).json()
+        assert calls == [] and "egress_non_public_evidence" in blocked["diagnostic_codes"]
+        allowed = client.post("/api/ask", json={"question": "ছুটি নিয়ম"}).json()
+    assert len(calls) == 1 and "egress_not_allowed" not in allowed["diagnostic_codes"]
+
+
+# --- request/response fixtures for the web app (access contract §8) -------------------
+
+FIXTURES = ROOT / "docs/guideline/fixtures/access"
+
+
+def normalized(response) -> dict:
+    """Stable fixture form: no trace IDs, tokens or clock values."""
+    body = response.json() if response.content else None
+    if isinstance(body, dict) and "error" in body:
+        body["error"]["trace_id"] = "<trace-id>"
+    if isinstance(body, dict) and "session" in body:
+        body["session"]["expires_at"] = "<ISO-8601 UTC>"
+    result = {"status": response.status_code, "body": body}
+    cookie = response.headers.get("set-cookie")
+    if cookie:
+        result["set_cookie"] = "gc_session=<token>; " + cookie.split(";", 1)[1].strip()
+    return result
+
+
+def fixture_cases(client, passwords):
+    cases = {}
+    client.cookies.clear()
+    cases["unauthenticated"] = ("GET /api/documents (no cookie)", client.get("/api/documents"))
+    cases["login-invalid"] = (
+        'POST /api/auth/login {"username": "officer.a", "password": "wrong"}',
+        client.post("/api/auth/login", json={"username": "officer.a", "password": "wrong"}),
+    )
+    cases["login-success"] = (
+        'POST /api/auth/login {"username": "officer.a", "password": "…"}',
+        login(client, passwords, "officer.a"),
+    )
+    cases["me"] = ("GET /api/auth/me", client.get("/api/auth/me"))
+    cases["documents"] = ("GET /api/documents", client.get("/api/documents"))
+    cases["page-success"] = (
+        f"GET /api/documents/{PUBLIC_ID}/pages/1", client.get(f"/api/documents/{PUBLIC_ID}/pages/1")
+    )
+    cases["out-of-scope"] = (
+        f"GET /api/documents/{FIXTURE_ID}/pdf (officer.a)",
+        client.get(f"/api/documents/{FIXTURE_ID}/pdf"),
+    )
+    cases["forbidden"] = (
+        "GET /api/acquisition/jobs (officer.a)", client.get("/api/acquisition/jobs")
+    )
+    with Session(get_engine()) as session, session.begin():
+        session.execute(update(UserSession).values(last_seen_at=time.time() - 1900))
+    cases["session-expired"] = ("GET /api/documents (idle 31 min)", client.get("/api/documents"))
+    return {
+        name: {"request": request, **normalized(response)}
+        for name, (request, response) in cases.items()
+    }
+
+
+def test_web_fixtures_match_the_api(secured):
+    """docs/guideline/fixtures/access/*.json are real responses; regenerate with
+    UPDATE_ACCESS_FIXTURES=1 when the contract changes on purpose."""
+    client, passwords = secured
+    cases = fixture_cases(client, passwords)
+    if os.environ.get("UPDATE_ACCESS_FIXTURES") == "1":
+        FIXTURES.mkdir(parents=True, exist_ok=True)
+        for name, case in cases.items():
+            (FIXTURES / f"{name}.json").write_text(
+                json.dumps(case, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+    for name, case in cases.items():
+        stored = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+        assert stored == case, name

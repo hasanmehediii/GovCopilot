@@ -188,6 +188,18 @@ def document_scope(principal: Principal) -> dict[str, str]:
     return allowed
 
 
+def public_document_ids() -> frozenset:
+    """Documents classified public. Used for the egress check even when AUTH_MODE=off."""
+    with Session(get_engine()) as session:
+        return frozenset(
+            session.scalars(
+                select(DocumentAccess.document_id).where(
+                    DocumentAccess.classification == "public"
+                )
+            )
+        )
+
+
 def set_document_access(
     document_id: str,
     classification: str,
