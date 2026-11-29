@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     audit_anchor_file: Path = Path("data/local/audit-anchor.json")
     # Reviewed links between an original clause and the clause that amends it.
     edition_map_file: Path = Path("data/amendment_map.csv")
+    # Immutable, content-addressed PDF bytes and page text (document versions).
+    object_store_dir: Path = Path("data/objects")
     # Identity (docs/guideline/access-contract.md). "off" keeps the pre-login behaviour
     # until the login UI lands; staging and shared deployments set "required".
     auth_mode: Literal["off", "required"] = "off"
@@ -92,7 +94,7 @@ class Settings(BaseSettings):
         # Compose forwards an unset optional value as an empty string.
         return None if value == "" else value
 
-    @field_validator("audit_anchor_file", "edition_map_file")
+    @field_validator("audit_anchor_file", "edition_map_file", "object_store_dir")
     @classmethod
     def absolute_anchor_path(cls, value: Path) -> Path:
         return value if value.is_absolute() else ROOT / value

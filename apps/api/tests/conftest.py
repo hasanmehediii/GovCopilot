@@ -23,6 +23,8 @@ def isolated_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("EMBEDDING_MODEL_REVISION", "legacy")
     # Never write the audit anchor into the real data/local; allow TestClient's host.
     monkeypatch.setenv("AUDIT_ANCHOR_FILE", str(tmp_path / "audit-anchor.json"))
+    # Document version objects never go into the real data/objects either.
+    monkeypatch.setenv("OBJECT_STORE_DIR", str(tmp_path / "objects"))
     monkeypatch.setenv("API_ALLOWED_HOSTS", '["testserver", "test", "127.0.0.1", "localhost"]')
     get_settings.cache_clear()
     yield

@@ -15,6 +15,8 @@
     "audit:verify": "node scripts/python.mjs -m services.mcp_server.audit verify",
     "auth:seed-demo": "node scripts/python.mjs -m services.auth.seed_demo",
     "sources:sync": "node scripts/python.mjs -m services.ingestion.source_registry",
+    "versions:backfill": "node scripts/python.mjs -m services.ingestion.versions backfill",
+    "source:submit": "node scripts/python.mjs -m services.ingestion.versions submit",
     "db:backup": "node scripts/python.mjs -m services.ops.backup backup",
     "db:restore": "node scripts/python.mjs -m services.ops.backup restore",
     "audit:reset-anchor": "node scripts/python.mjs -m services.mcp_server.audit reset-anchor",

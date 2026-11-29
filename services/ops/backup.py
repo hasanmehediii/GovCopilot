@@ -6,8 +6,10 @@ PostgreSQL (Docker): `pg_dump`/`pg_restore` inside the Compose `db` container.
 The audit anchor (data/local/audit-anchor.json) pins the newest audit event. Restoring an
 older database without its anchor looks exactly like deleted events, so a backup stores the
 anchor entries of its chain and a restore writes them back, as a deliberate, logged rollback.
-PDFs and reviewed text are not included: they are pinned by data/source_register.csv and
-restored with `npm run corpus:restore`.
+Versioned document objects (OBJECT_STORE_DIR: immutable PDF bytes and page text) referenced
+by document_versions are copied into the backup and restored without overwriting, each PDF
+checked against its SHA-256. Register PDFs and reviewed text are pinned by
+data/source_register.csv and restored with `npm run corpus:restore`.
 """
 
 import argparse
@@ -28,7 +30,13 @@ from sqlalchemy.orm import Session
 
 from services.common.config import ROOT, get_settings
 from services.common.database import get_engine, schema_status
-from services.common.models import AcquisitionJob, AuditEvent, Chunk, Document
+from services.common.models import (
+    AcquisitionJob,
+    AuditEvent,
+    Chunk,
+    Document,
+    DocumentVersion,
+)
 from services.mcp_server import audit
 
 DEFAULT_DIR = ROOT / "data/backups"
@@ -99,6 +107,44 @@ def chain_anchors() -> tuple[str | None, dict]:
     return genesis, own
 
 
+def version_objects() -> list[tuple[str, str | None]]:
+    """(relative object path, expected SHA-256 or None) for every version object."""
+    try:
+        with Session(get_engine()) as session:
+            rows = session.execute(
+                select(DocumentVersion.object_path, DocumentVersion.sha256,
+                       DocumentVersion.text_path)
+            ).all()
+    except Exception:
+        return []  # database before migration 0008: no versions yet
+    objects = []
+    for object_path, sha, text_path in rows:
+        objects.append((object_path, sha))
+        if text_path:
+            objects.append((text_path, None))
+    return objects
+
+
+def copy_objects(objects, source_root: Path, target_root: Path, *, overwrite=False) -> dict:
+    """Copy objects that exist in the source; never replace an existing target object."""
+    copied, present, missing = 0, 0, []
+    for relative, sha in objects:
+        source, target = source_root / relative, target_root / relative
+        if target.exists() and not overwrite:
+            if sha and sha256(target) != sha:
+                missing.append(relative)  # corrupted target: report, never overwrite
+            else:
+                present += 1
+            continue
+        if not source.exists() or (sha and sha256(source) != sha):
+            missing.append(relative)
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        copied += 1
+    return {"copied": copied, "present": present, "missing": missing}
+
+
 def services_running() -> list[str]:
     running = []
     for name, port in SERVICE_PORTS.items():
@@ -139,6 +185,8 @@ def backup(output: Path = DEFAULT_DIR, label: str = "") -> dict:
     data = folder / ("govcopilot.db" if kind == "sqlite" else "govcopilot.pgdump")
     dump(kind, data)
     genesis, anchors = chain_anchors()
+    objects = version_objects()
+    copied = copy_objects(objects, get_settings().object_store_dir, folder / "objects")
     register = ROOT / "data/source_register.csv"
     manifest = {
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -149,6 +197,7 @@ def backup(output: Path = DEFAULT_DIR, label: str = "") -> dict:
         "revision": status["revision"],
         "counts": counts(),
         "audit": {"genesis": genesis, "anchors": anchors},
+        "objects": {"count": len(objects), "missing_at_backup": copied["missing"]},
         "source_register_sha256": sha256(register) if register.exists() else None,
     }
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -233,6 +282,7 @@ def restore(folder: Path, force: bool = False) -> dict:
     get_engine().dispose()
     get_engine.cache_clear()
     restore_anchors(manifest["audit"])
+    objects = copy_objects(version_objects(), folder / "objects", get_settings().object_store_dir)
     restored = counts()
     return {
         "restored_from": str(folder),
@@ -241,6 +291,7 @@ def restore(folder: Path, force: bool = False) -> dict:
         "counts": restored,
         "counts_match": restored == manifest["counts"],
         "audit": audit.verify_chain(),
+        "objects": objects,
     }
 
 
@@ -270,6 +321,7 @@ def main() -> int:
             result["schema"]["status"] == "ready"
             and result["counts_match"]
             and result["audit"]["valid"]
+            and not result["objects"]["missing"]
         )
         if result["schema"]["status"] != "ready":
             print("Restored an older schema: run `npm run db:migrate`.", file=sys.stderr)
