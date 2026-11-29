@@ -34,6 +34,7 @@ from services.common.contracts import (
 from services.common.database import get_engine, schema_status
 from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
 from services.ingestion.job_contracts import AcquisitionRequest
+from services.mcp_server import audit as audit_log
 from services.rag.diagnostics import RetrievalUnavailable
 from services.rag.embeddings import local_assets_available
 from services.rag.groq import model_status as groq_model_status
@@ -437,3 +438,13 @@ async def pii(body: RedactRequest, principal: Principal = require(*CASE_WORKERS)
 @router.get("/audit/verify")
 async def audit(principal: Principal = require("operator")):
     return await mcp_call("verify_audit_chain", (await scope_for(principal)).args())
+
+
+@router.get("/audit/events")
+async def audit_events(
+    before: int | None = Query(default=None, ge=1),
+    limit: int = Query(default=50, ge=1, le=200),
+    _: Principal = require("operator"),
+):
+    """Operator event history: time, action, event ID and subject identifiers only."""
+    return await asyncio.to_thread(audit_log.list_events, before, limit)

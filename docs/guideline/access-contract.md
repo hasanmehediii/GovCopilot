@@ -99,6 +99,7 @@ A user can hold more than one role. Every route needs a session (E1) unless mark
 | `GET /api/mcp/tools` | — | — | ✓ | ✓ | |
 | `GET/POST /api/acquisition/jobs…` | — | — | ✓ | — | |
 | `GET /api/audit/verify` | — | — | — | ✓ | |
+| `GET /api/audit/events` | — | — | — | ✓ | [Event history](audit-events.md) |
 | `PUT /api/documents/{id}/access` | — | — | ✓ | — | Set class and grants (§4) |
 | `GET /api/sources` | — | — | ✓ | ✓ | [Registered sources](source-registry.md) |
 | `PUT /api/sources/{id}`, `POST …/pause`, `…/resume` | — | — | ✓ | — | Register, update, pause |
