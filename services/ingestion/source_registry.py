@@ -23,7 +23,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import select
-from sqlalchemy.exc import OperationalError, ProgrammingError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from services.common.config import ROOT
@@ -142,12 +142,16 @@ def public_view(record: RegisteredSource) -> dict:
 
 
 def resolve(source_id: str, *, collectable: bool = True) -> SourceSite:
-    """The active source for a request. Before migration 0007, only the built-ins exist."""
+    """The active source for a request.
+
+    Without a reachable, migrated registry only the built-in sources resolve. No job can be
+    queued or claimed without the database, so this fallback cannot run paused work.
+    """
     try:
         with Session(get_engine()) as session:
             record = session.get(RegisteredSource, source_id)
             site = to_site(record) if record else None
-    except (OperationalError, ProgrammingError):
+    except (SQLAlchemyError, OSError):
         site = SITES.get(source_id)
     if site is None:
         raise SourceUnavailable(f"Unknown source {source_id!r}.")
