@@ -1,0 +1,11 @@
+{
+  "request": "POST /api/auth/login {\"username\": \"officer.a\", \"password\": \"wrong\"}",
+  "status": 401,
+  "body": {
+    "error": {
+      "message": "Wrong username or password.",
+      "trace_id": "<trace-id>",
+      "code": "invalid_credentials"
+    }
+  }
+}

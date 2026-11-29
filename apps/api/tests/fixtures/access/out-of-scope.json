@@ -1,0 +1,11 @@
+{
+  "request": "GET /api/documents/DEMO-RESTRICTED-B/pdf (officer.a)",
+  "status": 404,
+  "body": {
+    "error": {
+      "message": "Indexed document not found.",
+      "trace_id": "<trace-id>",
+      "code": "document_not_found"
+    }
+  }
+}

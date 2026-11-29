@@ -21,7 +21,7 @@ from app.security import (
     service_args,
 )
 from app.services.mcp_client import call_tool, list_tools
-from services.auth.access import Principal
+from services.auth.access import Principal, public_document_ids
 from services.common.config import get_settings
 from services.common.contracts import (
     AskRequest,
@@ -367,6 +367,15 @@ async def ask(body: AskRequest, request: Request, principal: Principal = require
     scope = await scope_for(principal)
     if body.document_id:
         scope.require_document(body.document_id)
+    # The egress check (access contract §6) applies with and without login.
+    public = scope.public_documents
+    if public is None:
+        try:
+            public = await asyncio.to_thread(public_document_ids)
+        except Exception as error:
+            # Fail closed: without classifications nothing may leave for a hosted model.
+            logger.warning("classification_unavailable", **error_origin(error))
+            public = frozenset()
     # The local model answers one question at a time; refuse instead of queueing without limit.
     global questions_in_progress
     if questions_in_progress >= get_settings().ask_max_concurrent:
@@ -378,7 +387,7 @@ async def ask(body: AskRequest, request: Request, principal: Principal = require
                 {
                     **body.model_dump(),
                     "scope": scope.token,
-                    "public_documents": scope.public_documents,
+                    "public_documents": public,
                 }
             )
         )

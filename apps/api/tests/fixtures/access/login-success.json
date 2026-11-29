@@ -1,0 +1,19 @@
+{
+  "request": "POST /api/auth/login {\"username\": \"officer.a\", \"password\": \"…\"}",
+  "status": 200,
+  "body": {
+    "user": {
+      "id": "u-officer-a",
+      "display_name": "Officer A",
+      "office_id": "mopa-training",
+      "roles": [
+        "officer"
+      ]
+    },
+    "session": {
+      "expires_at": "<ISO-8601 UTC>",
+      "idle_timeout_seconds": 1800
+    }
+  },
+  "set_cookie": "gc_session=<token>; HttpOnly; Max-Age=28800; Path=/; SameSite=strict"
+}

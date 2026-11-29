@@ -164,8 +164,13 @@ The case schema is Farhan's. Akram reviews the migration and permissions. These 
 | any `internal`, `restricted` or unknown | ✓ | **✗ zero external calls** |
 | case text (Farhan) | ✓ | ✗ until a written data-egress approval exists |
 
-If the evidence is not allowed to leave and no local model is configured:
-- `/ask` returns status `model_unavailable` with code `egress_not_allowed`;
+The whole outgoing request is checked, not only the evidence:
+- **Evidence:** every passage must come from a `public` document.
+- **Question:** it must contain no detected personal data (phone, NID, TIN, email and the other `services/pii` formats).
+- **Without login:** the check also applies with `AUTH_MODE=off`, because the hosted demo uses Groq without login. The classification comes from `document_access` in both modes.
+
+If the request is not allowed to leave and no local model is configured:
+- `/ask` returns status `model_unavailable` with code `egress_not_allowed`, plus `egress_non_public_evidence` and/or `egress_question_personal_data`;
 - the retrieved evidence is still returned, so the officer can read the source, but there are no generated citations;
 - the test counts external calls and expects 0.
 
@@ -234,9 +239,15 @@ Run `npm run auth:seed-demo` for staging and local runs (after `npm run db:migra
 - It exists only in test and staging data, never in the public corpus or the register.
 - Re-indexing the register (`embed_and_index`) removes it, because it is not a register row. Run the seed again after that.
 
-**For UI work before the backend lands:**
-- Mock `GET /api/auth/me` with the `user` object in §2.
-- Mock the errors in §7. The `code` values are final.
+**For UI work:** use the real responses in [apps/api/tests/fixtures/access](../../apps/api/tests/fixtures/access/README.md):
+- successful login;
+- a permitted read;
+- an expired session;
+- an out-of-scope document;
+- forbidden;
+- unauthenticated.
+
+CI checks these files against the API.
 
 ## 9. Database changes (migration `0006`)
 
