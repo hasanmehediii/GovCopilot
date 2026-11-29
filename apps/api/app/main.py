@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException
 
 from app.routers.api import router
 from app.routers.auth import router as auth_router
+from app.routers.sources import router as sources_router
 from services.common.config import get_settings
 
 structlog.configure(
@@ -184,3 +185,4 @@ def live():
 
 app.include_router(router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
+app.include_router(sources_router, prefix="/api")

@@ -32,18 +32,42 @@ def require_public_address(value: str) -> None:
 
 @dataclass(frozen=True)
 class SourceSite:
+    """A registered source (services/ingestion/source_registry.py).
+
+    `archive` is the first entry page; `storage_office` is the legacy attachment rule.
+    """
+
     agency: str
     host: str
     archive: str
-    storage_office: str
+    storage_office: str = ""
+    id: str = ""
+    entry_pages: tuple[str, ...] = ()
+    attachment_rules: tuple[tuple[str, str], ...] = ()
+    document_types: tuple[str, ...] = ()
+    method: str = "discovery"
+    relevance: str = ""
+    status: str = "active"
+
+    def pages(self) -> tuple[str, ...]:
+        return self.entry_pages or (self.archive,)
+
+    def rules(self) -> tuple[tuple[str, str], ...]:
+        if self.attachment_rules:
+            return self.attachment_rules
+        if self.storage_office:
+            return ((STORAGE_HOST, STORAGE_ROOT + self.storage_office + "/"),)
+        return ()
 
 
+# Built-in definitions: the registry's seed and the fallback before migration 0007.
 SITES = {
     "cabinet": SourceSite(
-        "Cabinet Division", "cabinet.gov.bd", "/pages/policies/", "office-cabinet"
+        "Cabinet Division", "cabinet.gov.bd", "/pages/policies/", "office-cabinet", "cabinet"
     ),
     "mopa": SourceSite(
-        "Ministry of Public Administration", "mopa.gov.bd", "/pages/policies", "office-mopa"
+        "Ministry of Public Administration", "mopa.gov.bd", "/pages/policies", "office-mopa",
+        "mopa",
     ),
 }
 
@@ -73,20 +97,29 @@ def publisher_url(value: str, site: SourceSite) -> bool:
     return secure_url(value) and urlsplit(value).hostname == site.host
 
 
-def attachment_url(value: str, page_url: str) -> bool:
-    if not government_url(page_url) or not secure_url(value):
+def attachment_url(value: str, page_url: str, site: SourceSite | None = None) -> bool:
+    """A PDF linked from `page_url` that the source's attachment policy allows.
+
+    With `site`: the page must be on that source's host; the file must be on the same
+    host, on a government host (for a government publisher), or under one of its rules.
+    Without `site`: the built-in sources (legacy callers such as the corpus register).
+    """
+    if not secure_url(value) or not secure_url(page_url):
         return False
-    if government_url(value):
-        return True
+    sites = [site] if site is not None else list(SITES.values())
     url = urlsplit(value)
-    for site in SITES.values():
-        prefix = STORAGE_ROOT + site.storage_office + "/"
-        path = unquote(url.path)
-        if (
-            publisher_url(page_url, site)
-            and url.hostname == STORAGE_HOST
-            and path.startswith(prefix)
-            and not any(part in {".", ".."} for part in path.split("/"))
-        ):
+    path = unquote(url.path)
+    if any(part in {".", ".."} for part in path.split("/")):
+        return False
+    for candidate in sites:
+        if not publisher_url(page_url, candidate):
+            continue
+        if url.hostname == candidate.host:
             return True
-    return False
+        if government_url(page_url) and government_url(value):
+            return True
+        rules = candidate.rules()
+        if any(url.hostname == host and path.startswith(prefix) for host, prefix in rules):
+            return True
+    # Legacy behaviour: a government page may link a government-hosted file.
+    return site is None and government_url(page_url) and government_url(value)

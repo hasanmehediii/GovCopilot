@@ -14,7 +14,7 @@ from services.ingestion import acquire, jobs
 from services.ingestion.collector_lock import CollectorRuntimeError, collector_lock
 from services.ingestion.job_contracts import AcquisitionRequest
 from services.ingestion.pdf_sandbox import write_extraction
-from services.ingestion.source_policy import SITES
+from services.ingestion.source_registry import resolve
 
 logger = structlog.get_logger()
 # Connection-level database failures are outages, not bugs; integrity/programming errors
@@ -26,7 +26,7 @@ MAX_OUTAGE_WAIT = 30
 def process(job: dict) -> dict:
     # Validate persisted inputs again before doing any network or filesystem work.
     request = AcquisitionRequest.model_validate(job["request"])
-    site = SITES[request.site]
+    site = resolve(request.site)
     output = ROOT / "data/processed"
     http = acquire.SourceHTTP()
     if request.kind == "discover":

@@ -60,6 +60,7 @@ using synthetic fixtures is engineering evidence, not evidence of legal accuracy
 - [API request, response and error examples](api-examples.md)
 - [Backend contract for retrieval, evaluation and Q&A tools](backend-contract.md) (draft, for Sojib to confirm)
 - [Identity and access contract: roles, sessions, document scope, denied examples](access-contract.md) (v1, for Mehedi and Farhan)
+- [Registered sources: publishers, entry pages, attachment rules, pause](source-registry.md)
 - [Collection/extraction Docker runbook](source-pipeline.md)
 - [Proposal: bounded agentic RAG](agent-design.md) (for review; not implemented)
 - [Current status and verification](../status/README.md)
