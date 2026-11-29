@@ -4,7 +4,9 @@ import { useState, type FocusEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, BookOpenText, FileCheck2, Languages, ShieldCheck, Settings2, FolderDown, NotebookText } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
 import { useMessages } from "@/components/locale-provider";
+import { canSee } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -23,6 +25,7 @@ type Tip = { label: string; top: number; left: number };
 export function Navigation({ collapsed = false }: { collapsed?: boolean }) {
   const pathname = usePathname();
   const { t } = useMessages();
+  const { me } = useAuth();
   const [tip, setTip] = useState<Tip | null>(null);
 
   // A native title tooltip appears late or not at all, so name the icon at once on
@@ -35,7 +38,7 @@ export function Navigation({ collapsed = false }: { collapsed?: boolean }) {
   const hide = () => setTip(null);
 
   return <nav aria-label={t.nav.label} className="flex gap-1 overflow-x-auto lg:flex-col">
-    {links.map(({ href, key, icon: Icon }) => <Link key={href} href={href}
+    {links.filter(({ href }) => canSee(href, me)).map(({ href, key, icon: Icon }) => <Link key={href} href={href}
       aria-current={pathname === href ? "page" : undefined}
       onMouseEnter={collapsed ? (event) => show(event, t.nav[key]) : undefined}
       onFocus={collapsed ? (event) => show(event, t.nav[key]) : undefined}

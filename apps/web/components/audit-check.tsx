@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { api, requestError } from "@/lib/api";
 import { formatNumber } from "@/lib/i18n";
+import { canSee } from "@/lib/auth";
+import { useAuth } from "@/components/auth-provider";
 import { useMessages } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 
@@ -13,12 +15,15 @@ export function AuditCheck() {
   } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
+  const { me } = useAuth();
   async function verify() {
     setPending(true); setError(null); setResult(null);
     try { setResult(await api("/audit/verify")); }
     catch (error) { setError(error); }
     finally { setPending(false); }
   }
+  // Verification is operator-only when login is required; AuditEvents explains why.
+  if (!canSee("/audit", me)) return null;
   return <section className="panel mt-8 max-w-3xl p-6">
     <h2 className="font-semibold">{t.title}</h2>
     <p className="mt-3 text-sm leading-7 text-slate-500">{t.intro}</p>
