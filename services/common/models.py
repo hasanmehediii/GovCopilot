@@ -182,3 +182,21 @@ class LoginAttempt(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     username_sha256: Mapped[str] = mapped_column(String(64), index=True)
     attempted_at: Mapped[float] = mapped_column(Float, index=True)
+
+
+class RegisteredSource(Base):
+    """A publisher the collector may read (access contract and WORK_ALLOCATION item 1)."""
+
+    __tablename__ = "registered_sources"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    publisher: Mapped[str] = mapped_column(Text)
+    method: Mapped[str] = mapped_column(String(24))
+    host: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    entry_pages: Mapped[list] = mapped_column(JSON)
+    attachment_rules: Mapped[list] = mapped_column(JSON)
+    document_types: Mapped[list] = mapped_column(JSON)
+    relevance: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16))
+    updated_by: Mapped[str] = mapped_column(String(64))
+    updated_at: Mapped[float] = mapped_column(Float)

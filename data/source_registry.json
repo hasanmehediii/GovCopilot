@@ -1,0 +1,42 @@
+{
+  "note": "Registered sources for the collector. `npm run sources:sync` applies this file; a source_admin can also register or pause sources through the API. Existing IDs (cabinet, mopa) must stay stable: queued jobs and old citations refer to them.",
+  "sources": [
+    {
+      "id": "mopa",
+      "publisher": "Ministry of Public Administration",
+      "method": "discovery",
+      "host": "mopa.gov.bd",
+      "entry_pages": [
+        "/pages/policies",
+        "/pages/notification-circulars",
+        "/pages/legislative-informations",
+        "/pages/jobs",
+        "/pages/miscellaneous-infos",
+        "/pages/mopa-service-go"
+      ],
+      "attachment_rules": [
+        {
+          "host": "objectstorage.ap-dcc-gazipur-1.oraclecloud15.com",
+          "path_prefix": "/n/axvjbnqprylg/b/V2Ministry/o/office-mopa/"
+        }
+      ],
+      "document_types": ["policy", "circular", "notification", "rule", "guidance", "form"],
+      "relevance": "The pilot ministry. Entry pages are the policy, circular, rule and guidance listings in data/source_inventory/mopa.gov.bd.csv (tier A)."
+    },
+    {
+      "id": "cabinet",
+      "publisher": "Cabinet Division",
+      "method": "discovery",
+      "host": "cabinet.gov.bd",
+      "entry_pages": ["/pages/policies/"],
+      "attachment_rules": [
+        {
+          "host": "objectstorage.ap-dcc-gazipur-1.oraclecloud15.com",
+          "path_prefix": "/n/axvjbnqprylg/b/V2Ministry/o/office-cabinet/"
+        }
+      ],
+      "document_types": ["policy", "circular"],
+      "relevance": "Issues government-wide policies and circulars that MoPA policies cite (for example CAB-008)."
+    }
+  ]
+}
