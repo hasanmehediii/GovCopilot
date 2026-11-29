@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Search, BookOpenText, RefreshCw, BadgeCheck, CircleSlash, TriangleAlert, type LucideIcon } from "lucide-react";
-import { api, requestError, type Answer, type SourceDocument } from "@/lib/api";
+import { api, requestError, type Answer, type Evidence, type SourceDocument } from "@/lib/api";
 import { citationNumbers, quoteSegments } from "@/lib/citations";
 import { formatNumber } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
@@ -51,9 +51,10 @@ export function AskWorkspace() {
     return () => controller.abort();
   }, [refresh]);
 
-  function openSource(item: { document_id: string; page: number; title: string; official_url: string }, trigger: HTMLButtonElement) {
+  function openSource(item: Evidence, trigger: HTMLButtonElement) {
     sourceTrigger.current = trigger;
-    setSource({ documentId: item.document_id, page: item.page, title: item.title, officialUrl: item.official_url });
+    setSource({ documentId: item.document_id, page: item.page, title: item.title,
+      officialUrl: item.official_url, version: item.pdf_sha256, excerpt: item.text });
   }
 
   async function submit(event: FormEvent) {

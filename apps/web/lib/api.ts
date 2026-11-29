@@ -60,6 +60,7 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
 export type Evidence = {
   chunk_id: string; document_id: string; title: string; agency: string;
   page: number; text: string; official_url: string; score: number; retrieval_methods: string[];
+  pdf_sha256?: string;
 };
 export type Answer = {
   answer: string; status: "grounded" | "not_found" | "model_unavailable" | "invalid_citations"; language: string; trace_id: string;

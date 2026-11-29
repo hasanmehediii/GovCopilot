@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from services.common.config import ROOT, get_settings
 from services.common.database import get_engine
-from services.common.models import Chunk, Document, DocumentAccess
+from services.common.models import Chunk, Document, DocumentAccess, DocumentVersion
 from services.ingestion.legal_chunker import chunk_pages
 from services.ingestion.manifest import read_manifest
 from services.ingestion.pdf_sandbox import write_extraction
@@ -40,12 +40,19 @@ def purge_deapproved_sources(approved_ids: set[str]) -> list[str]:
     with Session(get_engine()) as session, session.begin():
         indexed = session.scalars(select(Document)).all()
         for doc in indexed:
-            if doc.id not in approved_ids:
+            if doc.id not in approved_ids and not version_managed(session, doc):
                 invalidate_indexes(session)
                 session.execute(delete(Chunk).where(Chunk.document_id == doc.id))
                 session.delete(doc)
                 purged.append(doc.id)
     return purged
+
+
+def version_managed(session: Session, doc: Document) -> bool:
+    if doc.local_filename:
+        return False
+    edition = session.get(DocumentVersion, (doc.id, doc.sha256))
+    return edition is not None and edition.status == "published" and bool(edition.text_path)
 
 
 async def ingest_row(row: dict) -> dict:
@@ -65,6 +72,8 @@ async def ingest_row(row: dict) -> dict:
         reviewed_pages = load_reviewed_pages(artifact, path, checksum, text_sha256)
     with Session(get_engine()) as session:
         existing = session.get(Document, row["source_id"])
+        if existing and version_managed(session, existing):
+            return {"source_id": row["source_id"], "status": "managed_version"}
         if existing and existing.sha256 != checksum:
             raise ValueError("Source ID already has different content. Give each edition a new ID.")
         if (

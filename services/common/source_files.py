@@ -11,9 +11,22 @@ class SourceSnapshotUnavailable(ValueError):
     pass
 
 
-def source_pdf_bytes(document: DocumentMetadata) -> bytes:
+def source_pdf_bytes(document: DocumentMetadata, version: str | None = None) -> bytes:
+    digest = version or document.pdf_sha256.lower()
+    if document.local_filename and digest == document.pdf_sha256.lower():
+        return read_raw_pdf(document.local_filename, digest)
+
+    from services.ingestion.versions import VersionError, version_pdf
+
+    try:
+        return version_pdf(document.id, digest)
+    except VersionError as error:
+        raise SourceSnapshotUnavailable("The requested source snapshot is unavailable.") from error
+
+
+def read_raw_pdf(filename: str, digest: str) -> bytes:
     raw = (ROOT / "data/raw").resolve()
-    path = (raw / document.local_filename).resolve()
+    path = (raw / filename).resolve()
     if not path.is_relative_to(raw) or path.suffix.lower() != ".pdf":
         raise SourceSnapshotUnavailable("Stored source path is invalid.")
     try:
@@ -23,6 +36,6 @@ def source_pdf_bytes(document: DocumentMetadata) -> bytes:
         raise SourceSnapshotUnavailable("Source snapshot is unavailable locally.") from error
     if len(content) > MAX_PDF_BYTES or not content.startswith(b"%PDF-"):
         raise SourceSnapshotUnavailable("Source snapshot is invalid or exceeds the size limit.")
-    if hashlib.sha256(content).hexdigest() != document.pdf_sha256.lower():
+    if hashlib.sha256(content).hexdigest() != digest.lower():
         raise SourceSnapshotUnavailable("Source snapshot changed since indexing. Review it again.")
     return content

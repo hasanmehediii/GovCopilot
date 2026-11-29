@@ -8,13 +8,15 @@ import { formatNumber } from "@/lib/i18n";
 
 export type SourceSelection = {
   documentId: string; page: number; title: string; officialUrl: string;
+  version?: string; excerpt?: string;
 };
 
 export function SourceViewer({ source, onClose }: {
   source: SourceSelection; onClose: () => void;
 }) {
   const { locale, t: { sourceViewer: t, errors: errorsT } } = useMessages();
-  const pageKey = `${source.documentId}:${source.page}`;
+  const pdfKey = `${source.documentId}:${source.version ?? ""}`;
+  const pageKey = `${pdfKey}:${source.page}`;
   const viewer = useRef<HTMLElement>(null);
   const [refresh, setRefresh] = useState(0);
   const [pageState, setPageState] = useState<{
@@ -48,7 +50,8 @@ export function SourceViewer({ source, onClose }: {
     let objectUrl: string | undefined;
     async function loadPdf() {
       try {
-        const response = await fetch(`/api/documents/${encodeURIComponent(source.documentId)}/pdf`, {
+        const query = source.version ? `?version=${encodeURIComponent(source.version)}` : "";
+        const response = await fetch(`/api/documents/${encodeURIComponent(source.documentId)}/pdf${query}`, {
           signal: controller.signal, cache: "no-store",
         });
         if (!response.ok) {
@@ -61,11 +64,11 @@ export function SourceViewer({ source, onClose }: {
         const blob = await response.blob();
         if (!controller.signal.aborted) {
           objectUrl = URL.createObjectURL(blob);
-          setPdfState({ id: source.documentId, url: objectUrl });
+          setPdfState({ id: pdfKey, url: objectUrl });
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          setPdfState({ id: source.documentId, error: error instanceof TypeError ? new ApiError("Connection failed.", 0) : error });
+          setPdfState({ id: pdfKey, error: error instanceof TypeError ? new ApiError("Connection failed.", 0) : error });
         }
       }
     }
@@ -74,10 +77,14 @@ export function SourceViewer({ source, onClose }: {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [source.documentId, refresh]);
+  }, [source.documentId, source.version, pdfKey, refresh]);
 
   const page = pageState?.key === pageKey ? pageState : null;
-  const pdf = pdfState?.id === source.documentId ? pdfState : null;
+  const pdf = pdfState?.id === pdfKey ? pdfState : null;
+  const matchingPage = page?.data && (!source.version || page.data.document.pdf_sha256 === source.version)
+    ? page.data : undefined;
+  const passages = matchingPage ? matchingPage.passages : pdf?.url && source.excerpt
+    ? [{ chunk_id: pageKey, text: source.excerpt }] : [];
   const original = `${source.officialUrl.split("#")[0]}#page=${source.page}`;
 
   return <section ref={viewer} tabIndex={-1} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }} className="panel mt-6 min-w-0 scroll-mt-6 overflow-hidden" aria-label={t.label}>
@@ -92,14 +99,14 @@ export function SourceViewer({ source, onClose }: {
       <div className="space-y-2 px-5 pt-3"><a className="inline-block py-2 text-sm font-semibold text-emerald-800 underline" href={`${pdf.url}#page=${source.page}`} target="_blank" rel="noreferrer">{t.openPdf}</a><p className="text-xs leading-6 text-slate-500">{t.verified}</p></div>
     </>}
     <div className="space-y-4 p-5">
-      <a href={original} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 py-2 text-sm font-semibold text-emerald-800">{t.official} <ArrowUpRight size={12} className="shrink-0" aria-hidden /></a>
+      {source.officialUrl && <a href={original} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 py-2 text-sm font-semibold text-emerald-800">{t.official} <ArrowUpRight size={12} className="shrink-0" aria-hidden /></a>}
       {!page && <p role="status" className="text-sm text-slate-500">{t.loadingPage}</p>}
-      {page?.error != null && <p role="alert" className="text-sm text-amber-800">{t.pageFailed} {requestError(page.error, errorsT)}</p>}
-      {(pdf?.error != null || page?.error != null) && <button type="button" className="block min-h-11 text-sm font-semibold text-emerald-800 underline" onClick={() => { viewer.current?.focus(); setPageState(null); setPdfState(null); setRefresh((value) => value + 1); }}>{t.retry}</button>}
-      {page?.data && <details>
+      {page?.error != null && !passages.length && <p role="alert" className="text-sm text-amber-800">{t.pageFailed} {requestError(page.error, errorsT)}</p>}
+      {(pdf?.error != null || (page?.error != null && !passages.length)) && <button type="button" className="block min-h-11 text-sm font-semibold text-emerald-800 underline" onClick={() => { viewer.current?.focus(); setPageState(null); setPdfState(null); setRefresh((value) => value + 1); }}>{t.retry}</button>}
+      {passages.length > 0 && <details>
         <summary className="cursor-pointer py-2 text-sm font-semibold">{t.text}</summary>
         <p className="mt-3 text-xs text-slate-500">{t.excerpts}</p>
-        <div className="mt-4 space-y-3">{page.data.passages.map((passage) => <p key={passage.chunk_id} className="whitespace-pre-wrap rounded-lg bg-slate-50 p-4 text-sm leading-7">{passage.text}</p>)}</div>
+        <div className="mt-4 space-y-3">{passages.map((passage) => <p key={passage.chunk_id} className="whitespace-pre-wrap rounded-lg bg-slate-50 p-4 text-sm leading-7">{passage.text}</p>)}</div>
       </details>}
     </div>
   </section>;

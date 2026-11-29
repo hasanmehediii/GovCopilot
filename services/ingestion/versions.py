@@ -21,14 +21,22 @@ import sys
 import time
 from pathlib import Path
 
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from services.common.config import ROOT, get_settings
 from services.common.database import get_engine
-from services.common.models import DocumentVersion
+from services.common.models import (
+    Chunk,
+    Document,
+    DocumentAccess,
+    DocumentVersion,
+    RegisteredSource,
+)
+from services.ingestion.legal_chunker import chunk_pages
 from services.ingestion.ocr_pipeline import MAX_PDF_BYTES
 from services.mcp_server.audit import append_event, audited_session
+from services.rag.indexes import invalidate_indexes
 
 READER_STATUSES = ("published", "superseded")
 DOCUMENT_ID = r"^[A-Za-z0-9_-]{1,128}$"
@@ -148,7 +156,6 @@ def record_version(
     if status not in {"pending", "published"}:
         raise VersionError("invalid_status", "New versions are pending (or backfilled published).")
     sha256, object_path = store_pdf(data)
-    text_path = store_text(sha256, page_text) if page_text else None
     now = now or time.time()
     with audited_session() as session:
         existing = session.get(DocumentVersion, (document_id, sha256))
@@ -173,6 +180,7 @@ def record_version(
             )
         ):
             raise VersionError("already_published", "Document already has a published version.")
+        text_path = store_text(sha256, page_text) if page_text else None
         version = DocumentVersion(
             document_id=document_id, sha256=sha256, status=status, source=source,
             publisher=publisher, issuer=issuer, title=title, original_url=original_url,
@@ -197,6 +205,81 @@ def record_version(
         return {"outcome": outcome, "version": view(version)}
 
 
+def _index_approved(session: Session, version: DocumentVersion, actor: str, now: float) -> None:
+    # Older, metadata-only submissions continue to support versioned PDF access.
+    if version.page_count is None:
+        return
+    if not version.text_path:
+        raise VersionError("text_unavailable", "Extract page text before publishing this version.")
+    read_object(version.object_path, version.sha256)
+    text = read_object(version.text_path)
+    try:
+        records = [json.loads(line) for line in text.splitlines()]
+        pages = [(record["page"], record["text"]) for record in records]
+        if any(type(page) is not int or not isinstance(value, str) for page, value in pages):
+            raise ValueError
+        if [page for page, _ in pages] != list(range(1, version.page_count + 1)):
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        raise VersionError("invalid_page_text", "Page text must match every PDF page.") from None
+    passages = list(chunk_pages(pages))
+    if not passages:
+        raise VersionError("text_unavailable", "No searchable passages. Review the PDF extraction.")
+
+    doc = session.get(Document, version.document_id)
+    if doc is None:
+        doc = Document(id=version.document_id)
+    elif doc.sha256 != version.sha256:
+        _archive_indexed_pdf(session, doc, actor, now)
+    invalidate_indexes(session)
+    session.execute(delete(Chunk).where(Chunk.document_id == version.document_id))
+    doc.title = version.title or version.document_id
+    doc.agency = version.issuer or version.publisher
+    doc.official_url = version.final_url or version.original_url or version.source_page_url or ""
+    doc.sha256 = version.sha256
+    doc.local_filename = ""  # The current PDF is in the immutable version store.
+    doc.embedding_model = None
+    doc.text_sha256 = hashlib.sha256(text).hexdigest()
+    session.add(doc)
+    session.flush()
+    source = session.get(RegisteredSource, version.source)
+    if (
+        source and source.method in {"discovery", "external_publisher"}
+        and version.supplied_by is None and version.source_page_url
+        and session.get(DocumentAccess, doc.id) is None
+    ):
+        # Web acquisition from a registered public source. Preserve existing restrictions;
+        # operator-supplied documents require a separate classification.
+        session.add(DocumentAccess(
+            document_id=doc.id, classification="public", updated_by=actor, updated_at=now,
+        ))
+    for index, (page, passage) in enumerate(passages):
+        key = f"{doc.id}:{doc.sha256}:{page}:{index}:{doc.text_sha256}"
+        session.add(Chunk(
+            id=hashlib.sha256(key.encode()).hexdigest(), document_id=doc.id,
+            page=page, text=passage,
+        ))
+
+
+def _archive_indexed_pdf(session: Session, doc: Document, actor: str, now: float) -> None:
+    if session.get(DocumentVersion, (doc.id, doc.sha256)) is not None:
+        return
+    from services.common.source_files import SourceSnapshotUnavailable, read_raw_pdf
+
+    try:
+        content = read_raw_pdf(doc.local_filename, doc.sha256)
+    except SourceSnapshotUnavailable as error:
+        raise VersionError(
+            "object_missing", "Restore the previously indexed PDF before publishing."
+        ) from error
+    digest, path = store_pdf(content)
+    session.add(DocumentVersion(
+        document_id=doc.id, sha256=digest, status="superseded", source="register",
+        publisher=doc.agency, title=doc.title, original_url=doc.official_url, retrieved_at=now,
+        byte_size=len(content), object_path=path, created_by=actor,
+    ))
+
+
 def _review(document_id: str, sha256: str, actor: str, target: str, now: float | None) -> dict:
     now = now or time.time()
     with audited_session() as session:
@@ -207,6 +290,7 @@ def _review(document_id: str, sha256: str, actor: str, target: str, now: float |
             raise VersionError("not_pending", f"Version is {version.status}, not pending.")
         previous = None
         if target == "published":
+            _index_approved(session, version, actor, now)
             for current in session.scalars(
                 select(DocumentVersion).where(
                     DocumentVersion.document_id == document_id,
@@ -254,14 +338,21 @@ def list_versions(document_id: str, statuses=READER_STATUSES) -> list[dict]:
 
 def review_queue(limit: int = 100) -> list[dict]:
     with Session(get_engine()) as session:
-        return [
-            view(item)
-            for item in session.scalars(
-                select(DocumentVersion)
-                .where(DocumentVersion.status == "pending")
-                .order_by(DocumentVersion.retrieved_at)
-                .limit(limit)
+        pending = list(session.scalars(
+            select(DocumentVersion)
+            .where(DocumentVersion.status == "pending")
+            .order_by(DocumentVersion.retrieved_at, DocumentVersion.sha256)
+            .limit(limit)
+        ))
+        published = dict(session.execute(
+            select(DocumentVersion.document_id, DocumentVersion.sha256).where(
+                DocumentVersion.status == "published",
+                DocumentVersion.document_id.in_({item.document_id for item in pending}),
             )
+        ).all()) if pending else {}
+        return [
+            {**view(item), "previous_version": published.get(item.document_id)}
+            for item in pending
         ]
 
 
@@ -287,7 +378,7 @@ def annotate_candidates(candidates: list[dict]) -> list[dict]:
                 DocumentVersion.original_url, DocumentVersion.final_url,
             ).where(
                 or_(DocumentVersion.original_url.in_(urls), DocumentVersion.final_url.in_(urls))
-            )
+            ).order_by(DocumentVersion.retrieved_at.desc(), DocumentVersion.sha256)
         ).all()
     known = {}
     for document_id, sha256, original, final in rows:
@@ -322,6 +413,12 @@ def record_download(
         page_count=provenance.get("page_count"),
         actor=actor,
     )
+
+
+def recorded_download(document_id: str, digest: str) -> dict | None:
+    with Session(get_engine()) as session:
+        version = session.get(DocumentVersion, (document_id, digest))
+        return {"outcome": "duplicate", "version": view(version)} if version else None
 
 
 # --- commands ------------------------------------------------------------------------

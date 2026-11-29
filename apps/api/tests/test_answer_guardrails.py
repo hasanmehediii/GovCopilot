@@ -198,6 +198,24 @@ async def test_generator_handles_ollama_timeout_explicitly(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_generation_can_be_disabled_without_losing_evidence(monkeypatch):
+    monkeypatch.setenv("ENABLE_ANSWER_GENERATION", "false")
+
+    async def unexpected_request(*args, **kwargs):
+        pytest.fail("The evidence-only path must not call a model.")
+
+    monkeypatch.setattr(generator, "_ollama_content", unexpected_request)
+    monkeypatch.setattr(generator, "generate_content", unexpected_request)
+    passages = [evidence()]
+    answer = await generator.generate_answer("মেয়াদ?", "bn", SearchResult(evidence=passages))
+    assert answer.status == "model_unavailable" and answer.generation_attempts == 0
+    assert "generation_disabled" in answer.diagnostic_codes
+    assert answer.evidence == passages and not answer.citations
+    empty = await generator.generate_answer("মেয়াদ?", "bn", SearchResult())
+    assert empty.status == "not_found"
+
+
+@pytest.mark.asyncio
 async def test_not_found_answer_with_citations_treated_as_abstention(monkeypatch):
     # Issue #62: Abstention with citations must return status="not_found"
     content = json.dumps(

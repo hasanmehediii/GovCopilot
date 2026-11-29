@@ -4,6 +4,7 @@ import csv
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pymupdf
@@ -20,6 +21,7 @@ from services.common.models import AcquisitionJob, AcquisitionRequestKey, Docume
 from services.ingestion import acquire, jobs, worker
 from services.ingestion.collector_lock import CollectorRuntimeError, collector_lock
 from services.ingestion.job_contracts import AcquisitionRequest
+from services.ops import staging_refresh
 
 PAGE = "https://cabinet.gov.bd/pages/policies/synthetic"
 PDF = "https://cabinet.gov.bd/files/synthetic.pdf"
@@ -97,6 +99,54 @@ def test_queue_is_default_off(database, monkeypatch):
     assert jobs.list_jobs()["enabled"] is False
     with pytest.raises(jobs.QueueError, match="acquisition_disabled"):
         jobs.enqueue(discovery())
+
+
+def test_staging_refresh_completes_once_and_reports_health(fake_source, monkeypatch, capsys):
+    monkeypatch.setenv("ENVIRONMENT", "staging")
+    monkeypatch.setenv("AUTH_MODE", "required")
+    get_settings.cache_clear()
+    now = datetime.now(UTC)
+    first = staging_refresh.enqueue_discovery("cabinet", 3, now)
+    pending = next(
+        row for row in staging_refresh.queue_status(now)["sources"]
+        if row["source_id"] == "cabinet"
+    )
+    assert first["created"] and pending["active_jobs"] == 1
+    assert pending["oldest_active_job_seconds"] == 0
+    assert pending["last_successful_refresh"] is None
+
+    monkeypatch.setattr(sys, "argv", ["worker", "--once"])
+    assert worker.main() == 0
+    assert '"status": "succeeded"' in capsys.readouterr().out
+    repeated = staging_refresh.enqueue_discovery("cabinet", 3, now)
+    assert repeated == {"created": False, "job_id": first["job_id"], "status": "succeeded"}
+
+    following = staging_refresh.enqueue_discovery("cabinet", 3, now + timedelta(days=1))
+    assert following["created"] and following["job_id"] != first["job_id"]
+    with collector_lock(fake_source) as acquired:
+        assert acquired
+        failed = jobs.recover_and_claim()
+        jobs.finish(failed["id"], None, "source_validation_failed")
+    current = next(
+        row for row in staging_refresh.queue_status(datetime.now(UTC))["sources"]
+        if row["source_id"] == "cabinet"
+    )
+    assert current["active_jobs"] == 0 and current["oldest_active_job_seconds"] is None
+    assert current["last_successful_refresh"] and current["failed_jobs_last_24h"] == 1
+
+
+def test_discovery_schedules_bounded_downloads_without_duplicate_jobs(fake_source, monkeypatch):
+    monkeypatch.setenv("ACQUISITION_AUTO_DOWNLOAD_LIMIT", "1")
+    get_settings.cache_clear()
+    parent = jobs.enqueue(discovery())["job"]
+    done = worker.run_once()["job"]
+    [child] = done["result"]["automatic_downloads"]["job_ids"]
+    request = jobs.get_job(child)["request"]
+    assert request["pdf_url"] == PDF and request["source_id"].startswith("cabinet-")
+    assert request["run_ocr"] is True
+    replay = worker.process(parent)
+    assert replay["automatic_downloads"]["job_ids"] == [child]
+    assert jobs.list_jobs()["active_count"] == 1
 
 
 def test_idempotency_aliases_survive_completion_and_conflicts(enabled_queue, database):

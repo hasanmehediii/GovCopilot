@@ -50,6 +50,10 @@ MODEL_TIMEOUT_ANSWER = {
     "en": "The answer model took too long to respond on this machine. "
     "Retrieved source excerpts are shown below.",
 }
+GENERATION_DISABLED_ANSWER = {
+    "bn": "উত্তর তৈরি বন্ধ আছে। নিচের মূল নথির অংশগুলো দেখুন।",
+    "en": "Answer generation is disabled. Review the source excerpts below.",
+}
 
 SYSTEM_PROMPT = (
     "Answer only from the supplied source excerpts. "
@@ -78,6 +82,7 @@ def prompt_sha256() -> str:
 def generation_config_sha256() -> str:
     settings = get_settings()
     return digest_text(json.dumps({
+        "generation_enabled": settings.enable_answer_generation,
         "repair_enabled": settings.answer_repair_enabled,
         "time_budget": settings.answer_time_budget_seconds,
         "groq_timeout": settings.groq_timeout_seconds,
@@ -123,6 +128,12 @@ async def generate_answer(
 
     if not search.evidence:
         return result(NOT_FOUND_ANSWER[_language(language)], "not_found", "no_evidence")
+    if not settings.enable_answer_generation:
+        return result(
+            GENERATION_DISABLED_ANSWER[_language(language)],
+            "model_unavailable",
+            "generation_disabled",
+        )
     if settings.answer_provider != "ollama" and not external_allowed:
         # Non-public evidence never leaves for an external provider (access contract §6).
         return result(
