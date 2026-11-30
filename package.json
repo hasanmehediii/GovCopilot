@@ -16,6 +16,7 @@
     "auth:seed-demo": "node scripts/python.mjs -m services.auth.seed_demo",
     "sources:sync": "node scripts/python.mjs -m services.ingestion.source_registry",
     "versions:backfill": "node scripts/python.mjs -m services.ingestion.versions backfill",
+    "index:published": "node scripts/python.mjs -m services.ingestion.published_index",
     "source:submit": "node scripts/python.mjs -m services.ingestion.versions submit",
     "db:backup": "node scripts/python.mjs -m services.ops.backup backup",
     "db:restore": "node scripts/python.mjs -m services.ops.backup restore",

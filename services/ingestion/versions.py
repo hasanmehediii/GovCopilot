@@ -205,11 +205,26 @@ def record_version(
         return {"outcome": outcome, "version": view(version)}
 
 
+def get_published_version(session: Session, document_id: str) -> DocumentVersion | None:
+    return session.scalar(select(DocumentVersion).where(
+        DocumentVersion.document_id == document_id,
+        DocumentVersion.status == "published",
+    ))
+
+
 def _index_approved(session: Session, version: DocumentVersion, actor: str, now: float) -> None:
     # Older, metadata-only submissions continue to support versioned PDF access.
     if version.page_count is None:
         return
-    if not version.text_path:
+    pages, text_sha256 = reviewed_version_pages(version)
+    passages = list(chunk_pages(pages))
+    if not passages:
+        raise VersionError("text_unavailable", "No searchable passages. Review the PDF extraction.")
+    replace_indexed_version(session, version, passages, text_sha256, actor, now)
+
+
+def reviewed_version_pages(version: DocumentVersion) -> tuple[list[tuple[int, str]], str]:
+    if not version.text_path or not version.page_count:
         raise VersionError("text_unavailable", "Extract page text before publishing this version.")
     read_object(version.object_path, version.sha256)
     text = read_object(version.text_path)
@@ -222,10 +237,16 @@ def _index_approved(session: Session, version: DocumentVersion, actor: str, now:
             raise ValueError
     except (ValueError, KeyError, TypeError):
         raise VersionError("invalid_page_text", "Page text must match every PDF page.") from None
-    passages = list(chunk_pages(pages))
-    if not passages:
-        raise VersionError("text_unavailable", "No searchable passages. Review the PDF extraction.")
+    if any(record.get("warnings") for record in records):
+        raise VersionError("text_unavailable", "Resolve page extraction warnings before indexing.")
+    return pages, hashlib.sha256(text).hexdigest()
 
+
+def replace_indexed_version(
+    session: Session, version: DocumentVersion, passages: list[tuple[int, str]],
+    text_sha256: str | None, actor: str, now: float, *,
+    register_row: dict | None = None, vectors: list | None = None,
+) -> None:
     doc = session.get(Document, version.document_id)
     if doc is None:
         doc = Document(id=version.document_id)
@@ -233,31 +254,39 @@ def _index_approved(session: Session, version: DocumentVersion, actor: str, now:
         _archive_indexed_pdf(session, doc, actor, now)
     invalidate_indexes(session)
     session.execute(delete(Chunk).where(Chunk.document_id == version.document_id))
-    doc.title = version.title or version.document_id
-    doc.agency = version.issuer or version.publisher
-    doc.official_url = version.final_url or version.original_url or version.source_page_url or ""
+    if register_row is None:
+        doc.title = version.title or doc.title or version.document_id
+        doc.agency = version.issuer or version.publisher
+        doc.official_url = (
+            version.final_url or version.original_url or version.source_page_url or ""
+        )
+        doc.local_filename = ""  # The current PDF is in the immutable version store.
+    else:
+        doc.title = register_row["title"]
+        doc.agency = register_row["agency"]
+        doc.official_url = register_row["official_pdf_url"]
+        doc.local_filename = register_row["local_filename"]
     doc.sha256 = version.sha256
-    doc.local_filename = ""  # The current PDF is in the immutable version store.
-    doc.embedding_model = None
-    doc.text_sha256 = hashlib.sha256(text).hexdigest()
+    doc.embedding_model = get_settings().embedding_model if vectors else None
+    doc.text_sha256 = text_sha256 if passages else None
     session.add(doc)
     session.flush()
-    source = session.get(RegisteredSource, version.source)
-    if (
-        source and source.method in {"discovery", "external_publisher"}
-        and version.supplied_by is None and version.source_page_url
-        and session.get(DocumentAccess, doc.id) is None
-    ):
-        # Web acquisition from a registered public source. Preserve existing restrictions;
-        # operator-supplied documents require a separate classification.
-        session.add(DocumentAccess(
-            document_id=doc.id, classification="public", updated_by=actor, updated_at=now,
-        ))
+    if passages and session.get(DocumentAccess, doc.id) is None:
+        source = session.get(RegisteredSource, version.source)
+        if register_row is not None or (
+            source and source.method in {"discovery", "external_publisher"}
+            and version.supplied_by is None and version.source_page_url
+        ):
+            session.add(DocumentAccess(
+                document_id=doc.id, classification="public", updated_by=actor, updated_at=now,
+            ))
     for index, (page, passage) in enumerate(passages):
-        key = f"{doc.id}:{doc.sha256}:{page}:{index}:{doc.text_sha256}"
+        key = f"{doc.id}:{doc.sha256}:{page}:{index}"
+        if doc.text_sha256:
+            key += f":{doc.text_sha256}"
         session.add(Chunk(
             id=hashlib.sha256(key.encode()).hexdigest(), document_id=doc.id,
-            page=page, text=passage,
+            page=page, text=passage, embedding=vectors[index] if vectors else None,
         ))
 
 

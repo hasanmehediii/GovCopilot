@@ -14,7 +14,11 @@ class SourceSnapshotUnavailable(ValueError):
 def source_pdf_bytes(document: DocumentMetadata, version: str | None = None) -> bytes:
     digest = version or document.pdf_sha256.lower()
     if document.local_filename and digest == document.pdf_sha256.lower():
-        return read_raw_pdf(document.local_filename, digest)
+        try:
+            return read_raw_pdf(document.local_filename, digest)
+        except SourceSnapshotUnavailable as error:
+            if not isinstance(error.__cause__, FileNotFoundError):
+                raise
 
     from services.ingestion.versions import VersionError, version_pdf
 
