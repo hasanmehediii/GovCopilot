@@ -102,6 +102,7 @@ A user can hold more than one role. Every route needs a session (E1) unless mark
 | `GET /api/audit/events` | — | — | — | ✓ | [Event history](audit-events.md) |
 | `GET /api/documents/{id}/versions`, `…/versions/{sha}/pdf` | ✓ | ✓ | ✓ (all statuses) | public only | [Versions](document-versions.md); published/superseded for readers |
 | `GET /api/versions/review`, `POST …/versions/{sha}/publish`, `…/reject` | — | — | ✓ | — | Review and publication |
+| `GET /api/documents/{id}/access` | — | — | ✓ | — | Read class and active grant IDs (§4) |
 | `PUT /api/documents/{id}/access` | — | — | ✓ | — | Set class and grants (§4) |
 | `GET /api/sources` | — | — | ✓ | ✓ | [Registered sources](source-registry.md) |
 | `PUT /api/sources/{id}`, `POST …/pause`, `…/resume` | — | — | ✓ | — | Register, update, pause |
@@ -252,6 +253,12 @@ Run `npm run auth:seed-demo` for staging and local runs (after `npm run db:migra
 - It contains a unique phrase used by D7/D8.
 - It exists only in test and staging data, never in the public corpus or the register.
 - Re-indexing the register (`embed_and_index`) removes it, because it is not a register row. Run the seed again after that.
+
+On `/sources`, a source administrator can load an indexed document by ID, review
+its classification and active grants, and save changes. The GET response has a nullable
+`classification` and an `updated_at` value (zero for an unclassified document).
+Send that value as `expected_updated_at` with PUT to receive `409 access_changed` if
+another change was saved in the meantime. A successful change and its audit event commit together.
 
 **For UI work:** use the real responses in [apps/api/tests/fixtures/access](../../apps/api/tests/fixtures/access/README.md):
 - successful login;
