@@ -257,10 +257,22 @@ def test_dns_is_checked_on_each_redirect_before_sending(monkeypatch):
     assert resolved == [PAGE, destination] and sent == [PAGE]
 
 
-def test_isolated_pdf_extraction_and_failure_preserve_exports(tmp_path):
+def test_isolated_pdf_extraction_and_failure_preserve_exports(tmp_path, monkeypatch):
     pdf = tmp_path / "synthetic.pdf"
     pdf.write_bytes(pdf_bytes())
     output = tmp_path / "output"
+    run_linux = pdf_sandbox._extract_linux
+
+    def assert_local_scratch(request):
+        details = json.loads(request.read_text(encoding="utf-8"))
+        staged_pdf = Path(details["path"])
+        scratch = Path(details["output"])
+        assert staged_pdf.read_bytes() == pdf.read_bytes()
+        assert staged_pdf.parent == scratch.parent and not staged_pdf.is_relative_to(scratch)
+        assert not scratch.is_relative_to(output)
+        return run_linux(request)
+
+    monkeypatch.setattr(pdf_sandbox, "_extract_linux", assert_local_scratch)
     assert pdf_sandbox.write_extraction(pdf, output)["status"] == "extracted"
     before = {p.name: p.read_bytes() for p in output.iterdir()}
     pdf.write_bytes(b"%PDF-invalid")

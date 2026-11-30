@@ -24,12 +24,10 @@ Related: [registered sources](source-registry.md) · [audit events](audit-events
 
 - **Same transaction.** Recording and review append their audit event in the same database transaction. If the audit write fails, the publication is rolled back.
 - **Old citations.** `GET /api/documents/{id}/versions/{sha}/pdf` opens the original bytes of a published or superseded version. The response is digest-checked.
-- **Answers use the published version.** Publishing marks the version for use; `npm run index:published` then brings the answer index in line (Sojib). It never indexes a pending or rejected version, so an edition reaches answers only after review.
-  - The published version replaces the indexed edition of the same document ID in place, so its access classification and grants are kept.
-  - Text: the register's reviewed text when the register pins that version; otherwise the version's stored page text, but only if no page carries an extraction warning.
-  - Without usable text, the document points at the published version with no passages (`needs_text_review`). The superseded edition is not served in its place.
-  - The PDF viewer opens the published version from the object store when `data/raw` has no copy.
-  - `npm run ingest` skips a register row whose version has been superseded and never purges a document that has a published version.
+- **Search publication.** Approval validates the stored PDF and complete page text, then updates searchable passages, the active edition and the audit event in one database transaction. New passages are available to keyword search immediately. Rebuild a versioned semantic index using its normal procedure after a corpus change. Existing document grants and pilot scope still apply. Metadata-only legacy versions can still be reached by their original PDF links.
+- Use `/sources` as a source admin to open the candidate and previous PDFs, then publish or reject the candidate. The browser pins PDFs opened from Ask to the digest of the selected evidence.
+- **Repair older indexes.** Run `npm run index:published` after backfill or if a restored index is missing passages. It checks only published editions and preserves existing grants. It uses checksum-pinned register text, or stored page text that covers the PDF and has no extraction warnings. If a legacy published edition lacks usable text, the command withdraws the old passages and reports `needs_text_review`. The version PDF remains available.
+- **Register ingestion.** `npm run ingest` skips superseded register rows and retains editions managed through the version store.
 
 ## API
 

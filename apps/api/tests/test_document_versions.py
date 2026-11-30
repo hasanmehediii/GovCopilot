@@ -3,6 +3,7 @@
 import csv
 import functools
 import hashlib
+import json
 from types import SimpleNamespace
 
 import pymupdf
@@ -14,11 +15,14 @@ from sqlalchemy.orm import Session
 
 from services.auth.seed_demo import seed
 from services.common.config import get_settings
+from services.common.contracts import DocumentMetadata
 from services.common.database import get_engine
 from services.common.models import AuditEvent, Document, DocumentAccess, DocumentVersion
-from services.ingestion import source_registry, versions
+from services.common.source_files import source_pdf_bytes
+from services.ingestion import embed_and_index, source_registry, versions
 from services.ingestion.versions import VersionError
 from services.mcp_server import audit
+from services.rag.retriever import retrieve
 
 URL = "https://mopa.gov.bd/files/training-policy.pdf"
 
@@ -110,6 +114,53 @@ def test_failed_audit_write_rolls_back_publication(store, monkeypatch):
     monkeypatch.undo()
     assert versions.list_versions("MOPA-002", ("pending",))[0]["status"] == "pending"
     assert audit.list_events(limit=200)["events"] == events
+
+
+def test_publication_updates_search_and_preserves_previous_pdf(store, monkeypatch):
+    def pending(keyword):
+        content = pdf(keyword)
+        text = json.dumps({"page": 1, "text": f"Verified synthetic rule: {keyword}."}).encode()
+        result = record(content, page_text=text, page_count=1,
+                        source_page_url="https://mopa.gov.bd/pages/policies/training-policy")
+        return result["version"]["version"], content
+
+    old, old_bytes = pending("firstpolicy")
+    assert not retrieve("firstpolicy", 5, "MOPA-002", None)
+    versions.publish("MOPA-002", old, "u-source-admin")
+    assert retrieve("firstpolicy", 5, "MOPA-002", None)[0].pdf_sha256 == old
+    new, new_bytes = pending("replacementpolicy")
+    assert not retrieve("replacementpolicy", 5, "MOPA-002", None)
+
+    with monkeypatch.context() as fault:
+        def broken(*args):
+            raise OSError("audit storage unavailable")
+
+        fault.setattr(audit, "event_digest", broken)
+        with pytest.raises(OSError):
+            versions.publish("MOPA-002", new, "u-source-admin")
+    assert retrieve("firstpolicy", 5, "MOPA-002", None)[0].pdf_sha256 == old
+    versions.publish("MOPA-002", new, "u-source-admin")
+    assert not retrieve("firstpolicy", 5, "MOPA-002", None)
+    assert retrieve("replacementpolicy", 5, "MOPA-002", None)[0].pdf_sha256 == new
+    assert embed_and_index.purge_deapproved_sources(set()) == []
+    with Session(get_engine()) as session:
+        document = session.get(Document, "MOPA-002")
+        access = session.get(DocumentAccess, "MOPA-002")
+        metadata = DocumentMetadata(
+            id=document.id, title=document.title, agency=document.agency,
+            official_url=document.official_url, pdf_sha256=document.sha256,
+            local_filename=document.local_filename, indexed_pages=[1],
+        )
+        assert access.classification == "public"
+    assert source_pdf_bytes(metadata) == new_bytes
+    assert source_pdf_bytes(metadata, old) == old_bytes
+
+
+def test_incomplete_page_text_cannot_publish(store):
+    version = record(pdf("partial"), page_count=2, page_text=b'{"page":1,"text":"first"}\n')
+    with pytest.raises(VersionError, match="every PDF page"):
+        versions.publish("MOPA-002", version["version"]["version"], "u-source-admin")
+    assert len(versions.review_queue()) == 1
 
 
 def test_rejection_and_corrupted_objects(store):

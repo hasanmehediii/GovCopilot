@@ -3,13 +3,13 @@ import json
 
 import pymupdf
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from services.common.config import get_settings
 from services.common.contracts import DocumentMetadata
 from services.common.database import get_engine
-from services.common.models import Chunk, Document, DocumentAccess
+from services.common.models import Chunk, Document, DocumentAccess, DocumentVersion
 from services.common.source_files import source_pdf_bytes
 from services.ingestion import embed_and_index, published_index, versions
 from services.rag.retriever import hybrid_search
@@ -96,13 +96,16 @@ async def test_published_edition_replaces_the_indexed_one_in_place(store):
     indexed_edition(old, "পুরোনো সংস্করণ: বয়সসীমা ৪৫ বছর।")
     record(new, page_text=page_text("নতুন সংস্করণ: বয়সসীমা ৪৭ বছর।"), page_count=1)
     versions.publish("DOC-1", sha(new), actor="admin")
+    assert (await run(store))[0]["status"] == "current"
+    with Session(get_engine()) as session, session.begin():
+        session.execute(delete(Chunk).where(Chunk.document_id == "DOC-1"))
 
     [result] = await run(store)
     assert (result["status"], result["version"], result["chunks"]) == ("indexed", sha(new), 1)
     doc, texts, access = state()
     assert doc.sha256 == sha(new) and texts == ["নতুন সংস্করণ: বয়সসীমা ৪৭ বছর।"]
     assert access.classification == "public"  # kept: the row was updated, not recreated
-    assert doc.local_filename == f"DOC-1-{sha(new)[:16]}.pdf"
+    assert doc.local_filename == ""
     search = await hybrid_search("সংস্করণ বয়সসীমা", top_k=5)
     assert [item.text for item in search.evidence] == texts
     assert [r["status"] for r in await run(store)] == ["current"]
@@ -123,8 +126,8 @@ async def test_published_edition_replaces_the_indexed_one_in_place(store):
 @pytest.mark.asyncio
 async def test_pending_versions_never_reach_the_index(store):
     old, new = pdf("old"), pdf("new")
-    record(old, status="published")
-    indexed_edition(old, "পুরোনো সংস্করণ")
+    record(old, page_text=page_text("পুরোনো সংস্করণ"), page_count=1)
+    versions.publish("DOC-1", sha(old), actor="admin")
     record(new, page_text=page_text("অপর্যালোচিত নতুন সংস্করণ"), page_count=1)
     record(pdf("unknown"), document_id="DOC-2", page_text=page_text("নতুন নথি"), page_count=1)
 
@@ -143,7 +146,14 @@ async def test_flagged_text_withdraws_the_superseded_edition(store, monkeypatch)
     indexed_edition(old, "পুরোনো সংস্করণ")
     garbled = page_text("cq<t{qffsil", warnings=["broken_bengali_text_review"])
     record(new, page_text=garbled, page_count=1)
-    versions.publish("DOC-1", sha(new), actor="admin")
+    with pytest.raises(versions.VersionError, match="extraction warnings"):
+        versions.publish("DOC-1", sha(new), actor="admin")
+
+    # Emulate a publication from before warning validation and atomic indexing.
+    with Session(get_engine()) as session, session.begin():
+        session.get(DocumentVersion, ("DOC-1", sha(old))).status = "superseded"
+        session.flush()
+        session.get(DocumentVersion, ("DOC-1", sha(new))).status = "published"
 
     [result] = await run(store)
     assert (result["status"], result["chunks"]) == ("needs_text_review", 0)
@@ -152,7 +162,7 @@ async def test_flagged_text_withdraws_the_superseded_edition(store, monkeypatch)
     assert (await hybrid_search("পুরোনো সংস্করণ", top_k=5)).evidence == []
 
     calls = []
-    monkeypatch.setattr(published_index, "invalidate_indexes", lambda session: calls.append(1))
+    monkeypatch.setattr(versions, "invalidate_indexes", lambda session: calls.append(1))
     [again] = await run(store)
     assert again["status"] == "needs_text_review" and calls == []  # nothing rewritten
 
@@ -190,6 +200,11 @@ async def test_register_pinned_version_uses_its_reviewed_text(store, monkeypatch
     assert texts == ["পর্যালোচিত পাঠ: প্রেষণ মঞ্জুর করা যাবে।"]
     assert doc.text_sha256 == row["reviewed_text_sha256"] and doc.title == row["title"]
     assert access.classification == "public"  # register rows are public, as in ingest
+    metadata = DocumentMetadata(
+        id=doc.id, title=doc.title, agency=doc.agency, official_url=doc.official_url,
+        pdf_sha256=doc.sha256, local_filename=doc.local_filename, indexed_pages=[1],
+    )
+    assert source_pdf_bytes(metadata) == data
 
 
 @pytest.mark.asyncio
@@ -200,18 +215,33 @@ async def test_ingest_skips_a_superseded_register_row_and_keeps_published_docume
     record(old, status="published")
     record(new, page_text=page_text("নতুন সংস্করণ"), page_count=1)
     versions.publish("DOC-1", sha(new), actor="admin")
-    record(pdf("supplied"), document_id="DOC-2", status="published")
-    indexed_edition(pdf("supplied"), "সরবরাহকৃত নথি", document_id="DOC-2")
+    supplied = pdf("supplied")
+    record(supplied, document_id="DOC-2", status="published")
+    indexed_edition(supplied, "সরবরাহকৃত নথি", document_id="DOC-2")
     row = {"source_id": "DOC-1", "sha256": sha(old)}
     monkeypatch.setattr(embed_and_index, "read_manifest", lambda path: [row])
 
-    async def must_not_ingest(row):
-        raise AssertionError("A superseded register row was ingested.")
-
-    monkeypatch.setattr(embed_and_index, "ingest_row", must_not_ingest)
     result = await embed_and_index.run(store / "register.csv")
     assert result["purged"] == []
     assert result["ingested"] == [
         {"source_id": "DOC-1", "status": "superseded_by_published_version"}
     ]
     assert state("DOC-2")[1] == ["সরবরাহকৃত নথি"]
+
+
+@pytest.mark.asyncio
+async def test_repair_cannot_overwrite_a_newer_publication(store, monkeypatch):
+    old, new = pdf("legacy publication"), pdf("new publication")
+    record(old, status="published", page_text=page_text("Legacy approved text"), page_count=1)
+    record(new, page_text=page_text("New approved text"), page_count=1)
+    original = versions.reviewed_version_pages
+
+    def publish_while_preparing(version):
+        versions.publish("DOC-1", sha(new), actor="admin")
+        return original(version)
+
+    monkeypatch.setattr(published_index, "reviewed_version_pages", publish_while_preparing)
+    [result] = await run(store)
+    assert result["status"] == "publication_changed"
+    doc, texts, _ = state()
+    assert doc.sha256 == sha(new) and texts == ["New approved text"]

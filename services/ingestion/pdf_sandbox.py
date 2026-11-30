@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+from contextlib import ExitStack
 from pathlib import Path
 
 EXTRACTION_TIMEOUT_SECONDS = 180
@@ -160,14 +161,35 @@ def write_extraction(path: Path, output_dir: Path, expected_language=None, **opt
         options["selected_pages"] = sorted(options["selected_pages"])
     pdf = path.resolve(strict=True)
     native = sys.platform.startswith("linux")
-    with tempfile.TemporaryDirectory(prefix=".extract-", dir=output_dir) as temporary:
-        scratch = Path(temporary)
+    with ExitStack() as cleanup:
+        publish = Path(cleanup.enter_context(
+            tempfile.TemporaryDirectory(prefix=".extract-", dir=output_dir)
+        ))
+        scratch = publish
+        if native:
+            # Landlock cannot reliably read files or write outputs on Windows bind mounts.
+            # Copy bytes in the parent and keep the staged input outside the child's read/write
+            # area. Only validated artifacts are copied back onto the destination filesystem.
+            from services.ingestion.ocr_pipeline import MAX_PDF_BYTES
+
+            staging = Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix="pdf-job-")))
+            if not pdf.is_file():
+                raise ValueError("PDF extraction requires a regular input file.")
+            with pdf.open("rb") as stream:
+                data = stream.read(MAX_PDF_BYTES + 1)
+            if len(data) > MAX_PDF_BYTES:
+                raise ValueError("PDF exceeds the supported size limit.")
+            staged_pdf = staging / pdf.name
+            staged_pdf.write_bytes(data)
+            pdf = staged_pdf
+            scratch = staging / "output"
+            scratch.mkdir()
         request = scratch / "request.json"
         request.write_text(
             json.dumps(
                 {
                     "path": str(pdf) if native else f"/input/{pdf.name}",
-                    "output": temporary if native else "/job",
+                    "output": str(scratch) if native else "/job",
                     "language": expected_language,
                     "options": options,
                 }
@@ -188,6 +210,8 @@ def write_extraction(path: Path, output_dir: Path, expected_language=None, **opt
         for artifact in artifacts:
             _check_file(artifact, MAX_REPORT_BYTES)
         report = json.loads(artifacts[0].read_bytes())
+        if native:
+            artifacts = [Path(shutil.copyfile(path, publish / path.name)) for path in artifacts]
         for artifact in artifacts:
             artifact.replace(output_dir / artifact.name)
         return report
