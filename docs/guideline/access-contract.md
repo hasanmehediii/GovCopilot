@@ -254,7 +254,7 @@ Run `npm run auth:seed-demo` for staging and local runs (after `npm run db:migra
 - It exists only in test and staging data, never in the public corpus or the register.
 - Re-indexing the register (`embed_and_index`) removes it, because it is not a register row. Run the seed again after that.
 
-On `/sources`, a source administrator can load an indexed document by ID, review
+With `AUTH_MODE=required`, a source administrator can use `/sources` to load an indexed document by ID, review
 its classification and active grants, and save changes. The GET response has a nullable
 `classification` and an `updated_at` value (zero for an unclassified document).
 Send that value as `expected_updated_at` with PUT to receive `409 access_changed` if

@@ -35,7 +35,7 @@ export function DocumentAccessPanel() {
   const [pending, setPending] = useState<"load" | "save" | null>(null);
   const [error, setError] = useState<unknown>(null);
 
-  if (loading || !me || !canSee("/sources", me)) return null;
+  if (loading || me?.auth_mode !== "required" || !canSee("/sources", me)) return null;
 
   async function load(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

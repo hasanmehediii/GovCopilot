@@ -79,6 +79,8 @@ async def read_document_access(
     document_id: str = Path(pattern=r"^[A-Za-z0-9_-]{1,128}$"),
     _principal: access.Principal = require("source_admin"),
 ):
+    if get_settings().auth_mode != "required":
+        raise http_error(403, "forbidden", "Document access requires sign-in.")
     response.headers["Cache-Control"] = "no-store"
     try:
         return await asyncio.to_thread(access.get_document_access, document_id)

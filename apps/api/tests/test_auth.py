@@ -383,6 +383,17 @@ def test_permissions_editor_loads_current_grants_and_rejects_stale_edits(secured
     assert unclassified["classification"] is None and unclassified["updated_at"] == 0
 
 
+def test_permission_grants_are_private_when_auth_is_off(secured, monkeypatch):
+    client, _ = secured
+    with monkeypatch.context() as settings:
+        settings.setenv("AUTH_MODE", "off")
+        get_settings.cache_clear()
+        try:
+            assert client.get(f"/api/documents/{FIXTURE_ID}/access").status_code == 403
+        finally:
+            get_settings.cache_clear()
+
+
 # --- MCP scope (E4, D10) -------------------------------------------------------------
 
 
