@@ -3,6 +3,7 @@ name: govcopilot-staging
 
 x-staging-environment: &staging-environment
   ENVIRONMENT: staging
+  DATABASE_URL: ${STAGING_RUNTIME_DATABASE_URL:-postgresql+psycopg://govcopilot:${POSTGRES_PASSWORD:-}@db:5432/govcopilot}
   AUTH_MODE: required
   ENABLE_ACQUISITION_JOBS: "true"
   ACQUISITION_AUTO_DOWNLOAD_LIMIT: ${ACQUISITION_AUTO_DOWNLOAD_LIMIT:-5}
@@ -27,7 +28,9 @@ services:
   ollama:
     ports: !reset []
   migrate:
-    environment: *staging-environment
+    environment:
+      <<: *staging-environment
+      DATABASE_URL: ${STAGING_MIGRATION_DATABASE_URL:-postgresql+psycopg://govcopilot:${POSTGRES_PASSWORD:-}@db:5432/govcopilot}
     volumes: *staging-volumes
   mcp:
     environment: *staging-environment

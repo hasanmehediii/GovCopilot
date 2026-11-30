@@ -93,6 +93,16 @@ const en = {
     official: "Open official website (new tab)", text: "Searchable text on this page",
     excerpts: "These are selected passages. Use the PDF for the complete page and layout.",
   },
+  documentAccess: {
+    title: "Document access", id: "Document ID", load: "Load permissions", loading: "Loading permissions…",
+    classification: "Classification", select: "Select a classification", unclassified: "Unclassified",
+    classes: { public: "Public", internal: "Internal", restricted: "Restricted" },
+    offices: "Office IDs", users: "User IDs", format: "Separate IDs with commas or put one on each line.",
+    rules: "Internal documents can use office or user grants. Restricted documents require user grants.",
+    save: "Save permissions", saving: "Saving permissions…", saved: (id: string) => `Permissions saved for ${id}.`,
+    stale: "Permissions changed since you opened them. Load the document again to edit the updated permissions.",
+    unknownTarget: "Check the office and user IDs. At least one ID was not found.",
+  },
   sourceReview: {
     title: "Pending document review", refresh: "Refresh", loading: "Loading pending versions…",
     empty: "No documents are waiting for review.", candidate: "Open candidate PDF", previous: "Open previous PDF",
@@ -302,6 +312,16 @@ const bn: Messages = {
     openPdf: "সংরক্ষিত PDF নতুন ট্যাবে খুলুন", verified: "সংরক্ষিত PDF-এর চেকসাম ইনডেক্স করা সংস্করণের সঙ্গে মিলেছে। ছোট পর্দায় আলাদা ট্যাবে পড়া সুবিধাজনক হতে পারে।",
     official: "সরকারি ওয়েবসাইটে খুলুন (নতুন ট্যাব)", text: "এই পৃষ্ঠার অনুসন্ধানযোগ্য লেখা",
     excerpts: "এগুলো নির্বাচিত অংশ। সম্পূর্ণ পৃষ্ঠা ও বিন্যাসের জন্য PDF দেখুন।",
+  },
+  documentAccess: {
+    title: "নথি দেখার অনুমতি", id: "নথির আইডি", load: "অনুমতি দেখুন", loading: "অনুমতি আনা হচ্ছে…",
+    classification: "শ্রেণি", select: "একটি শ্রেণি বেছে নিন", unclassified: "শ্রেণি নির্ধারিত হয়নি",
+    classes: { public: "সর্বজনীন", internal: "দাপ্তরিক", restricted: "সীমিত" },
+    offices: "দপ্তরের আইডি", users: "ব্যবহারকারীর আইডি", format: "কমা দিয়ে আলাদা করুন অথবা প্রতি লাইনে একটি আইডি লিখুন।",
+    rules: "দাপ্তরিক নথির জন্য দপ্তর বা ব্যবহারকারীকে অনুমতি দেওয়া যায়। সীমিত নথির জন্য ব্যবহারকারীকে আলাদাভাবে অনুমতি দিতে হবে।",
+    save: "অনুমতি সংরক্ষণ করুন", saving: "অনুমতি সংরক্ষণ হচ্ছে…", saved: (id) => `${id} নথির অনুমতি সংরক্ষণ হয়েছে।`,
+    stale: "অনুমতি ইতিমধ্যে বদলেছে। সর্বশেষ অনুমতি দেখতে নথিটি আবার খুলুন।",
+    unknownTarget: "দপ্তর ও ব্যবহারকারীর আইডি যাচাই করুন। অন্তত একটি আইডি পাওয়া যায়নি।",
   },
   sourceReview: {
     title: "পর্যালোচনার অপেক্ষায় থাকা নথি", refresh: "তালিকা আবার আনুন", loading: "পর্যালোচনার তালিকা আনা হচ্ছে…",

@@ -358,6 +358,42 @@ def test_classifying_a_document_needs_source_admin_and_known_targets(secured):
     assert client.get(f"/api/documents/{UNCLASSIFIED_ID}").status_code == 404
 
 
+def test_permissions_editor_loads_current_grants_and_rejects_stale_edits(secured):
+    client, passwords = secured
+    path = f"/api/documents/{FIXTURE_ID}/access"
+    assert client.get(path).status_code == 401
+    login(client, passwords, "officer.b")
+    assert client.get(path).status_code == 403
+    login(client, passwords, "source.admin")
+    response = client.get(path)
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    current = response.json()
+    assert current["classification"] == "restricted" and current["user_ids"] == ["u-officer-b"]
+    assert client.get("/api/documents/not-a-document/access").status_code == 404
+
+    new = {"classification": "internal", "office_ids": ["mopa-admin"],
+           "expected_updated_at": current["updated_at"]}
+    assert client.put(path, json=new).status_code == 200
+    stale = client.put(path, json={**new, "classification": "public"})
+    assert stale.status_code == 409 and code(stale) == "access_changed"
+    latest = client.get(path).json()
+    assert latest["classification"] == "internal" and latest["office_ids"] == ["mopa-admin"]
+    assert latest["user_ids"] == []
+    unclassified = client.get(f"/api/documents/{UNCLASSIFIED_ID}/access").json()
+    assert unclassified["classification"] is None and unclassified["updated_at"] == 0
+
+
+def test_permission_grants_are_private_when_auth_is_off(secured, monkeypatch):
+    client, _ = secured
+    with monkeypatch.context() as settings:
+        settings.setenv("AUTH_MODE", "off")
+        get_settings.cache_clear()
+        try:
+            assert client.get(f"/api/documents/{FIXTURE_ID}/access").status_code == 403
+        finally:
+            get_settings.cache_clear()
+
+
 # --- MCP scope (E4, D10) -------------------------------------------------------------
 
 

@@ -25,6 +25,16 @@ ACQUISITION_MAX_DAILY=10
 ACQUISITION_AUTO_DOWNLOAD_LIMIT=5
 ```
 
+For separate PostgreSQL accounts, provision both roles in the staging database first.
+Set `STAGING_MIGRATION_DATABASE_URL` to the migration owner's DSN and
+`STAGING_RUNTIME_DATABASE_URL` to the non-owner login used by the API, MCP and
+acquisition worker. The migration role needs privileges to apply Alembic changes.
+The runtime role requires schema usage, access to the application's data tables and
+sequences, and read access to `alembic_version`. Keep schema ownership and DDL
+privileges with the migration role. Both DSNs must target the same database and
+schema. The disposable local rehearsal can omit both values to use the Compose
+database account.
+
 Open a PowerShell in the repository. Start the API, web and private MCP with the worker stopped. The overlay uses a separate Compose project and PostgreSQL volume. The web UI is on `http://127.0.0.1:13000`.
 
 ```powershell

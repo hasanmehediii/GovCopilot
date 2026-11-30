@@ -1,4 +1,5 @@
 import { AcquisitionWorkspace } from "@/components/acquisition-workspace";
+import { DocumentAccessPanel } from "@/components/document-access-panel";
 import { SourceReview } from "@/components/source-review";
 import { getMessages } from "@/lib/locale";
 
@@ -10,5 +11,6 @@ export default async function SourcesPage() {
     <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-500">{t.intro}</p>
     <AcquisitionWorkspace />
     <SourceReview />
+    <DocumentAccessPanel />
   </div>;
 }
