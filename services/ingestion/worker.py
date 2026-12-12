@@ -14,8 +14,8 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from services.common.config import ROOT, get_settings
 from services.ingestion import acquire, jobs, versions
 from services.ingestion.collector_lock import CollectorRuntimeError, collector_lock
+from services.ingestion.extraction_cache import write_extraction
 from services.ingestion.job_contracts import AcquisitionRequest
-from services.ingestion.pdf_sandbox import write_extraction
 from services.ingestion.source_registry import resolve
 
 logger = structlog.get_logger()
@@ -107,6 +107,8 @@ def process(job: dict) -> dict:
             workers=2,
         )
         result["extraction_status"] = report["status"]
+        result["extraction_reused"] = report.get("reused", False)
+        result["ocr_review_item_count"] = len(report.get("review_items") or [])
     if version is None:
         version = versions.record_download(
             result, site, request.pdf_url, actor=f"worker:{get_settings().worker_id}", root=ROOT
@@ -121,6 +123,8 @@ def process(job: dict) -> dict:
         "sha256": result["sha256"],
         "extraction_status": result["extraction_status"],
         "page_count": result["page_count"],
+        "extraction_reused": result.get("extraction_reused", False),
+        "ocr_review_item_count": result.get("ocr_review_item_count", 0),
         "verification_status": "pending_review" if pending else version["version"]["status"],
         "requires_human_review": pending,
     }

@@ -4,20 +4,26 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import subprocess
 import sys
 import unicodedata
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
 import pymupdf
 
+from services.ingestion.ocr_review import review_items
 from services.ingestion.stamp_signature_detector import analyze_page_stamps_and_signatures
 from services.ingestion.table_extractor import extract_page_with_table_awareness
 from services.ingestion.tesseract_ocr import (
     check_languages,
     recognize_image,
     render_page,
+    resolve_tessdata_dir,
+    tesseract_binary,
     two_pass_voting_ocr,
 )
 
@@ -25,6 +31,9 @@ MAX_PDF_BYTES = 20 * 1024 * 1024
 MAX_PAGES = 1000
 MAX_OCR_WORKERS = 16
 MAX_REPORT_BYTES = 64 * 1024 * 1024
+# Bump when extraction output changes, so cached reports of an unchanged PDF are redone.
+PIPELINE_VERSION = "2"
+OCR_ENGINE_MODE = 1
 
 
 def _chars(first: int, last: int) -> frozenset[str]:
@@ -142,6 +151,82 @@ def resolve_ocr_language(expected_language: str | None, native_text: str = "") -
     return "ben+eng"
 
 
+def tesseract_version() -> str | None:
+    """First line of `tesseract --version`, or None when Tesseract is not installed."""
+    try:
+        result = subprocess.run(
+            [tesseract_binary(), "--version"], capture_output=True, timeout=10, check=False
+        )
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return None
+    output = (result.stdout or result.stderr).decode("utf-8", errors="replace")
+    return output.splitlines()[0].strip() if output.strip() else None
+
+
+@lru_cache(maxsize=8)
+def _file_sha256(path: str, mtime_ns: int, size: int) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        while block := stream.read(1 << 20):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _default_tessdata_dir() -> Path | None:
+    """Where Tesseract looks without TESSDATA_PREFIX, from `tesseract --list-langs`."""
+    try:
+        result = subprocess.run(
+            [tesseract_binary(), "--list-langs"], capture_output=True, timeout=10, check=False
+        )
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return None
+    output = (result.stdout or result.stderr).decode("utf-8", errors="replace")
+    match = re.search(r'languages in "([^"]+)"', output)
+    return Path(match.group(1)) if match else None
+
+
+def tessdata_models() -> dict | None:
+    """SHA-256 of the ben/eng models Tesseract will load, or None when they cannot be read.
+
+    A swapped model (fast to best, a retrained ben) changes OCR output while the binary
+    stays the same, so it belongs in the extraction profile.
+    """
+    directory = resolve_tessdata_dir()
+    directory = Path(directory) if directory else _default_tessdata_dir()
+    if directory is None:
+        return None
+    models = {}
+    for language in ("ben", "eng"):
+        model = directory / f"{language}.traineddata"
+        try:
+            stat = model.stat()
+            models[language] = _file_sha256(str(model), stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            return None
+    return models
+
+
+def extraction_profile(
+    expected_language: str | None, ocr: str, dpi: int, enable_two_pass: bool
+) -> dict:
+    """Everything besides the PDF bytes that decides the extracted text."""
+    return {
+        "pipeline_version": PIPELINE_VERSION,
+        "expected_language": expected_language,
+        "ocr_mode": ocr,
+        "dpi": dpi if ocr != "off" else None,
+        "two_pass": enable_two_pass if ocr != "off" else False,
+        "oem": OCR_ENGINE_MODE if ocr != "off" else None,
+        "tesseract": tesseract_version() if ocr != "off" else None,
+        "tessdata": tessdata_models() if ocr != "off" else None,
+        "pymupdf": pymupdf.VersionBind,
+    }
+
+
+def profile_sha256(profile: dict) -> str:
+    return hashlib.sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest()
+
+
 def default_ocr_workers() -> int:
     # Containers can report more CPUs than their quota allows, so stay conservative.
     return min(4, os.cpu_count() or 1)
@@ -169,6 +254,9 @@ def apply_ocr(
         diagnostics = text_diagnostics(recognized["text"], expected_language)
         if recognized.get("mean_confidence", 100) < 65:
             diagnostics["warnings"].append("low_ocr_confidence_review")
+        flagged = review_items(recognized.get("tokens") or [], entry["page"], dpi)
+        if flagged:
+            diagnostics["warnings"].append("ocr_value_review")
         doc_page = document[entry["page"] - 1]
         stamp_sig = analyze_page_stamps_and_signatures(doc_page)
         detected_script = detect_page_script(recognized["text"])
@@ -186,7 +274,21 @@ def apply_ocr(
             "stamps": stamp_sig["stamps"],
             "has_signature": stamp_sig["has_signature"],
             "signatures": stamp_sig["signatures"],
-            "ocr": {key: value for key, value in recognized.items() if key != "text"},
+            "ocr": {
+                key: value
+                for key, value in recognized.items()
+                if key not in {"text", "tokens", "raw_text", "normalized_text"}
+            },
+            "ocr_settings": {
+                "engine": "tesseract",
+                "language": recognized.get("language"),
+                "dpi": dpi,
+                "psm": recognized.get("psm"),
+                "oem": OCR_ENGINE_MODE,
+                "two_pass": enable_two_pass,
+                "table_cells": recognized.get("psm") is None,
+            },
+            "review_items": flagged,
             "text": recognized["text"],
             "raw_text": raw_text,
             "raw_ocr_text": raw_text,
@@ -238,7 +340,7 @@ def apply_ocr(
                 running.append(
                     (
                         index,
-                        pool.submit(ocr_fn, image, language=lang, dpi=dpi),
+                        pool.submit(ocr_fn, image, language=lang, dpi=dpi, detailed=True),
                     )
                 )
         while running:
@@ -344,6 +446,7 @@ def inspect_pdf(
         else ("needs_review" if empty or damaged else "extracted")
     )
     ocr_pages = [page["page"] for page in pages if page["extraction_method"] == "ocr"]
+    flagged = [item for page in pages for item in page.get("review_items", [])]
     if ocr_pages and status == "extracted":
         status = "needs_review"
     partial = len(pages) != page_count
@@ -361,6 +464,8 @@ def inspect_pdf(
         "ocr_mode": ocr,
         "ocr_pages": ocr_pages,
         "requires_human_review": bool(ocr_pages) or status != "extracted",
+        "review_items": flagged,
+        "extraction_profile": extraction_profile(expected_language, ocr, dpi, enable_two_pass),
         "expected_language": expected_language,
         "quality_note": "Heuristics only; manually check Bengali glyphs and reading order.",
         "pages": pages,
