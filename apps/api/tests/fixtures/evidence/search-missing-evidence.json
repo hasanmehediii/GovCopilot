@@ -1,0 +1,13 @@
+{
+  "request": "GET /api/search?q=নৌকা বাইচ প্রতিযোগিতার পুরস্কার কী?",
+  "status": 200,
+  "body": {
+    "evidence": [],
+    "mode": "lexical",
+    "warnings": [],
+    "diagnostic_codes": [],
+    "versions": {
+      "retrieval": "<retrieval>"
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "request": "POST /api/ask {\"question\": \"বৈদেশিক প্রশিক্ষণ ভাতার দাবি কত দিনের মধ্যে দাখিল করতে হবে?\"}",
+  "status": 200,
+  "body": {
+    "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+    "status": "model_unavailable",
+    "language": "bn",
+    "citations": [],
+    "evidence": [
+      {
+        "chunk_id": "3ea0bf8ec7eb6bfd6b1b8b7b4eeec6e861c4ca782adbab3c5bbe9dcf50b41560",
+        "document_id": "HELD-BACK-1",
+        "title": "সরকারি কর্মচারী প্রশিক্ষণ বিধিমালা",
+        "agency": "test",
+        "page": 2,
+        "text": "৫। বৈদেশিক প্রশিক্ষণ ভাতা।\n(১) প্রশিক্ষণ শেষ হওয়ার ৩০ (ত্রিশ) দিনের মধ্যে কর্মচারী ভাতার দাবি দাখিল করিবেন। তবে, মন্ত্রণালয় অনুমোদন করিলে এই সময়সীমা ১৫ দিন বৃদ্ধি করা যাইবে।",
+        "official_url": "about:blank",
+        "score": 0.01639344262295082,
+        "retrieval_methods": [
+          "lexical"
+        ],
+        "pdf_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "reviewed_text_sha256": null,
+        "section": null,
+        "quote": "(১) প্রশিক্ষণ শেষ হওয়ার ৩০ (ত্রিশ) দিনের মধ্যে কর্মচারী ভাতার দাবি দাখিল করিবেন। তবে, মন্ত্রণালয় অনুমোদন করিলে এই সময়সীমা ১৫ দিন বৃদ্ধি করা যাইবে।",
+        "applicability": "no_mapping",
+        "editions": []
+      },
+      {
+        "chunk_id": "ff916936f7ba0113caede3b7672841829c820052289afba17367ff3ba08b2b20",
+        "document_id": "HELD-BACK-1",
+        "title": "সরকারি কর্মচারী প্রশিক্ষণ বিধিমালা",
+        "agency": "test",
+        "page": 3,
+        "text": "৬। প্রতিবেদন দাখিল। প্রশিক্ষণ শেষে কর্মচারী লিখিত প্রতিবেদন জমা দিবেন।",
+        "official_url": "about:blank",
+        "score": 0.016129032258064516,
+        "retrieval_methods": [
+          "lexical"
+        ],
+        "pdf_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "reviewed_text_sha256": null,
+        "section": null,
+        "quote": "প্রতিবেদন দাখিল।",
+        "applicability": "no_mapping",
+        "editions": []
+      },
+      {
+        "chunk_id": "02b5fc121c3af45761b2e12e00617711c1348f41affaeb5da53021b19ecd3db9",
+        "document_id": "HELD-BACK-1",
+        "title": "সরকারি কর্মচারী প্রশিক্ষণ বিধিমালা",
+        "agency": "test",
+        "page": 1,
+        "text": "সরকারি কর্মচারী প্রশিক্ষণ বিধিমালা। প্রথম অধ্যায়: সংজ্ঞা ও প্রয়োগ।",
+        "official_url": "about:blank",
+        "score": 0.015873015873015872,
+        "retrieval_methods": [
+          "lexical"
+        ],
+        "pdf_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "reviewed_text_sha256": null,
+        "section": null,
+        "quote": "সরকারি কর্মচারী প্রশিক্ষণ বিধিমালা।",
+        "applicability": "no_mapping",
+        "editions": []
+      }
+    ],
+    "warnings": [],
+    "trace_id": "<trace-id>",
+    "trace": [
+      {
+        "action": "retrieve_via_mcp",
+        "duration_ms": "<duration_ms>",
+        "result_count": 3,
+        "status": "lexical"
+      },
+      {
+        "action": "answer_with_citations",
+        "duration_ms": "<duration_ms>",
+        "result_count": 0,
+        "status": "model_unavailable"
+      }
+    ],
+    "diagnostic_codes": [
+      "model_transport_error"
+    ],
+    "generation_attempts": 1,
+    "versions": {
+      "answer_model": "<answer_model>",
+      "answer_model_revision": "<answer_model_revision>",
+      "answer_provider": "<answer_provider>",
+      "dependency_lock_sha256": "<dependency_lock_sha256>",
+      "edition_map_sha256": "<edition_map_sha256>",
+      "generation_config_sha256": "<generation_config_sha256>",
+      "pipeline": "<pipeline>",
+      "prompt_sha256": "<prompt_sha256>",
+      "retrieval": "<retrieval>",
+      "runtime_source_sha256": "<runtime_source_sha256>"
+    }
+  }
+}
