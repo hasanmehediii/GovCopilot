@@ -35,6 +35,18 @@ privileges with the migration role. Both DSNs must target the same database and
 schema. The disposable local rehearsal can omit both values to use the Compose
 database account.
 
+Also set `STAGING_RUNTIME_DB_ROLE` to the runtime login's role name. After
+`alembic upgrade`, the staging `migrate` service runs
+`python -m services.ops.db_roles grant --role <runtime role>` as the migration role. It
+grants schema usage, `SELECT, INSERT, UPDATE, DELETE` on every table, sequence usage and
+read-only `alembic_version`, and sets default privileges so tables that later migrations
+create (for example `section_explanations` in `0009`) are covered without a manual grant.
+Before the API, MCP and worker start, the `db-grants-check` service runs
+`python -m services.ops.db_roles check` as the runtime role. If any table or sequence is
+unreachable, it fails and lists each one. Leave `STAGING_RUNTIME_DB_ROLE` empty
+when both DSNs use the same account. For a database restored from backup, run the `grant`
+command once against the restored database before starting the services.
+
 Open a PowerShell in the repository. Start the API, web and private MCP with the worker stopped. The overlay uses a separate Compose project and PostgreSQL volume. The web UI is on `http://127.0.0.1:13000`.
 
 ```powershell
