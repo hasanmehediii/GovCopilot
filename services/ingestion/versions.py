@@ -380,9 +380,32 @@ def review_queue(limit: int = 100) -> list[dict]:
             )
         ).all()) if pending else {}
         return [
-            {**view(item), "previous_version": published.get(item.document_id)}
+            {
+                **view(item),
+                "previous_version": published.get(item.document_id),
+                "ocr_review_items": ocr_review_items(item.text_path),
+            }
             for item in pending
         ]
+
+
+def ocr_review_items(text_path: str | None) -> list[dict]:
+    """Low-confidence OCR numbers, dates and exception words a reviewer checks first.
+
+    Page text written before review items existed simply has none.
+    """
+    if not text_path:
+        return []
+    try:
+        lines = read_object(text_path).splitlines()
+        return [
+            item
+            for line in lines
+            for item in (json.loads(line).get("review_items") or [])
+            if isinstance(item, dict)
+        ]
+    except (VersionError, ValueError, AttributeError):
+        return []
 
 
 def version_pdf(document_id: str, sha256: str, statuses=READER_STATUSES) -> bytes:
@@ -489,7 +512,7 @@ def submit(args) -> dict:
     """Record an operator-submitted document with its provenance (pending review)."""
     from datetime import date, datetime, timezone
 
-    from services.ingestion.pdf_sandbox import write_extraction
+    from services.ingestion.extraction_cache import write_extraction
     from services.ingestion.source_registry import resolve
 
     source = resolve(args.source, collectable=False)

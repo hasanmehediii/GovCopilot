@@ -19,8 +19,8 @@ import httpx
 from services.common.config import ROOT
 from services.ingestion.collector_lock import collector_lock
 from services.ingestion.csv_safety import csv_cell, decode_identity
+from services.ingestion.extraction_cache import write_extraction
 from services.ingestion.ocr_pipeline import MAX_PDF_BYTES
-from services.ingestion.pdf_sandbox import write_extraction
 from services.ingestion.source_policy import (
     SourceSite,
     attachment_url,
