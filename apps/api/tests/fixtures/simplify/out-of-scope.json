@@ -1,0 +1,11 @@
+{
+  "request": "POST /api/simplify {\"document_id\": \"DEMO-RESTRICTED-B\", ...}",
+  "status": 404,
+  "body": {
+    "error": {
+      "message": "Indexed document not found.",
+      "trace_id": "<trace-id>",
+      "code": "document_not_found"
+    }
+  }
+}

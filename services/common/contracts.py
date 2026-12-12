@@ -117,3 +117,72 @@ class AskResponse(BaseModel):
     diagnostic_codes: list[str] = Field(default_factory=list)
     generation_attempts: int = Field(default=0, ge=0, le=2)
     versions: dict[str, str] = Field(default_factory=dict)
+
+
+# --- Simplify (WORK_ALLOCATION Sojib item 3; contract: docs/guideline/simplify-contract.md) ---
+
+VERSION_PATTERN = r"^[0-9a-f]{64}$"
+
+
+class SimplifyRequest(BaseModel):
+    """One section of one document version, explained in one language."""
+
+    document_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")
+    # The PDF SHA-256 a citation carries (`Evidence.pdf_sha256`).
+    version: str = Field(pattern=VERSION_PATTERN)
+    # A section label or number as search returns it: "৭.২ উচ্চশিক্ষার ক্ষেত্রে" or "7.2".
+    section: str = Field(min_length=1, max_length=160)
+    # The cited page: the section is the one open on this page.
+    page: int = Field(ge=1, le=1000)
+    language: Literal["bn", "en"] = "bn"
+
+
+class SectionPage(BaseModel):
+    page: int = Field(ge=1)
+    text: str
+
+
+class SimplifyStatement(BaseModel):
+    text: str
+    kind: Literal["rule", "condition", "exception", "deadline", "amount"]
+    # Verbatim span of `source_pages[].text` on `page`.
+    quote: str
+    page: int = Field(ge=1)
+    chunk_id: str | None = None
+
+
+class ExplanationInfo(BaseModel):
+    id: int
+    revision: int = Field(ge=1)
+    review_status: Literal["draft", "reviewed", "rejected"]
+    reviewed_by: str | None = None
+    reviewed_at: float | None = None
+
+
+class SimplifyResponse(BaseModel):
+    # reviewed: a reviewer approved these statements for this exact source text.
+    # generated: a validated draft no one has reviewed yet.
+    # model_unavailable / invalid_output: no statements; read `source_pages`.
+    status: Literal["reviewed", "generated", "model_unavailable", "invalid_output"]
+    language: Literal["bn", "en"]
+    document_id: str
+    version: str
+    title: str
+    section: str
+    source_pages: list[SectionPage]
+    source_sha256: str
+    truncated: bool = False
+    statements: list[SimplifyStatement] = Field(default_factory=list)
+    explanation: ExplanationInfo | None = None
+    applicability: Literal["no_mapping", "amending", "superseded", "amended", "unresolved"] = (
+        "no_mapping"
+    )
+    editions: list[EditionLink] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    diagnostic_codes: list[str] = Field(default_factory=list)
+    versions: dict[str, str] = Field(default_factory=dict)
+    trace_id: str = ""
+
+
+class ExplanationReview(BaseModel):
+    decision: Literal["approve", "reject"]

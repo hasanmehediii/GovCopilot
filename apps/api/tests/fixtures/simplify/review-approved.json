@@ -1,0 +1,11 @@
+{
+  "request": "POST /api/simplify/explanations/2/review {\"decision\": \"approve\"} (reviewer.a)",
+  "status": 200,
+  "body": {
+    "id": 2,
+    "revision": 1,
+    "review_status": "reviewed",
+    "reviewed_by": "u-reviewer-a",
+    "reviewed_at": "<unix-time>"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "request": "POST /api/simplify (language en; generation off or timed out)",
+  "status": 200,
+  "body": {
+    "status": "model_unavailable",
+    "language": "en",
+    "document_id": "ORIG",
+    "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "title": "ORIG নীতিমালা",
+    "section": "৭.২ উচ্চশিক্ষার ক্ষেত্রে",
+    "source_pages": [
+      {
+        "page": 1,
+        "text": "৭.২ উচ্চশিক্ষার ক্ষেত্রে\nপিএইচ.ডি অর্জনের ক্ষেত্রে সর্বোচ্চ বয়সসীমা হবে ৪৫ বছর।"
+      },
+      {
+        "page": 2,
+        "text": "কর্মকালীন উচ্চশিক্ষা গ্রহণের ক্ষেত্রে এ বয়সসীমা হবে ৫০ বছর।"
+      }
+    ],
+    "source_sha256": "29e18f0303e9b00995851be32162332849e939082d8494f69ce6fd0b2dc60306",
+    "truncated": false,
+    "statements": [],
+    "explanation": null,
+    "applicability": "superseded",
+    "editions": [
+      {
+        "relation": "amended_by",
+        "document_id": "AMND",
+        "title": "AMND নীতিমালা",
+        "section": "ii",
+        "page": 1,
+        "chunk_id": null,
+        "change": "replaced",
+        "review_status": "approved",
+        "effective_on": "2026-01-18"
+      }
+    ],
+    "warnings": [],
+    "diagnostic_codes": [
+      "generation_disabled"
+    ],
+    "versions": {
+      "pipeline": "<pipeline>",
+      "source_sha256": "<source_sha256>",
+      "generator_sha256": "<generator_sha256>",
+      "answer_provider": "ollama",
+      "answer_model": "<answer_model>",
+      "edition_map_sha256": "<edition_map_sha256>"
+    },
+    "trace_id": "<trace-id>"
+  }
+}
