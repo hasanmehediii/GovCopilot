@@ -263,7 +263,8 @@ async def hybrid_search(
     if settings.enable_reranker and selective:
         versions["reranker_policy"] = "selective"
     if settings.enable_reranker and evidence and selective and first_stage_agrees(evidence):
-        diagnostics.append("reranker_skipped_agreement")
+        # Not "reranker_": that prefix means the reranker failed (see the warning below).
+        diagnostics.append("rerank_skipped_agreement")
     elif settings.enable_reranker and evidence:
         try:
             # A failed or timed-out worker must not mutate the evidence used by generation.

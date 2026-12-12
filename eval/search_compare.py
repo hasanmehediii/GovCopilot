@@ -13,6 +13,9 @@ reranker are unavailable the case is `degraded`, and a mode with no clean case i
 
 Hybrid and rerank modes need the embedding model and the pinned reranker
 (ENABLE_EMBEDDINGS, EMBEDDING_*, RERANKER_REVISION); run them on the GPU host.
+
+Run it only against a local or eval database, never staging or production: it searches
+every document with no user scope, and its report lists document IDs and pages.
 """
 
 import argparse

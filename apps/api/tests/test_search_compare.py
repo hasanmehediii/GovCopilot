@@ -60,9 +60,27 @@ async def test_selective_policy_skips_the_reranker_only_on_agreement(
     monkeypatch.setattr(retriever, "rerank", rerank)
     result = await retriever.hybrid_search("training")
     assert bool(calls) is reranked and ("reranker" in result.versions) is reranked
-    assert ("reranker_skipped_agreement" in result.diagnostic_codes) is (not reranked)
+    assert ("rerank_skipped_agreement" in result.diagnostic_codes) is (not reranked)
     assert ("reranker_policy" in result.versions) is (policy == "selective")
     assert not result.warnings
+
+
+async def test_always_policy_never_consults_agreement(monkeypatch):
+    """The default keeps the pre-policy path: rerank, no policy key, no skip code."""
+    settings = get_settings()
+    settings.enable_reranker, settings.reranker_policy = True, "always"
+    settings.enable_embeddings = False
+    monkeypatch.setattr(retriever, "retrieve", lambda *args, **kw: agreed())
+    monkeypatch.setattr(retriever, "rerank", lambda query, items: list(reversed(items)))
+
+    def consulted(evidence):
+        raise AssertionError("always must not check first-stage agreement")
+
+    monkeypatch.setattr(retriever, "first_stage_agrees", consulted)
+    result = await retriever.hybrid_search("training")
+    assert [item.page for item in result.evidence] == [3, 2]
+    assert "reranker_policy" not in result.versions and "reranker" in result.versions
+    assert not any(code.startswith("rerank") for code in result.diagnostic_codes)
 
 
 @pytest.fixture
