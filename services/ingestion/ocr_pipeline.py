@@ -4,11 +4,13 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import unicodedata
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
 import pymupdf
@@ -20,6 +22,7 @@ from services.ingestion.tesseract_ocr import (
     check_languages,
     recognize_image,
     render_page,
+    resolve_tessdata_dir,
     tesseract_binary,
     two_pass_voting_ocr,
 )
@@ -160,6 +163,49 @@ def tesseract_version() -> str | None:
     return output.splitlines()[0].strip() if output.strip() else None
 
 
+@lru_cache(maxsize=8)
+def _file_sha256(path: str, mtime_ns: int, size: int) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        while block := stream.read(1 << 20):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _default_tessdata_dir() -> Path | None:
+    """Where Tesseract looks without TESSDATA_PREFIX, from `tesseract --list-langs`."""
+    try:
+        result = subprocess.run(
+            [tesseract_binary(), "--list-langs"], capture_output=True, timeout=10, check=False
+        )
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return None
+    output = (result.stdout or result.stderr).decode("utf-8", errors="replace")
+    match = re.search(r'languages in "([^"]+)"', output)
+    return Path(match.group(1)) if match else None
+
+
+def tessdata_models() -> dict | None:
+    """SHA-256 of the ben/eng models Tesseract will load, or None when they cannot be read.
+
+    A swapped model (fast to best, a retrained ben) changes OCR output while the binary
+    stays the same, so it belongs in the extraction profile.
+    """
+    directory = resolve_tessdata_dir()
+    directory = Path(directory) if directory else _default_tessdata_dir()
+    if directory is None:
+        return None
+    models = {}
+    for language in ("ben", "eng"):
+        model = directory / f"{language}.traineddata"
+        try:
+            stat = model.stat()
+            models[language] = _file_sha256(str(model), stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            return None
+    return models
+
+
 def extraction_profile(
     expected_language: str | None, ocr: str, dpi: int, enable_two_pass: bool
 ) -> dict:
@@ -172,6 +218,7 @@ def extraction_profile(
         "two_pass": enable_two_pass if ocr != "off" else False,
         "oem": OCR_ENGINE_MODE if ocr != "off" else None,
         "tesseract": tesseract_version() if ocr != "off" else None,
+        "tessdata": tessdata_models() if ocr != "off" else None,
         "pymupdf": pymupdf.VersionBind,
     }
 

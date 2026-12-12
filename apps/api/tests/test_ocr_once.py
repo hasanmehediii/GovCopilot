@@ -6,13 +6,14 @@ The real pages they stand for are listed in tests/fixtures/ocr/README.md.
 """
 
 import json
+from types import SimpleNamespace
 
 import pymupdf
 import pytest
 
 import services.ingestion.extraction_cache as cache
 import services.ingestion.ocr_pipeline as pipeline
-from services.ingestion import pdf_sandbox, versions
+from services.ingestion import pdf_sandbox, versions, worker
 from services.ingestion.ocr_review import LOW_CONFIDENCE, review_items
 
 READABLE = "The officer may claim the training allowance within thirty days of completion."
@@ -90,6 +91,7 @@ def fake_ocr(monkeypatch, tokens=scanned_tokens):
     monkeypatch.setattr(pipeline, "render_page", lambda page, dpi: b"image")
     monkeypatch.setattr(pipeline, "recognize_image", recognize)
     monkeypatch.setattr(pipeline, "tesseract_version", lambda: "tesseract 5.5.0")
+    monkeypatch.setattr(pipeline, "tessdata_models", lambda: {"ben": "a" * 64, "eng": "b" * 64})
     return calls
 
 
@@ -224,10 +226,57 @@ def test_a_changed_pdf_or_profile_extracts_again(tmp_path, monkeypatch, unsandbo
     assert cache.write_extraction(path, output, "en", ocr="auto")["reused"] is False
     monkeypatch.setattr(pipeline, "PIPELINE_VERSION", "test-next")
     assert cache.write_extraction(path, output, "en", ocr="auto")["reused"] is False
+    # A swapped ben model (fast to best, retrained) with the same Tesseract binary.
+    monkeypatch.setattr(pipeline, "tessdata_models", lambda: {"ben": "c" * 64, "eng": "b" * 64})
+    assert cache.write_extraction(path, output, "en", ocr="auto")["reused"] is False
     changed = tmp_path / "changed.pdf"
     readable_pdf(changed)
     assert cache.write_extraction(changed, output, "en", ocr="auto")["reused"] is False
-    assert len(unsandboxed) == 6 and len(calls) == 5
+    assert len(unsandboxed) == 7 and len(calls) == 6
+
+
+@pytest.mark.parametrize("unknown", ["tesseract_version", "tessdata_models"])
+def test_an_unknown_ocr_setup_never_uses_the_cache(tmp_path, monkeypatch, unsandboxed, unknown):
+    path = tmp_path / "doc.pdf"
+    scanned_pdf(path)
+    fake_ocr(monkeypatch)
+    monkeypatch.setattr(pipeline, unknown, lambda: None)
+    output = tmp_path / "processed"
+    assert cache.write_extraction(path, output, "en", ocr="auto")["reused"] is False
+    assert cache.write_extraction(path, output, "en", ocr="auto")["reused"] is False
+    assert len(unsandboxed) == 2 and list((tmp_path / "objects").rglob("*.json")) == []
+
+
+def test_worker_reports_reuse_and_review_item_count(tmp_path, monkeypatch, unsandboxed):
+    """worker.process runs OCR through the cache: a second version of the same bytes reuses it."""
+    raw = tmp_path / "data/raw"
+    raw.mkdir(parents=True)
+    scanned_pdf(raw / "first.pdf")
+    (raw / "second.pdf").write_bytes((raw / "first.pdf").read_bytes())
+    calls = fake_ocr(monkeypatch)
+    monkeypatch.setattr(worker, "ROOT", tmp_path)
+    monkeypatch.setattr(worker, "resolve", lambda site: SimpleNamespace(id=site))
+    monkeypatch.setattr(worker.jobs, "update_stage", lambda job_id, stage: None)
+    monkeypatch.setattr(worker.versions, "recorded_download", lambda source_id, sha: None)
+    monkeypatch.setattr(worker.versions, "record_download", lambda *args, **kw: {
+        "outcome": "created", "version": {"version": 1, "status": "pending"}})
+
+    def download(http, site, page_url, pdf_url, source_id, root, progress):
+        return {"source_id": source_id, "local_filename": f"{source_id}.pdf",
+                "sha256": "0" * 64, "extraction_status": "extracted", "page_count": 1}
+
+    monkeypatch.setattr(worker.acquire, "download", download)
+
+    def job(source_id):
+        return {"id": f"job-{source_id}", "request": {
+            "kind": "download", "site": "mopa", "source_id": source_id, "run_ocr": True,
+            "source_page_url": "https://mopa.gov.bd/site/page/x",
+            "pdf_url": f"https://mopa.gov.bd/files/{source_id}.pdf"}}
+
+    first, second = worker.process(job("first")), worker.process(job("second"))
+    assert first["extraction_reused"] is False and second["extraction_reused"] is True
+    assert first["ocr_review_item_count"] == second["ocr_review_item_count"] >= 1
+    assert unsandboxed == ["first.pdf"] and len(calls) == 1
 
 
 def test_previews_and_damaged_saved_reports_are_never_reused(tmp_path, monkeypatch, unsandboxed):
@@ -281,3 +330,4 @@ def test_real_tesseract_reads_the_scanned_fixture(tmp_path):
     assert page["extraction_method"] == "ocr" and "unless" in page["text"]
     assert page["ocr_settings"]["psm"] == 3 and page["ocr"]["mean_confidence"] > 0
     assert report["extraction_profile"]["tesseract"].startswith("tesseract")
+    assert set(report["extraction_profile"]["tessdata"]) == {"ben", "eng"}

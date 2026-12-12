@@ -1,18 +1,26 @@
 """Extract each PDF version once per extraction profile.
 
 The PDF's SHA-256 plus a digest of the extraction profile (pipeline version, language, OCR
-mode, DPI, Tesseract and PyMuPDF versions) name a saved report in the object store. A repeat
+mode, DPI, Tesseract and PyMuPDF versions, the ben/eng model hashes) name a saved report in
+the object store. A repeat
 download, a backfill or a resubmission of the same bytes reuses that report instead of
 rendering and OCR-ing every page again. A changed profile (new Tesseract, new pipeline
 version) misses the cache, so improved extraction is never hidden behind an old result.
 
-Only complete extractions are saved: page previews (selected_pages) always run.
+Only complete extractions are saved: page previews (selected_pages) always run. When OCR
+may run but the Tesseract version or models cannot be read, the cache is not used at all.
+
+Known limit: with the Docker sandbox on macOS or Windows the container's Tesseract and
+PyMuPDF can differ from the host's. The report is then never saved (logged as
+`extraction_cache_profile_mismatch`), which costs speed only, never correctness.
 """
 
 import hashlib
 import json
 import os
 from pathlib import Path
+
+import structlog
 
 from services.common.config import get_settings
 from services.ingestion import pdf_sandbox
@@ -22,6 +30,8 @@ from services.ingestion.ocr_pipeline import (
     extraction_profile,
     profile_sha256,
 )
+
+logger = structlog.get_logger()
 
 
 def _cache_path(pdf_sha256: str, profile_digest: str) -> Path:
@@ -105,6 +115,11 @@ def write_extraction(
         options.get("dpi", 300),
         options.get("enable_two_pass", False),
     )
+    if profile["ocr_mode"] != "off" and (profile["tesseract"] is None
+                                         or profile["tessdata"] is None):
+        # An unknown OCR setup must neither reuse nor name a saved report.
+        return {**pdf_sandbox.write_extraction(path, output_dir, expected_language, **options),
+                "reused": False}
     cache = _cache_path(pdf_sha256, profile_sha256(profile))
     if (saved := _load(cache, pdf_sha256, profile)) is not None:
         if progress := options.get("progress"):
@@ -117,4 +132,11 @@ def write_extraction(
     # means this report does not belong under this key.
     if report.get("sha256") == pdf_sha256 and report.get("extraction_profile") == profile:
         _save(cache, report)
+    elif not report.get("partial"):
+        child = report.get("extraction_profile") or {}
+        logger.info(
+            "extraction_cache_profile_mismatch",
+            keys=sorted(key for key in profile.keys() | child.keys()
+                        if profile.get(key) != child.get(key)),
+        )
     return {**report, "reused": False}
