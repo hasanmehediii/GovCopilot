@@ -31,6 +31,19 @@ The local candidate used `c21d5b33c5e2cae91b351b3f0665c448444faac4` plus the sta
 | Access and audit | The officer got 403 for jobs and audit, and 404 for the fictional restricted document. The operator verified the restored audit chain. |
 | Evidence-only path | Ask returned four passages for the partial-scholarship question, from `MOPA-001` pages 1 and 2, with `generation_disabled` and zero generation attempts. Original policy page 13 and amendment page 2 both opened through the API. |
 
+## Second-member handoff rehearsal
+
+Akram ran the refresh and recovery from the written steps on 13 December 2026 (Asia/Dhaka) to meet the handoff acceptance criterion. He used his own machine, the `dev` head `21c32db`, a copy of the local SQLite database and separate source and restore directories. This was a SQLite rehearsal through FastAPI's test client and a separate MCP process. It did not go through the Docker web proxy.
+
+| Check | Observed result |
+| --- | --- |
+| Migration and backup | The copy migrated from schema `0008` to `0009` (`section_explanations`). `npm run db:backup` wrote `20261212T190845Z-akram-recovery-rehearsal` with 6 version objects and none missing. |
+| Restore into an empty environment | `db:restore` took 2.55 s. Counts matched (6 documents, 136 chunks, 6 versions, 1 job). The audit chain was valid and anchored (97 events), and all 6 PDFs were copied and passed the digest check. |
+| Restored reads and access | After `seed_demo`, Officer A downloaded all six versioned PDFs and each SHA-256 matched. On the restricted fixture, Officer A got 404 and Officer B's grant gave 200. The officer got 403 for audit and acquisition jobs. The operator's `audit/verify` returned valid, 108 events, anchored. The checks took 4.1 s. |
+| Refresh | `staging_refresh enqueue --source mopa --max-pages 12` and `worker --once` succeeded on the first attempt in 14.7 s. The job visited 12 pages and found 70 candidates (65 unknown), with 71 pages beyond the budget, the same as the 29 November run. Status showed zero active jobs and zero failures. |
+
+Gaps in the written steps found during the run: `staging_refresh` requires `ENVIRONMENT=staging` and `AUTH_MODE=required` even outside Compose. `audit/verify` returns 503 until MCP is running. A test client must use an allowed host such as `127.0.0.1`. The PostgreSQL role split now has a grant step and a startup check ([#102](https://github.com/hasanmehediii/GovCopilot/issues/102)). The Docker/PostgreSQL restore by a second member is still pending.
+
 ## Source review before officer use
 
 MoPA published a clarification on 1 July 2026 that explicitly references amendment item vi. The signed attachment contains additional conditions and exclusions concerning partial scholarships. The staged corpus predates that clarification. Treat the partial-scholarship result as a historical retrieval check and hold the current-rule scenario until Nafisha or the ministry's reviewer confirms the attachment, applicability and permission to store and display it, then updates the edition mapping and evaluation. [Official notice and attachment](https://mopa.gov.bd/pages/go-ultimates/6a452f6821d7ab18347994d7)
