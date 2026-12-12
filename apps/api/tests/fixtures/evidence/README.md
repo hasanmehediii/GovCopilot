@@ -4,11 +4,17 @@ Real `/api/search` and `/api/ask` responses from `apps/api/tests/test_evidence_h
 Rabbani's Ask workspace and source viewer.
 - Trace IDs, durations and version digests are replaced by placeholders. Everything else is
   exactly what the API returns.
-- CI checks them against the API, so they cannot drift silently.
+- CI checks them against the API, so they cannot drift silently. Regenerating is refused
+  when `CI` is set.
 - If the contract changes on purpose, regenerate them with
   `UPDATE_EVIDENCE_FIXTURES=1 pytest apps/api/tests/test_evidence_handoff.py -k fixtures`.
 
 The document is synthetic and held back: it is in no development or evaluation set.
+
+The fixtures are recorded with `AUTH_MODE` off, so the document is readable without a grant.
+With `AUTH_MODE=required` only an officer with a grant sees it; anyone else gets the same 404
+as for a missing document, and its passages never appear in `/api/ask` evidence
+(`test_with_auth_only_a_granted_officer_reaches_the_page`).
 
 | File | Case | What the screen shows |
 | --- | --- | --- |

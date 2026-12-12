@@ -1,6 +1,7 @@
 """Evidence first, prose second (WORK_ALLOCATION.md, Sojib acceptance and handoff).
 
-- An officer reaches the right page of a held-back document while generation is down.
+- An officer reaches the right page of a held-back document while generation is down,
+  with auth off and, with AUTH_MODE=required, only through a grant.
 - Rabbani gets real /search and /ask responses for a supported passage, missing evidence
   and an unavailable model (tests/fixtures/evidence/*.json). CI compares them with the API;
   regenerate with UPDATE_EVIDENCE_FIXTURES=1 when the contract changes on purpose.
@@ -10,6 +11,7 @@ import hashlib
 import inspect
 import json
 import os
+import time
 
 import pytest
 from app.agents import tool_policy
@@ -18,9 +20,10 @@ from app.routers import api as routes
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from services.auth.seed_demo import seed
 from services.common.config import ROOT, get_settings
 from services.common.database import get_engine
-from services.common.models import Chunk, Document
+from services.common.models import Chunk, Document, DocumentAccess, DocumentGrant
 from services.mcp_server.tools import law_tools
 
 FIXTURES = ROOT / "apps/api/tests/fixtures/evidence"
@@ -89,6 +92,49 @@ def test_officer_reaches_the_page_while_generation_is_down(client):
     assert [item["chunk_id"] for item in page["passages"]] == [first["chunk_id"]]
 
 
+@pytest.fixture
+def auth_required(monkeypatch):
+    monkeypatch.setenv("AUTH_MODE", "required")
+    monkeypatch.setenv("MCP_SCOPE_KEY", "k" * 48)
+
+
+@pytest.fixture
+def signed_in(auth_required, client):
+    """officer.a holds a grant on the restricted held-back document; officer.b does not."""
+    passwords = seed()
+    with Session(get_engine()) as session, session.begin():
+        session.add(DocumentAccess(document_id=HELD_BACK, classification="restricted",
+                                   updated_by="test", updated_at=time.time()))
+        session.add(DocumentGrant(document_id=HELD_BACK, user_id="u-officer-a",
+                                  granted_by="test", granted_at=time.time()))
+
+    def login(username):
+        client.cookies.clear()
+        response = client.post(
+            "/api/auth/login", json={"username": username, "password": passwords[username]}
+        )
+        assert response.status_code == 200, response.text
+
+    return login
+
+
+def test_with_auth_only_a_granted_officer_reaches_the_page(client, signed_in):
+    signed_in("officer.a")
+    answer = client.post("/api/ask", json={"question": QUESTION}).json()
+    first = answer["evidence"][0]
+    assert answer["status"] == "model_unavailable"
+    assert (first["document_id"], first["page"]) == (HELD_BACK, 2) and "তবে," in first["text"]
+    assert client.get(f"/api/documents/{HELD_BACK}/pages/2").status_code == 200
+
+    signed_in("officer.b")
+    answer = client.post("/api/ask", json={"question": QUESTION}).json()
+    assert all(item["document_id"] != HELD_BACK for item in answer["evidence"])
+    assert "৩০ (ত্রিশ)" not in json.dumps(answer, ensure_ascii=False)
+    hidden = client.get(f"/api/documents/{HELD_BACK}/pages/2")
+    missing = client.get("/api/documents/NO-SUCH-DOCUMENT/pages/2")
+    assert hidden.status_code == missing.status_code == 404
+
+
 def normalized(response) -> dict:
     """Stable fixture form: no trace IDs, timings or machine-specific versions."""
     body = response.json()
@@ -130,6 +176,8 @@ def test_web_fixtures_match_the_api(client):
     assert cases["ask-missing-evidence"]["body"]["status"] == "not_found"
     assert cases["ask-model-unavailable"]["body"]["status"] == "model_unavailable"
     if os.environ.get("UPDATE_EVIDENCE_FIXTURES") == "1":
+        # Writing and then comparing always passes, so CI must never regenerate.
+        assert not os.environ.get("CI"), "UPDATE_EVIDENCE_FIXTURES must not be set in CI"
         FIXTURES.mkdir(parents=True, exist_ok=True)
         for name, case in cases.items():
             (FIXTURES / f"{name}.json").write_text(
