@@ -1,0 +1,42 @@
+{
+  "request": "POST /api/ask {\"question\": \"নৌকা বাইচ প্রতিযোগিতার পুরস্কার কী?\"}",
+  "status": 200,
+  "body": {
+    "answer": "এই সংগ্রহে প্রাসঙ্গিক তথ্য পাওয়া যায়নি।",
+    "status": "not_found",
+    "language": "bn",
+    "citations": [],
+    "evidence": [],
+    "warnings": [],
+    "trace_id": "<trace-id>",
+    "trace": [
+      {
+        "action": "retrieve_via_mcp",
+        "duration_ms": "<duration_ms>",
+        "result_count": 0,
+        "status": "lexical"
+      },
+      {
+        "action": "answer_with_citations",
+        "duration_ms": "<duration_ms>",
+        "result_count": 0,
+        "status": "not_found"
+      }
+    ],
+    "diagnostic_codes": [
+      "no_evidence"
+    ],
+    "generation_attempts": 0,
+    "versions": {
+      "answer_model": "<answer_model>",
+      "answer_model_revision": "<answer_model_revision>",
+      "answer_provider": "<answer_provider>",
+      "dependency_lock_sha256": "<dependency_lock_sha256>",
+      "generation_config_sha256": "<generation_config_sha256>",
+      "pipeline": "<pipeline>",
+      "prompt_sha256": "<prompt_sha256>",
+      "retrieval": "<retrieval>",
+      "runtime_source_sha256": "<runtime_source_sha256>"
+    }
+  }
+}
