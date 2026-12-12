@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     reranker_revision: str = ""
     reranker_max_tokens: int = Field(default=512, ge=128, le=8192)
     reranker_timeout_seconds: float = Field(default=10, ge=1, le=60)
+    # "selective" skips the reranker when lexical and dense search both rank the same
+    # passage first (eval/search_compare.py measures what that saves and costs).
+    reranker_policy: Literal["always", "selective"] = "always"
     retrieval_candidate_k: int = Field(default=30, ge=10, le=100)
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     redis_url: str = "redis://127.0.0.1:6379/0"
