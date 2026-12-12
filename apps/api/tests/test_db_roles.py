@@ -26,11 +26,17 @@ def test_grant_rejects_role_names_that_are_not_plain_identifiers(role):
         db_roles.grant_statements(role, "public", [])
 
 
-def test_empty_role_skips_grants_and_sqlite_is_a_no_op(capsys):
+def test_empty_role_skips_grants_and_sqlite_is_a_no_op(capsys, tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path.as_posix()}/roles.db")
+    get_settings.cache_clear()
+    get_engine.cache_clear()
     assert db_roles.main(["grant", "--role", ""]) == 0
     assert "skipping" in capsys.readouterr().out
     assert db_roles.missing_privileges() == []  # the test suite runs on SQLite
     assert db_roles.main(["check"]) == 0
+    get_engine().dispose()
+    get_engine.cache_clear()
+    get_settings.cache_clear()
 
 
 @pytest.fixture
