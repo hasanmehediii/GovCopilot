@@ -397,6 +397,21 @@ def test_out_of_scope_and_missing_sections_look_alike(signed_in, monkeypatch):
     assert no_section.headers["X-Diagnostic-Code"] == "section_not_found"
 
 
+def test_busy_answer_model_still_serves_a_cached_explanation(signed_in, monkeypatch):
+    """The shared /ask limit is taken only before a model call, not before the cache."""
+    client, login = signed_in
+    calls = fake_model(monkeypatch, GOOD_OUTPUT)
+    login("officer.a")
+    assert client.post("/api/simplify", json=BODY).json()["status"] == "generated"
+    monkeypatch.setattr(routes, "questions_in_progress", get_settings().ask_max_concurrent)
+    cached = client.post("/api/simplify", json=BODY)
+    assert cached.status_code == 200
+    assert "explanation_cached" in cached.json()["diagnostic_codes"]
+    english = client.post("/api/simplify", json={**BODY, "language": "en"})
+    assert english.status_code == 429 and len(calls) == 1
+    assert routes.questions_in_progress == get_settings().ask_max_concurrent
+
+
 def test_signed_out_request_is_refused(signed_in):
     client, _ = signed_in
     client.cookies.clear()

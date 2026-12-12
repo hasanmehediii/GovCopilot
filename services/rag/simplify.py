@@ -12,6 +12,8 @@ import json
 import re
 import time
 import unicodedata
+from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 
 import httpx
 from httpx import HTTPError, HTTPStatusError, TimeoutException
@@ -316,8 +318,14 @@ def _parse(raw: str) -> SimplifyOutput:
 
 
 async def explain(
-    section: Section, language: str, *, external_allowed: bool, actor: str
+    section: Section,
+    language: str,
+    *,
+    external_allowed: bool,
+    actor: str,
+    model_slot: Callable[[], AbstractContextManager] = nullcontext,
 ) -> SimplifyResponse:
+    """model_slot is entered only before a model call, so cached explanations skip it."""
     settings = get_settings()
     codes = list(section.diagnostic_codes)
     warnings = ["section_truncated"] if section.truncated else []
@@ -379,41 +387,45 @@ async def explain(
         if settings.answer_provider == "groq"
         else settings.ollama_timeout_seconds
     )
-    try:
-        async with asyncio.timeout(budget):
-            for attempt in range(2 if settings.answer_repair_enabled else 1):
-                try:
-                    statements = validate(_parse(await _model_output(messages)), section, language)
-                except (ValidationError, ValueError, KeyError, TypeError) as error:
-                    code = (
-                        error.code if isinstance(error, GroundingError) else "model_invalid_output"
-                    )
-                    codes.append(code)
-                    if attempt or not settings.answer_repair_enabled:
-                        return result("invalid_output")
-                    # Never echo the rejected output back; name only the failed check.
-                    messages = [
-                        {**messages[0], "content": messages[0]["content"]
-                         + f" A previous attempt failed validation ({code}). Copy quotes "
-                         "exactly and keep every exception."},
-                        messages[1],
-                    ]
-                    continue
-                if attempt:
-                    codes.append("answer_repaired")
-                row = await asyncio.to_thread(store_draft, section, language, statements, actor)
-                return result("generated", row=row, statements=statements)
-    except (TimeoutError, TimeoutException):
-        warnings.append("model_timeout")
-        return result("model_unavailable", "model_timeout")
-    except ModelRevisionMismatch:
-        return result("model_unavailable", "model_revision_mismatch")
-    except HTTPStatusError as error:
-        status = error.response.status_code
-        return result("model_unavailable", (
-            "model_authentication_failed" if status in (401, 403)
-            else "model_rate_limited" if status == 429 else "model_http_error"
-        ))
-    except (HTTPError, httpx.HTTPError):
-        return result("model_unavailable", "model_transport_error")
+    with model_slot():
+        try:
+            async with asyncio.timeout(budget):
+                for attempt in range(2 if settings.answer_repair_enabled else 1):
+                    try:
+                        output = _parse(await _model_output(messages))
+                        statements = validate(output, section, language)
+                    except (ValidationError, ValueError, KeyError, TypeError) as error:
+                        code = (
+                            error.code
+                            if isinstance(error, GroundingError)
+                            else "model_invalid_output"
+                        )
+                        codes.append(code)
+                        if attempt or not settings.answer_repair_enabled:
+                            return result("invalid_output")
+                        # Never echo the rejected output back; name only the failed check.
+                        messages = [
+                            {**messages[0], "content": messages[0]["content"]
+                             + f" A previous attempt failed validation ({code}). Copy quotes "
+                             "exactly and keep every exception."},
+                            messages[1],
+                        ]
+                        continue
+                    if attempt:
+                        codes.append("answer_repaired")
+                    row = await asyncio.to_thread(store_draft, section, language, statements, actor)
+                    return result("generated", row=row, statements=statements)
+        except (TimeoutError, TimeoutException):
+            warnings.append("model_timeout")
+            return result("model_unavailable", "model_timeout")
+        except ModelRevisionMismatch:
+            return result("model_unavailable", "model_revision_mismatch")
+        except HTTPStatusError as error:
+            status = error.response.status_code
+            return result("model_unavailable", (
+                "model_authentication_failed" if status in (401, 403)
+                else "model_rate_limited" if status == 429 else "model_http_error"
+            ))
+        except (HTTPError, httpx.HTTPError):
+            return result("model_unavailable", "model_transport_error")
     return result("invalid_output")

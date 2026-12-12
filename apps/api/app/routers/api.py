@@ -1,6 +1,7 @@
 import asyncio
 import importlib.util
 import traceback
+from contextlib import contextmanager
 from pathlib import Path as FilePath
 
 import httpx
@@ -459,6 +460,19 @@ async def public_ids(scope: Scope) -> frozenset:
         return frozenset()
 
 
+@contextmanager
+def shared_model_slot():
+    """Shares the answer model's capacity with /ask; taken only when a model call is due."""
+    global questions_in_progress
+    if questions_in_progress >= get_settings().ask_max_concurrent:
+        raise HTTPException(429, "Too many requests in progress. Try again shortly.")
+    questions_in_progress += 1
+    try:
+        yield
+    finally:
+        questions_in_progress -= 1
+
+
 @router.post("/simplify", response_model=SimplifyResponse)
 async def simplify(
     body: SimplifyRequest, request: Request, principal: Principal = require(*CONTENT)
@@ -481,18 +495,10 @@ async def simplify(
         raise HTTPException(status, message, headers={"X-Diagnostic-Code": code})
     section = Section.model_validate(result["section"])
     external_allowed = body.document_id in await public_ids(scope)
-    # Shares the answer model's capacity with /ask.
-    global questions_in_progress
-    if questions_in_progress >= get_settings().ask_max_concurrent:
-        raise HTTPException(429, "Too many requests in progress. Try again shortly.")
-    questions_in_progress += 1
-    try:
-        response = await explain(
-            section, body.language, external_allowed=external_allowed,
-            actor=principal.user_id,
-        )
-    finally:
-        questions_in_progress -= 1
+    response = await explain(
+        section, body.language, external_allowed=external_allowed,
+        actor=principal.user_id, model_slot=shared_model_slot,
+    )
     response.trace_id = request.state.trace_id
     return response
 
