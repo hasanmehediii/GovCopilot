@@ -127,3 +127,39 @@ def test_cost_per_accepted_answer():
     hosted = compare.summarize(rows, "groq", {"groq_input": 0.25})
     assert hosted["cost_per_accepted_usd"] == 0.5
     assert compare.summarize(rows, "groq", {})["cost_per_accepted_usd"] is None
+
+
+async def test_a_question_with_personal_data_never_goes_to_a_hosted_model(corpus, monkeypatch):
+    """Same check as /api/ask: public evidence is not enough when the question has PII."""
+    seen = fake_answer(monkeypatch)
+    personal = case(question="আমার ফোন 01712345678, ভাতার দাবি কত দিনের মধ্যে?")
+    await compare.run_case(personal, "oracle", "groq", 5, frozenset({"PUB"}))
+    assert seen[0]["external_allowed"] is False
+
+
+def row(**values):
+    return {"accepted": False, "missed_exception": None, "timeout": False,
+            "status": "grounded", "generation_ms": 1.0, "time_to_validated_ms": None,
+            "time_to_first_evidence_ms": 1.0, "estimated_input_tokens": 1_000_000,
+            "estimated_output_tokens": 0, "expected_page_in_evidence": True, **values}
+
+
+def test_egress_blocked_rows_are_reported_apart_from_acceptance_and_cost():
+    rows = [row(accepted=True, time_to_validated_ms=5.0),
+            row(status="model_unavailable", egress_blocked=True)]
+    summary = compare.summarize(rows, "groq", {"groq_input": 1.0})
+    assert summary["egress_blocked"] == 1 and summary["scored_count"] == 1
+    assert summary["accepted"] == 1 and summary["cost_usd"] == 1.0
+    assert "1/1 | 1 |" in compare.table({"results": [
+        {"path": "groq", "context": "oracle", **summary}]})
+
+
+def test_a_failed_first_case_does_not_drop_a_warm_sample():
+    rows = [row(time_to_validated_ms=None), row(time_to_validated_ms=10.0),
+            row(time_to_validated_ms=30.0)]
+    timing = compare.summarize(rows, "ollama", {})["time_to_validated_ms"]
+    assert timing == {"cold": None, "warm_median": 20.0}
+    warm_only = compare.summarize(rows, "ollama", {}, cold=False)["time_to_validated_ms"]
+    assert warm_only == {"cold": None, "warm_median": 20.0}
+    loaded = compare.summarize([row(time_to_validated_ms=7.0)], "ollama", {}, cold=False)
+    assert loaded["time_to_validated_ms"] == {"cold": None, "warm_median": 7.0}

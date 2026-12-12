@@ -11,7 +11,15 @@ answer counts only after the same citation checks /api/ask applies.
 
 Per path and context it records time to first evidence, time to a validated explanation,
 accepted answers, missed exceptions, timeouts, and cost per accepted answer. The first call
-of a path is reported as cold, the rest as warm; run on the hardware Mehedi will use.
+of a path is reported as cold, the rest as warm; the retrieved run follows the oracle run on
+an already loaded model, so it has warm figures only. Run on the hardware Mehedi will use.
+
+A hosted path gets the same egress check as /api/ask: only public evidence and a question
+without detected personal data. Rows it blocks (`egress_not_allowed`) are reported apart and
+left out of the acceptance rate and cost, since they say nothing about the model.
+
+"Missed exception" is an upper bound: an expected page counts as stating an exception when
+any of its passages has a qualifier, even if that passage is not the one the question needs.
 
     .venv/bin/python -m eval.inference_compare --paths passage          # no model needed
     .venv/bin/python -m eval.inference_compare --paths passage,ollama \
@@ -40,6 +48,7 @@ from services.common.config import ROOT, get_settings
 from services.common.contracts import Evidence, SearchResult
 from services.common.database import get_engine
 from services.common.models import Chunk, Document
+from services.pii.analyzer import has_personal_data
 
 PATHS = ("passage", "ollama", "groq")
 CONTEXTS = ("oracle", "retrieved")
@@ -111,11 +120,14 @@ async def run_case(
     }
     if path == "passage":
         row.update(status="passages_only", accepted=None, missed_exception=None, timeout=False,
-                   generation_ms=0.0, time_to_validated_ms=None)
+                   egress_blocked=False, generation_ms=0.0, time_to_validated_ms=None)
         return row
     generation_started = perf_counter()
-    # A hosted model receives only public excerpts (access contract §6), as in /api/ask.
-    external_allowed = all(item.document_id in public for item in search.evidence)
+    # Access contract §6, the check /api/ask applies: a hosted model receives only public
+    # excerpts and a question without detected personal data.
+    external_allowed = all(
+        item.document_id in public for item in search.evidence
+    ) and not has_personal_data(case.question)
     answer = await generate_answer(
         case.question, case.language, search, external_allowed=external_allowed
     )
@@ -130,6 +142,7 @@ async def run_case(
         accepted=grounded and bool(cited & expected),
         missed_exception=missed_exception(case, search.evidence, answer),
         timeout="model_timeout" in answer.diagnostic_codes,
+        egress_blocked="egress_not_allowed" in answer.diagnostic_codes,
         generation_ms=round(generation, 1),
         time_to_validated_ms=round(first_evidence + generation, 1) if grounded else None,
         estimated_input_tokens=round(prompt_chars / CHARS_PER_TOKEN),
@@ -153,19 +166,26 @@ def cost(rows: list[dict], path: str, prices: dict) -> float | None:
     return None
 
 
-def summarize(rows: list[dict], path: str, prices: dict) -> dict:
-    generated = [row for row in rows if path != "passage"]
+def summarize(rows: list[dict], path: str, prices: dict, cold: bool = True) -> dict:
+    """cold=False when the model was already loaded by an earlier run: every row is warm."""
+    blocked = [row for row in rows if row.get("egress_blocked")]
+    scored = [row for row in rows if not row.get("egress_blocked")]
+    generated = scored if path != "passage" else []
     accepted = sum(bool(row["accepted"]) for row in generated)
     checked = [row for row in generated if row["missed_exception"] is not None]
-    total = cost(rows, path, prices)
-    validated = [row["time_to_validated_ms"] for row in rows if row["time_to_validated_ms"]]
-    evidence = [row["time_to_first_evidence_ms"] for row in rows]
+    total = cost(scored, path, prices)
+    first, warm = (rows[:1], rows[1:]) if cold else ([], rows)
 
-    def median(values):
-        return round(statistics.median(values), 1) if values else None
+    def timing(key):
+        def median(sample):
+            values = [row[key] for row in sample if row[key] is not None]
+            return round(statistics.median(values), 1) if values else None
+        return {"cold": median(first), "warm_median": median(warm)}
 
     return {
         "case_count": len(rows),
+        "scored_count": len(scored),
+        "egress_blocked": len(blocked),
         "expected_page_in_evidence": sum(row["expected_page_in_evidence"] for row in rows),
         "accepted": accepted if path != "passage" else None,
         "statuses": {status: sum(row["status"] == status for row in rows)
@@ -173,10 +193,8 @@ def summarize(rows: list[dict], path: str, prices: dict) -> dict:
         "missed_exceptions": {"count": sum(row["missed_exception"] for row in checked),
                               "of": len(checked)},
         "timeouts": sum(row["timeout"] for row in rows),
-        "time_to_first_evidence_ms": {"cold": evidence[0] if evidence else None,
-                                      "warm_median": median(evidence[1:])},
-        "time_to_validated_ms": {"cold": rows[0]["time_to_validated_ms"] if rows else None,
-                                 "warm_median": median(validated[1:])},
+        "time_to_first_evidence_ms": timing("time_to_first_evidence_ms"),
+        "time_to_validated_ms": timing("time_to_validated_ms"),
         "cost_usd": round(total, 6) if total is not None else None,
         "cost_per_accepted_usd": (
             round(total / accepted, 6) if total is not None and accepted else None
@@ -203,8 +221,9 @@ async def compare(
         try:
             for context in CONTEXTS:
                 rows = [await run_case(case, context, path, top_k, public) for case in cases]
+                cold = context == CONTEXTS[0]
                 results.append({"path": path, "context": context,
-                                **summarize(rows, path, prices), "cases": rows})
+                                **summarize(rows, path, prices, cold), "cases": rows})
         finally:
             for key, value in saved.items():
                 if value is None:
@@ -217,17 +236,17 @@ async def compare(
 
 def table(report: dict) -> str:
     lines = [
-        "| Path | Context | Accepted | Missed exc. | Timeouts | First evidence ms (cold / warm) "
-        "| Validated ms (cold / warm) | Cost per accepted |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Path | Context | Accepted | Egress blocked | Missed exc. (upper bound) | Timeouts "
+        "| First evidence ms (cold / warm) | Validated ms (cold / warm) | Cost per accepted |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for item in report["results"]:
         evidence, validated = item["time_to_first_evidence_ms"], item["time_to_validated_ms"]
-        accepted = "–" if item["accepted"] is None else f"{item['accepted']}/{item['case_count']}"
+        accepted = "–" if item["accepted"] is None else f"{item['accepted']}/{item['scored_count']}"
         missed = item["missed_exceptions"]
         cost_each = item["cost_per_accepted_usd"]
         lines.append(
-            f"| {item['path']} | {item['context']} | {accepted} | "
+            f"| {item['path']} | {item['context']} | {accepted} | {item['egress_blocked']} | "
             f"{missed['count']}/{missed['of']} | {item['timeouts']} | "
             f"{evidence['cold'] or '–'} / {evidence['warm_median'] or '–'} | "
             f"{validated['cold'] or '–'} / {validated['warm_median'] or '–'} | "
@@ -268,7 +287,10 @@ def main() -> None:
         "ollama_num_ctx": settings.ollama_num_ctx,
         "groq_model": settings.groq_model,
         "prices": prices,
-        "accepted_definition": "grounded and at least one citation on an expected page",
+        "accepted_definition": "grounded and at least one citation on an expected page; "
+                               "egress-blocked rows are left out",
+        "missed_exception_definition": "upper bound: any passage on an expected page with a "
+                                       "qualifier counts as stating an exception",
         "token_estimate": f"characters / {CHARS_PER_TOKEN}",
     }
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")

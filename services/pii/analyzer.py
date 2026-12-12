@@ -33,3 +33,14 @@ def detect(text: str) -> list[dict]:
                 continue
             spans.append({"start": start, "end": end, "entity": entity})
     return sorted(spans, key=lambda span: span["start"])
+
+
+def has_personal_data(text: str) -> bool:
+    """Regex PII candidates (phone, NID, TIN, email...). Too long to scan counts as personal.
+
+    The egress check for hosted models (access contract §6) uses this on the question.
+    """
+    try:
+        return bool(detect(text))
+    except ValueError:
+        return True
