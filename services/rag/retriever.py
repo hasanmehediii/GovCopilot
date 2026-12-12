@@ -20,6 +20,8 @@ from services.rag.indexes import active_index, compatible_index
 from services.rag.provenance import RETRIEVAL_VERSION
 from services.rag.reranker import rerank
 
+RRF_K = 60
+
 
 def tokens(text: str) -> list[str]:
     normalized = unicodedata.normalize("NFC", text).lower()
@@ -194,9 +196,19 @@ def retrieve(
                         pdf_sha256=doc.sha256,
                         reviewed_text_sha256=doc.text_sha256,
                     )
-                fused[chunk.id].score += 1 / (60 + rank)
+                fused[chunk.id].score += 1 / (RRF_K + rank)
                 fused[chunk.id].retrieval_methods.append(method)
         return sorted(fused.values(), key=lambda item: item.score, reverse=True)[:top_k]
+
+
+def first_stage_agrees(evidence: list[Evidence]) -> bool:
+    """Lexical and dense search both ranked the top passage first (its RRF score is 2/61)."""
+    if not evidence:
+        return False
+    top = evidence[0]
+    return {"lexical", "dense"} <= set(top.retrieval_methods) and math.isclose(
+        top.score, 2 / (RRF_K + 1)
+    )
 
 
 async def hybrid_search(
@@ -247,7 +259,12 @@ async def hybrid_search(
     evidence = await asyncio.to_thread(
         retrieve, query, count, document_id, vector, document_ids=document_ids, **kwargs
     )
-    if settings.enable_reranker and evidence:
+    selective = settings.reranker_policy == "selective"
+    if settings.enable_reranker and selective:
+        versions["reranker_policy"] = "selective"
+    if settings.enable_reranker and evidence and selective and first_stage_agrees(evidence):
+        diagnostics.append("reranker_skipped_agreement")
+    elif settings.enable_reranker and evidence:
         try:
             # A failed or timed-out worker must not mutate the evidence used by generation.
             candidates = [item.model_copy(deep=True) for item in evidence]
