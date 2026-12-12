@@ -228,3 +228,25 @@ class DocumentVersion(Base):
     created_by: Mapped[str] = mapped_column(String(64))
     reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     reviewed_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class SectionExplanation(Base):
+    """A Simplify result for one section text; reviewed rows are served before generating."""
+
+    __tablename__ = "section_explanations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[str] = mapped_column(String(128))
+    version_sha256: Mapped[str] = mapped_column(String(64))
+    section_key: Mapped[str] = mapped_column(String(64))
+    language: Mapped[str] = mapped_column(String(8))
+    # Digest of the exact section text explained: any re-extraction makes a new key.
+    source_sha256: Mapped[str] = mapped_column(String(64))
+    revision: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16))
+    statements: Mapped[list] = mapped_column(JSON)
+    generator_sha256: Mapped[str] = mapped_column(String(64))
+    created_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[float] = mapped_column(Float)
+    reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reviewed_at: Mapped[float | None] = mapped_column(Float, nullable=True)

@@ -15,7 +15,9 @@ def headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {key}"}
 
 
-async def generate_content(messages: list[dict]) -> str:
+async def generate_content(
+    messages: list[dict], schema=GroundedOutput, name: str = "grounded_answer"
+) -> str:
     settings = get_settings()
     async with httpx.AsyncClient(timeout=settings.groq_timeout_seconds) as client:
         response = await client.post(
@@ -30,9 +32,9 @@ async def generate_content(messages: list[dict]) -> str:
                 "response_format": {
                     "type": "json_schema",
                     "json_schema": {
-                        "name": "grounded_answer",
+                        "name": name,
                         "strict": False,
-                        "schema": GroundedOutput.model_json_schema(),
+                        "schema": schema.model_json_schema(),
                     },
                 },
             },

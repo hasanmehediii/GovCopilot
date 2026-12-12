@@ -1,0 +1,11 @@
+{
+  "request": "POST /api/simplify {\"section\": \"৯.৯\", ...}",
+  "status": 404,
+  "body": {
+    "error": {
+      "message": "The section was not found near that page.",
+      "trace_id": "<trace-id>",
+      "code": "section_not_found"
+    }
+  }
+}
