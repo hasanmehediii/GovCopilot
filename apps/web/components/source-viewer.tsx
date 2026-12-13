@@ -5,9 +5,11 @@ import { ArrowUpRight, X } from "lucide-react";
 import { api, ApiError, notifySessionFailure, requestError, type DocumentPage } from "@/lib/api";
 import { useMessages } from "@/components/locale-provider";
 import { formatNumber } from "@/lib/i18n";
+import { versionPath } from "@/lib/workspace";
+import { workspaceMessages } from "@/lib/workspace-messages";
 
 export type SourceSelection = {
-  documentId: string; page: number; title: string; officialUrl?: string; section?: string | null; pdfSha256?: string;
+  documentId: string; page: number; title: string; officialUrl?: string; section?: string | null; pdfSha256?: string; exactVersion?: boolean;
 };
 
 export function SourceViewer({ source, onClose }: {
@@ -19,7 +21,7 @@ export function SourceViewer({ source, onClose }: {
   const viewer = useRef<HTMLElement>(null);
   const [refresh, setRefresh] = useState(0);
   const [pageState, setPageState] = useState<{
-    key: string; data?: DocumentPage; error?: unknown;
+    key: string; data?: DocumentPage; error?: unknown; historical?: boolean;
   } | null>(null);
   const [pdfState, setPdfState] = useState<{
     id: string; url?: string; error?: unknown;
@@ -32,13 +34,15 @@ export function SourceViewer({ source, onClose }: {
   }, [source]);
 
   useEffect(() => {
+    if (source.exactVersion) return;
     const controller = new AbortController();
     api<DocumentPage>(
       `/documents/${encodeURIComponent(source.documentId)}/pages/${source.page}`,
       { signal: controller.signal },
     ).then((data) => {
       if (source.pdfSha256 && data.document.pdf_sha256 !== source.pdfSha256) {
-        throw new ApiError("Source version changed", 409);
+        if (!controller.signal.aborted) setPageState({ key: pageKey, historical: true });
+        return;
       }
       if (!controller.signal.aborted) setPageState({ key: pageKey, data });
     }).catch((error) => {
@@ -47,14 +51,15 @@ export function SourceViewer({ source, onClose }: {
       }
     });
     return () => controller.abort();
-  }, [source.documentId, source.page, source.pdfSha256, pageKey, refresh]);
+  }, [source.documentId, source.page, source.pdfSha256, source.exactVersion, pageKey, refresh]);
 
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl: string | undefined;
     async function loadPdf() {
       try {
-        const response = await fetch(`/api/documents/${encodeURIComponent(source.documentId)}/pdf`, {
+        const pdfPath = source.pdfSha256 ? `${versionPath(source.documentId, source.pdfSha256)}/pdf` : `/documents/${encodeURIComponent(source.documentId)}/pdf`;
+        const response = await fetch(`/api${pdfPath}`, {
           signal: controller.signal, cache: "no-store",
         });
         if (!response.ok) {
@@ -89,7 +94,7 @@ export function SourceViewer({ source, onClose }: {
     };
   }, [source.documentId, source.pdfSha256, pdfKey, refresh]);
 
-  const page = pageState?.key === pageKey ? pageState : null;
+  const page = source.exactVersion ? { key: pageKey, historical: true } : pageState?.key === pageKey ? pageState : null;
   const pdf = pdfState?.id === pdfKey ? pdfState : null;
   const officialUrl = page?.data?.document.official_url ?? source.officialUrl;
   const original = officialUrl ? `${officialUrl.split("#")[0]}#page=${source.page}` : undefined;
@@ -102,15 +107,17 @@ export function SourceViewer({ source, onClose }: {
       </div>
       <button type="button" onClick={onClose} aria-label={t.close} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded hover:bg-slate-100"><X size={18} aria-hidden /></button>
     </div>
+    {!source.pdfSha256 && <p className="p-5 text-sm text-amber-800">{workspaceMessages[locale].versions.unpinned}</p>}
     {!pdf && <p role="status" className="p-5 text-sm text-slate-500">{t.loadingPdf}</p>}
-    {pdf?.error != null && <p role="alert" className="m-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">{t.pdfFailed} {pdf.error instanceof ApiError && pdf.error.status === 409 ? errorsT.sourceChanged : requestError(pdf.error, errorsT)} {t.fallback}</p>}
+    {pdf?.error != null && <p role="alert" className="m-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">{t.pdfFailed} {pdf.error instanceof ApiError && pdf.error.status === 409 ? errorsT.sourceChanged : requestError(pdf.error, errorsT, workspaceMessages[locale].errors)} {t.fallback}</p>}
     {pdf?.url && <>
       <iframe title={`${source.title}, ${t.page(formatNumber(locale, source.page))}`} src={`${pdf.url}#page=${source.page}`} className="h-[65svh] min-h-64 w-full bg-slate-100 sm:h-[560px]" />
-      <div className="space-y-2 px-5 pt-3"><a className="inline-block py-2 text-sm font-semibold text-emerald-800 underline" href={`${pdf.url}#page=${source.page}`} target="_blank" rel="noreferrer">{t.openPdf}</a><p className="text-xs leading-6 text-slate-500">{t.verified}</p></div>
+      <div className="space-y-2 px-5 pt-3"><a className="inline-block py-2 text-sm font-semibold text-emerald-800 underline" href={`${pdf.url}#page=${source.page}`} target="_blank" rel="noreferrer">{t.openPdf}</a><p className="text-xs leading-6 text-slate-500">{source.pdfSha256 ? workspaceMessages[locale].versions.verified : t.verified}</p></div>
     </>}
     <div className="space-y-4 p-5">
       {original && <a href={original} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 py-2 text-sm font-semibold text-emerald-800">{t.official} <ArrowUpRight size={12} className="shrink-0" aria-hidden /></a>}
       {!page && <p role="status" className="text-sm text-slate-500">{t.loadingPage}</p>}
+      {page?.historical && <p className="text-sm text-amber-800">{workspaceMessages[locale].versions.noHistoricalText}</p>}
       {page?.error != null && <p role="alert" className="text-sm text-amber-800">{t.pageFailed} {page.error instanceof ApiError && page.error.status === 409 ? errorsT.sourceChanged : requestError(page.error, errorsT)}</p>}
       {(pdf?.error != null || page?.error != null) && <button type="button" className="block min-h-11 text-sm font-semibold text-emerald-800 underline" onClick={() => { viewer.current?.focus(); setPageState(null); setPdfState(null); setRefresh((value) => value + 1); }}>{t.retry}</button>}
       {page?.data && <details>

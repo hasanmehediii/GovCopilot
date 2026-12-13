@@ -169,7 +169,10 @@ export function AskWorkspace() {
           <div className="flex flex-wrap items-center justify-between gap-2"><p className="eyebrow">{t.page(num(item.page))} · {item.retrieval_methods.map((method) => t.retrievalMethods[method] ?? method).join(" + ")}</p>{numbers.length > 0 && <span className="text-[11px] font-semibold text-emerald-800">{t.cited(numbers.map((number) => `[${num(number)}]`).join(" "))}</span>}</div>
           <h3 className="mt-2 text-sm font-semibold">{item.title}</h3>
           <p className="mt-1 text-xs text-slate-500">{item.agency}</p>
-          <EvidenceDetails evidence={item} openEdition={(edition, trigger) => openSource({ document_id: edition.document_id, page: edition.page, title: edition.title, section: edition.section }, trigger)} />
+          <EvidenceDetails evidence={item} openEdition={(edition, trigger) => {
+            const partner = evidence.find((value) => value.document_id === edition.document_id);
+            openSource({ ...partner, document_id: edition.document_id, page: edition.page, title: edition.title, section: edition.section }, trigger);
+          }} />
           <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-600">{quoteSegments(item.text, quotes).map((segment, key) => segment.quoted ? <mark key={key} className="rounded bg-emerald-100 px-0.5 text-emerald-950">{segment.text}</mark> : <span key={key}>{segment.text}</span>)}</p>
           <button type="button" onClick={(event) => openSource(item, event.currentTarget)} className="mt-4 min-h-11 text-sm font-semibold text-emerald-800 underline underline-offset-4">{t.viewPage}</button>
         </article>;

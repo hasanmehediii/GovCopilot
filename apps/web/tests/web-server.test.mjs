@@ -19,6 +19,8 @@ assert.ok(Number.isFinite(delayMs) && delayMs >= 31_000 && delayMs <= 150_000,
   "WEB_TEST_DELAY_MS must exceed the old cutoff and stay within the bounded test budget");
 const answer = { status: "not_found", answer: "", citations: [], evidence: [],
   language: "bn", warnings: [], trace: [], trace_id: "synthetic-slow-answer" };
+const workspace = JSON.parse(readFileSync(new URL("./fixtures/workspace.json", import.meta.url), "utf8"));
+const accessNames = ["login-success", "login-invalid", "me", "documents", "page-success", "out-of-scope", "forbidden", "unauthenticated", "session-expired"];
 
 function request(port, route, { host = `127.0.0.1:${port}`, method = "GET", body, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
@@ -38,6 +40,8 @@ function request(port, route, { host = `127.0.0.1:${port}`, method = "GET", body
 test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
   let upstreamCalls = 0;
   let upstreamUnavailable = false;
+  const sources = structuredClone(workspace.sources);
+  const versions = structuredClone(workspace.versions);
   const upstream = http.createServer(async (req, res) => {
     upstreamCalls++;
     if (upstreamUnavailable) {
@@ -51,7 +55,46 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
       res.writeHead(status, { "Content-Type": "application/json", "X-Trace-Id": "synthetic-auth" });
       res.end(JSON.stringify({ error: { code, message: code, trace_id: "synthetic-auth" } }));
     };
-    const role = /gc_session=fixture-(officer|operator)/.exec(req.headers.cookie ?? "")?.[1];
+    const role = /gc_session=fixture-(officer|operator|source_admin)/.exec(req.headers.cookie ?? "")?.[1];
+    if (accessNames.includes(req.headers["x-access-fixture"])) {
+      const fixture = JSON.parse(readFileSync(new URL(`../../api/tests/fixtures/access/${req.headers["x-access-fixture"]}.json`, import.meta.url), "utf8"));
+      res.writeHead(fixture.status, { "Content-Type": "application/json", ...(fixture.set_cookie ? { "Set-Cookie": fixture.set_cookie.replace("<token>", "fixture-only") } : {}) });
+      res.end(JSON.stringify(fixture.body)); return;
+    }
+    if (req.headers["x-fixture-fail"]) return error(503, "service_unavailable");
+    if (req.url.startsWith("/api/sources")) {
+      if (!["operator", "source_admin"].includes(role)) return error(403, "forbidden");
+      if (req.method === "GET") { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ sources })); return; }
+      if (role !== "source_admin") return error(403, "forbidden");
+      const parts = req.url.split("/"); const source = sources.find((item) => item.id === parts[3]);
+      if (!source) return error(404, "source_not_found");
+      if (req.method === "PUT") Object.assign(source, JSON.parse(body));
+      else source.status = parts[4] === "pause" ? "paused" : "active";
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(source)); return;
+    }
+    if (req.url.startsWith("/api/versions/review")) {
+      if (role !== "source_admin") return error(403, "forbidden");
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ versions: versions.filter((item) => item.status === "pending") })); return;
+    }
+    if (req.url.startsWith("/api/audit/events")) {
+      if (role !== "operator") return error(403, "forbidden");
+      const query = new URL(req.url, "http://fixture").searchParams;
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(query.has("before") ? workspace.auditNext : workspace.auditFirst)); return;
+    }
+    const versionRoute = /^\/api\/documents\/([^/]+)\/versions\/([a-f0-9]{64})\/(publish|reject|pdf)$/.exec(req.url);
+    if (versionRoute) {
+      const item = versions.find((value) => value.document_id === versionRoute[1] && value.version === versionRoute[2]);
+      if (!item) return error(404, "version_not_found");
+      if (versionRoute[3] === "pdf") {
+        if (role !== "source_admin" && !["published", "superseded"].includes(item.status)) return error(404, "version_not_found");
+        res.writeHead(200, { "Content-Type": "application/pdf", "X-Document-Version": item.version }); res.end("%PDF-SYNTHETIC-PROXY-TEST"); return;
+      }
+      if (role !== "source_admin") return error(403, "forbidden");
+      if (item.status !== "pending") return error(409, "not_pending");
+      if (versionRoute[3] === "publish") for (const other of versions) if (other.document_id === item.document_id && other.status === "published") other.status = "superseded";
+      item.status = versionRoute[3] === "publish" ? "published" : "rejected";
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(item)); return;
+    }
     if (req.url === "/api/auth/login") {
       const credentials = JSON.parse(body);
       if (!["officer", "operator"].includes(credentials.username) || credentials.password !== "fixture-only") return error(401, "invalid_credentials");
@@ -152,6 +195,41 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
       assert.equal(logout.status, 204); assert.equal(logout.text, "");
       assert.match(logout.headers["set-cookie"][0], /Max-Age=0/i);
     }
+  });
+
+  await t.test("Akram's access fixtures cross the web proxy unchanged", async () => {
+    for (const name of accessNames) {
+      const fixture = JSON.parse(readFileSync(new URL(`../../api/tests/fixtures/access/${name}.json`, import.meta.url), "utf8"));
+      const [method, route] = fixture.request.split(" ");
+      const response = await request(port, route, { method, headers: { "X-Access-Fixture": name, "Content-Type": "application/json" }, ...(method === "POST" ? { body: JSON.stringify({ username: "officer.a", password: "fixture-only" }) } : {}) });
+      assert.equal(response.status, fixture.status); assert.deepEqual(JSON.parse(response.text), fixture.body);
+    }
+  });
+
+  await t.test("source, version and identifier-only history contracts through the proxy (synthetic upstream)", async () => {
+    const admin = { Cookie: "gc_session=fixture-source_admin", "Content-Type": "application/json" };
+    const operator = { Cookie: "gc_session=fixture-operator" };
+    assert.equal((await request(port, "/api/sources", { headers: admin })).status, 200);
+    assert.equal((await request(port, "/api/sources")).status, 403);
+    const source = sources[0];
+    assert.equal(JSON.parse((await request(port, `/api/sources/${source.id}/pause`, { method: "POST", headers: admin })).text).status, "paused");
+    assert.equal(JSON.parse((await request(port, `/api/sources/${source.id}/resume`, { method: "POST", headers: admin })).text).status, "active");
+    assert.equal((await request(port, `/api/sources/${source.id}`, { method: "PUT", headers: admin, body: JSON.stringify({ ...source, publisher: "SYNTHETIC updated" }) })).status, 200);
+    assert.equal((await request(port, `/api/sources/${source.id}/pause`, { method: "POST", headers: operator })).status, 403);
+    assert.equal(JSON.parse((await request(port, "/api/versions/review", { headers: admin })).text).versions.length, 2);
+    const candidate = versions[0]; const version = `/api/documents/${candidate.document_id}/versions/${candidate.version}`;
+    assert.equal((await request(port, `${version}/publish`, { method: "POST", headers: { ...admin, "X-Fixture-Fail": "1" } })).status, 503);
+    assert.equal(candidate.status, "pending");
+    assert.equal(JSON.parse((await request(port, `${version}/publish`, { method: "POST", headers: admin })).text).status, "published");
+    assert.equal((await request(port, `${version}/publish`, { method: "POST", headers: admin })).status, 409);
+    assert.equal((await request(port, `/api/documents/SYN-REJECT/versions/${"c".repeat(64)}/reject`, { method: "POST", headers: admin })).status, 200);
+    const historical = await request(port, `/api/documents/SYN-DOC/versions/${"b".repeat(64)}/pdf`, { headers: operator });
+    assert.equal(historical.headers["x-document-version"], "b".repeat(64));
+    assert.equal((await request(port, "/api/audit/events?limit=10", { headers: admin })).status, 403);
+    const first = JSON.parse((await request(port, "/api/audit/events?limit=10", { headers: operator })).text);
+    const next = JSON.parse((await request(port, `/api/audit/events?limit=10&before=${first.next_before}`, { headers: operator })).text);
+    assert.ok(next.events[0].id < first.next_before);
+    assert.ok(!JSON.stringify(first).includes("case_text"));
   });
 
   await t.test("#23: a silent upstream can answer after the old 30-second cutoff", async () => {

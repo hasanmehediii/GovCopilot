@@ -6,6 +6,8 @@ import { api, ApiError, requestError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/components/locale-provider";
 import { formatNumber } from "@/lib/i18n";
+import { collectionSources, type RegisteredSource } from "@/lib/workspace";
+import { workspaceMessages } from "@/lib/workspace-messages";
 
 type Candidate = { title: string; source_page_url: string; official_pdf_url: string };
 type AcquisitionJob = {
@@ -16,7 +18,7 @@ type AcquisitionJob = {
 };
 type QueueState = { enabled: boolean; jobs: AcquisitionJob[]; max_pending: number; active_count: number };
 
-export function AcquisitionWorkspace() {
+export function AcquisitionWorkspace({ sources }: { sources: RegisteredSource[] }) {
   const { locale, t: { sources: t, errors: errorsT } } = useMessages();
   const num = (value: number) => formatNumber(locale, value);
   const describeError = (error: unknown) => requestError(error, errorsT, t.errors);
@@ -27,7 +29,9 @@ export function AcquisitionWorkspace() {
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const [kind, setKind] = useState<"discover" | "download">("discover");
-  const [site, setSite] = useState("cabinet");
+  const [siteChoice, setSite] = useState("");
+  const available = collectionSources(sources, kind);
+  const site = available.some((item) => item.id === siteChoice) ? siteChoice : available[0]?.id ?? "";
   const [maxPages, setMaxPages] = useState(3);
   const [pageUrl, setPageUrl] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
@@ -69,7 +73,7 @@ export function AcquisitionWorkspace() {
   }, [refresh]);
 
   async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setNotice(null); setError(null);
+    event.preventDefault(); if (!site || busy) return; setBusy(true); setNotice(null); setError(null);
     const payload = kind === "discover" ? { kind, site, max_pages: maxPages } : {
       kind, site, source_page_url: pageUrl.trim(), pdf_url: pdfUrl.trim(),
       source_id: sourceId.trim(), run_ocr: runOcr,
@@ -126,14 +130,14 @@ export function AcquisitionWorkspace() {
           <div><label className="text-sm font-semibold" htmlFor="acquisition-kind">{t.kind}</label>
             <select id="acquisition-kind" value={kind} onChange={(event) => setKind(event.target.value as "discover" | "download")} className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm"><option value="discover">{t.discover}</option><option value="download">{t.download}</option></select></div>
           <div><label className="text-sm font-semibold" htmlFor="source-site">{t.site}</label>
-            <select id="source-site" value={site} onChange={(event) => setSite(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm"><option value="cabinet">{t.sites.cabinet}</option><option value="mopa">{t.sites.mopa}</option></select></div>
+            <select id="source-site" value={site} onChange={(event) => setSite(event.target.value)} disabled={!available.length} className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm">{!available.length && <option value="">{workspaceMessages[locale].registry.noCollectable}</option>}{available.map((source) => <option key={source.id} value={source.id}>{source.publisher} · {source.id}</option>)}</select></div>
           {kind === "discover" ? <div><label className="text-sm font-semibold" htmlFor="discovery-pages">{t.maxPages}</label><input id="discovery-pages" type="number" min={1} max={100} required value={maxPages} onChange={(event) => setMaxPages(Number(event.target.value))} className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm" /></div> : <>
             <div><label className="text-sm font-semibold" htmlFor="source-id">{t.sourceId}</label><input ref={sourceIdInput} id="source-id" aria-describedby="source-id-hint" required maxLength={128} pattern="[A-Za-z0-9_-]+" value={sourceId} onChange={(event) => setSourceId(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm" /><p id="source-id-hint" className="mt-2 text-xs leading-6 text-slate-500">{t.idHint}</p></div>
             <div><label className="text-sm font-semibold" htmlFor="publisher-page">{t.publisher}</label><input id="publisher-page" type="url" required maxLength={2048} value={pageUrl} onChange={(event) => setPageUrl(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm" /></div>
             <div><label className="text-sm font-semibold" htmlFor="source-pdf">{t.pdf}</label><input id="source-pdf" type="url" required maxLength={2048} value={pdfUrl} onChange={(event) => setPdfUrl(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm" /></div>
             <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={runOcr} onChange={(event) => setRunOcr(event.target.checked)} className="mt-1" />{t.ocr}</label>
           </>}
-          <Button type="submit" className="h-auto min-h-11 w-full whitespace-normal py-3 sm:w-auto"><FolderDown size={16} className="shrink-0" aria-hidden />{busy ? t.pending : t.submit}</Button>
+          <Button type="submit" disabled={!site} className="h-auto min-h-11 w-full whitespace-normal py-3 sm:w-auto"><FolderDown size={16} className="shrink-0" aria-hidden />{busy ? t.pending : t.submit}</Button>
         </fieldset>
         <p className="text-xs leading-6 text-slate-500">{t.boundary}</p>
       </form>
@@ -146,7 +150,7 @@ export function AcquisitionWorkspace() {
       {loadError != null && <p role="alert" className="mt-3 text-sm leading-7 text-amber-800">{describeError(loadError)} <button type="button" className="min-h-11 font-semibold underline" onClick={() => { setLoading(true); setLoadError(null); setRefresh((value) => value + 1); }}>{t.refresh}</button></p>}
       {queue?.jobs.length === 0 && <p className="mt-5 text-sm leading-7 text-slate-500">{queue.enabled ? t.empty : t.disabledEmpty}</p>}
       <div className="mt-5 space-y-5">{queue?.jobs.map((job) => <article key={job.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="min-w-0 text-sm font-semibold">{t.sites[job.site] ?? job.site} · {job.kind === "discover" ? t.discover : t.download}</h3><span className="rounded bg-slate-100 px-2 py-1 text-xs">{t.stages[job.stage] ?? `${t.unknownStage}: ${job.stage}`}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="min-w-0 text-sm font-semibold">{sources.find((source) => source.id === job.site)?.publisher ?? job.site} · {job.kind === "discover" ? t.discover : t.download}</h3><span className="rounded bg-slate-100 px-2 py-1 text-xs">{t.stages[job.stage] ?? `${t.unknownStage}: ${job.stage}`}</span></div>
         <p className="mt-3 text-xs text-slate-500">{t.attempts(num(job.attempts), num(job.max_attempts))} · {new Date(job.updated_at * 1000).toLocaleString(locale === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka" })}</p>
         {job.status === "queued" && <p className="mt-2 text-xs leading-6 text-slate-500">{t.queued}</p>}
         {job.error_code && <p className="mt-3 text-xs leading-6 text-amber-800">{job.status === "failed" && job.error_code === "source_unavailable" ? t.failedSource : job.status === "failed" && job.error_code === "worker_interrupted" ? t.failedWorker : t.errors[job.error_code] ?? t.unknownError}</p>}

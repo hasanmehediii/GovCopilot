@@ -22,6 +22,63 @@ const { messages } = load("i18n.ts");
 const { docsContent } = load("docs-content.ts");
 const { quoteSegments, normalizeQuote } = load("citations.ts");
 const { canOpen, safeReturnPath, loginPath } = load("auth.ts");
+const { sourceBody, collectionSources, auditSubjects, versionPath } = load("workspace.ts");
+const { workspaceMessages } = load("workspace-messages.ts");
+const workspaceFixtures = JSON.parse(fs.readFileSync(new URL("./fixtures/workspace.json", import.meta.url), "utf8"));
+
+test("real access fixtures are consumed unchanged and distinguish denied states", async (t) => {
+  for (const name of ["login-success", "me", "documents", "page-success", "login-invalid", "session-expired", "out-of-scope", "forbidden", "unauthenticated"]) {
+    const fixture = JSON.parse(fs.readFileSync(new URL(`../../api/tests/fixtures/access/${name}.json`, import.meta.url), "utf8"));
+    t.mock.method(globalThis, "fetch", async () => Response.json(fixture.body, { status: fixture.status }));
+    if (fixture.status === 200) assert.deepEqual(await api("/auth/me"), fixture.body);
+    else await assert.rejects(api("/auth/me"), (error) => {
+      assert.equal(error.status, fixture.status); assert.equal(error.code, fixture.body.error.code);
+      for (const locale of ["en", "bn"]) {
+        const text = requestError(error, messages[locale].errors, { ...workspaceMessages[locale].errors, ...messages[locale].auth.errors });
+        assert.ok(text.includes(fixture.body.error.trace_id));
+        assert.ok(!text.includes("Check the inputs"));
+      }
+      return true;
+    });
+  }
+});
+
+test("registered sources preserve collection boundaries and omit server-maintained fields on save", () => {
+  const records = structuredClone(workspaceFixtures.sources);
+  assert.equal(collectionSources(records, "discover")[0].id, "fixture-ministry");
+  assert.equal(collectionSources(records, "download").length, 1);
+  records[1].status = "active";
+  assert.equal(collectionSources(records, "download").length, 2);
+  assert.equal(collectionSources(records, "discover").length, 1);
+  records[0].method = "operator_submitted";
+  assert.equal(collectionSources(records, "discover").length, 0);
+  const body = sourceBody(workspaceFixtures.sources[0]);
+  for (const key of ["status", "updated_at", "updated_by"]) assert.ok(!Object.hasOwn(body, key));
+  assert.deepEqual(body.attachment_rules, workspaceFixtures.sources[0].attachment_rules);
+  assert.equal(body.relevance, workspaceFixtures.sources[0].relevance);
+  assert.equal(canOpen("/sources", { auth_mode: "required", user: { roles: ["operator"] } }), true);
+});
+
+test("history displays identifier allowlist only, never case/document text or nested payloads", () => {
+  assert.deepEqual(auditSubjects({ user_id: "u", document_id: "D", version: "a".repeat(64), case_text: "NEVER DISPLAY", question: "NEVER DISPLAY", password: "NEVER DISPLAY", source: { nested: "NEVER DISPLAY" }, code: "x".repeat(201) }), [["user_id", "u"], ["document_id", "D"], ["version", "a".repeat(64)]]);
+  assert.equal(workspaceFixtures.auditFirst.next_before, 41);
+  assert.ok(workspaceFixtures.auditNext.events[0].id < 41);
+});
+
+test("exact PDF paths pin the supplied SHA instead of opening latest PDF", () => {
+  const item = workspaceFixtures.versions[1];
+  assert.equal(`${versionPath(item.document_id, item.version)}/pdf`, `/documents/SYN-DOC/versions/${"b".repeat(64)}/pdf`);
+  assert.equal(versionPath("id/escape", "a?"), "/documents/id%2Fescape/versions/a%3F");
+});
+
+test("new workspace dictionaries have identical keys and distinct version states in both locales", () => {
+  for (const group of Object.keys(workspaceMessages.en)) assert.deepEqual(Object.keys(workspaceMessages.en[group]).sort(), Object.keys(workspaceMessages.bn[group]).sort());
+  for (const locale of ["en", "bn"]) {
+    const t = workspaceMessages[locale].versions;
+    assert.equal(new Set([t.pending, t.published, t.rejected, t.superseded]).size, 4);
+    assert.ok(t.indexing.length > 20);
+  }
+});
 
 for (const locale of ["bn", "en"]) {
   test(`edition component preserves provenance and pending-versus-approved meaning (${locale})`, () => {

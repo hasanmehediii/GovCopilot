@@ -5,7 +5,7 @@ export type Identity = { user: User; auth_mode: "off" | "required" };
 const permissions: Record<string, readonly string[]> = {
   "/ask": ["officer", "reviewer", "source_admin"],
   "/simplify": ["officer", "reviewer", "source_admin"],
-  "/sources": ["source_admin"], "/audit": ["operator"], "/rti": ["officer", "reviewer"],
+  "/sources": ["source_admin", "operator"], "/audit": ["operator"], "/rti": ["officer", "reviewer"],
 };
 
 export function canOpen(path: string, identity: Identity): boolean {
