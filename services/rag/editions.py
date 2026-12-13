@@ -49,7 +49,9 @@ COLUMNS = (
     "notes",
 )
 REQUIRED = COLUMNS[:12]
-REVIEW_STATUSES = {"approved", "pending", "unresolved", "rejected"}
+# "verified" is the register's word for a recorded review; it is served as "approved".
+REVIEW_STATUSES = {"approved", "verified", "pending", "unresolved", "rejected"}
+APPROVALS = {"approved", "verified"}
 CHANGES = {"replaced", "inserted"}
 # How many earlier pages to read when a passage starts inside a section.
 SECTION_LOOKBACK_PAGES = 6
@@ -94,7 +96,7 @@ def load_edition_map(path: Path) -> tuple[Relation, ...]:
         seen.add(row["relation_id"])
         if row["change"] not in CHANGES or row["review_status"] not in REVIEW_STATUSES:
             raise ValueError("Amendment map row has an unknown change or review status.")
-        if row["review_status"] == "approved" and not (row["reviewer"] and row["reviewed_on"]):
+        if row["review_status"] in APPROVALS and not (row["reviewer"] and row["reviewed_on"]):
             raise ValueError("An approved amendment link needs a recorded reviewer and date.")
         if row["review_status"] == "rejected":
             continue
@@ -119,7 +121,9 @@ def load_edition_map(path: Path) -> tuple[Relation, ...]:
                 amending=sides[1],
                 change=row["change"],
                 effective_on=row["effective_on"] or None,
-                review_status=row["review_status"],
+                review_status=(
+                    "approved" if row["review_status"] in APPROVALS else row["review_status"]
+                ),
             )
         )
     return tuple(relations)

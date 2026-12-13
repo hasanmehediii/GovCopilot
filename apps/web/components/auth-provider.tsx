@@ -4,112 +4,91 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { api, ApiError, requestError } from "@/lib/api";
-import { canOpen, loginPath, type Identity } from "@/lib/auth";
+import { AUTH_REQUIRED_EVENT, canSee, loginHref, type AuthMe } from "@/lib/auth";
 import { useMessages } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 
-type Session = { status: "loading" } | { status: "ready"; identity: Identity }
-  | { status: "anonymous"; expired: boolean } | { status: "error"; error: unknown };
-type Auth = { session: Session; refresh: () => Promise<boolean>; logout: () => Promise<void> };
-const Context = createContext<Auth | null>(null);
+type AuthState = {
+  me: AuthMe | null;
+  loading: boolean;
+  error: unknown;
+  refresh: () => Promise<AuthMe | null>;
+  logout: () => Promise<void>;
+};
 
-async function readSession(signal: AbortSignal): Promise<Session> {
-  try {
-    const identity = await api<Identity>("/auth/me", { signal });
-    if (!identity || !["off", "required"].includes(identity.auth_mode) || !identity.user || !Array.isArray(identity.user.roles)) {
-      throw new ApiError("Invalid identity response", 200);
-    }
-    return { status: "ready", identity };
-  } catch (error) {
-    return error instanceof ApiError && error.status === 401
-      ? { status: "anonymous", expired: error.code === "session_expired" }
-      : { status: "error", error };
-  }
-}
+const AuthContext = createContext<AuthState>({
+  me: null, loading: true, error: null, refresh: async () => null, logout: async () => {},
+});
 
-export function useAuth() {
-  const value = useContext(Context);
-  if (!value) throw new Error("AuthProvider required");
-  return value;
-}
-
+/** Session state from GET /api/auth/me. The API enforces access; this only guides the UI. */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session>({ status: "loading" });
+  const router = useRouter();
+  const pathname = usePathname();
+  const [me, setMe] = useState<AuthMe | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
   const controller = useRef<AbortController | null>(null);
-  const refresh = useCallback(async () => {
+
+  const toLogin = useCallback((reason?: string) => {
+    if (window.location.pathname === "/login") return;
+    router.replace(loginHref(window.location.pathname + window.location.search, reason));
+  }, [router]);
+
+  // Ask the API who is signed in. State changes only inside promise callbacks.
+  const check = useCallback(() => {
     controller.current?.abort();
     const current = new AbortController();
     controller.current = current;
-    const result = await readSession(current.signal);
-    if (current.signal.aborted) return false;
-    setSession(result);
-    return result.status === "ready";
+    return api<AuthMe>("/auth/me", { signal: current.signal }).then(
+    (result) => { if (!current.signal.aborted) { setMe(result); setError(null); } return current.signal.aborted ? null : result; },
+    (error: unknown) => {
+      if (current.signal.aborted) return null;
+      setMe(null);
+      setError(error);
+      if (error instanceof ApiError && error.status === 401) toLogin(error.code);
+      return null;
+    },
+  ).finally(() => { if (!current.signal.aborted) setLoading(false); });
+  }, [toLogin]);
+
+  const refresh = useCallback(() => check(), [check]);
+
+  const logout = useCallback(async () => {
+    await api("/auth/logout", { method: "POST" });
+    controller.current?.abort();
+    setMe(null);
+    // Discard mounted sensitive data and cached client routes only after logout succeeds.
+    window.location.replace("/login");
   }, []);
 
+  // On first load and whenever the page changes while signed out (e.g. after login).
+  useEffect(() => { void check(); return () => controller.current?.abort(); }, [check, pathname]);
+
   useEffect(() => {
-    const initial = new AbortController();
-    controller.current = initial;
-    void readSession(initial.signal).then((result) => { if (!initial.signal.aborted) setSession(result); });
-    const required = (event: Event) => {
+    function required(event: Event) {
       controller.current?.abort();
-      setSession({ status: "anonymous", expired: (event as CustomEvent<ApiError>).detail?.code === "session_expired" });
-    };
-    const visible = () => { if (document.visibilityState === "visible") void refresh(); };
-    window.addEventListener("govcopilot-session-required", required);
-    document.addEventListener("visibilitychange", visible);
-    return () => {
-      controller.current?.abort();
-      window.removeEventListener("govcopilot-session-required", required);
-      document.removeEventListener("visibilitychange", visible);
-    };
-  }, [refresh]);
+      setMe(null);
+      toLogin((event as CustomEvent<{ code?: string }>).detail?.code);
+    }
+    window.addEventListener(AUTH_REQUIRED_EVENT, required);
+    return () => window.removeEventListener(AUTH_REQUIRED_EVENT, required);
+  }, [toLogin]);
 
-  async function logout() {
-    await api<void>("/auth/logout", { method: "POST" });
-    controller.current?.abort();
-    setSession({ status: "anonymous", expired: false });
-    // A full navigation also discards mounted workspace data and cached client routes.
-    window.location.replace("/login");
-  }
-  return <Context value={{ session, refresh, logout }}>{children}</Context>;
+  return <AuthContext value={{ me, loading, error, refresh, logout }}>{children}</AuthContext>;
 }
 
-export function AuthControls() {
-  const { session, logout } = useAuth();
-  const { t } = useMessages();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  if (session.status !== "ready" || session.identity.auth_mode === "off") return null;
-  return <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
-    <span className="max-w-44 break-words">{session.identity.user.display_name}</span>
-    <button type="button" disabled={pending} className="min-h-11 font-semibold text-emerald-800 underline" onClick={async () => {
-      setPending(true); setError(null);
-      try { await logout(); } catch (error) { setError(error); setPending(false); }
-    }}>{pending ? t.auth.signingOut : t.auth.signOut}</button>
-    <span role="alert">{error != null && requestError(error, t.errors)}</span>
-  </div>;
-}
-
+/** One page guard, using Akram's session provider; backend permissions remain authoritative. */
 export function WorkspaceAccess({ children }: { children: ReactNode }) {
-  const { session, refresh } = useAuth();
+  const { me, loading, error, refresh } = useAuth();
   const { t } = useMessages();
   const pathname = usePathname();
-  const router = useRouter();
-  const publicPage = pathname === "/login" || pathname === "/docs" || pathname === "/";
-  useEffect(() => {
-    if (!publicPage && session.status === "anonymous") {
-      router.replace(loginPath(`${window.location.pathname}${window.location.search}${window.location.hash}`, session.expired));
-    }
-  }, [pathname, publicPage, session, router]);
-  if (publicPage) return children;
-  if (session.status === "loading") return <p role="status">{t.auth.checking}</p>;
-  if (session.status === "error") return <section role="alert" className="panel p-6">
-    <p>{requestError(session.error, t.errors)}</p><Button className="mt-4" onClick={() => void refresh()}>{t.auth.retry}</Button>
-  </section>;
-  if (session.status === "anonymous") return <p role="status">{session.expired ? t.auth.expired : t.errors.unauthenticated}</p>;
-  if (!canOpen(pathname, session.identity)) return <section className="panel p-6" role="alert">
-    <h1 className="font-semibold">{t.errors.forbidden}</h1><p className="mt-3">{t.auth.denied}</p>
-    <Link href="/dashboard" className="mt-4 inline-block min-h-11 text-emerald-800 underline">{t.notFound.back}</Link>
-  </section>;
+  if (pathname === "/login" || pathname === "/" || pathname === "/docs" || pathname.startsWith("/docs/")) return children;
+  if (loading) return <p role="status">{t.auth.checking}</p>;
+  if (!me) return <section role="alert" className="panel p-6"><p>{error ? requestError(error, t.errors) : t.errors.signIn}</p><Button className="mt-4" onClick={() => void refresh()}>{t.auth.retry}</Button></section>;
+  if (!canSee(pathname, me)) return <section role="alert" className="panel p-6"><h1>{t.errors.forbidden}</h1><p className="mt-3">{t.auth.denied}</p><Link className="mt-4 inline-block py-3 underline" href="/dashboard">{t.notFound.back}</Link></section>;
   return children;
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
 }

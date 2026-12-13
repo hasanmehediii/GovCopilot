@@ -7,7 +7,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.agents.tool_policy import call_qa_tool
 from services.common.contracts import AskResponse, SearchResult, TraceStep
-from services.pii.analyzer import detect
+from services.pii.analyzer import has_personal_data
 from services.rag.diagnostics import RetrievalUnavailable
 from services.rag.generator import generate_answer
 
@@ -53,14 +53,6 @@ async def retrieve(state: QuestionState) -> dict:
     }
 
 
-def question_has_personal_data(question: str) -> bool:
-    """Regex PII candidates (phone, NID, TIN, email...). Too long to scan counts as personal."""
-    try:
-        return bool(detect(question))
-    except ValueError:
-        return True
-
-
 async def answer(state: QuestionState) -> dict:
     started = perf_counter()
     public = state.get("public_documents")
@@ -69,7 +61,7 @@ async def answer(state: QuestionState) -> dict:
     evidence_public = public is not None and all(
         item.document_id in public for item in state["search"].evidence
     )
-    question_personal = question_has_personal_data(state["question"])
+    question_personal = has_personal_data(state["question"])
     response = await generate_answer(
         state["question"],
         state["language"],

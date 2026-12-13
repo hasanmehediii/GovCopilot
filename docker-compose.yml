@@ -33,6 +33,7 @@ x-python: &python
     # Security limits from .env (#51); defaults match services/common/config.py. Keep "api" in
     # API_ALLOWED_HOSTS: the web container reaches the API under that name.
     ACQUISITION_MAX_DAILY: ${ACQUISITION_MAX_DAILY:-500}
+    ACQUISITION_AUTO_DOWNLOAD_LIMIT: ${ACQUISITION_AUTO_DOWNLOAD_LIMIT:-0}
     API_ALLOWED_HOSTS: '${API_ALLOWED_HOSTS:-["127.0.0.1","localhost","[::1]","api"]}'
     API_MAX_BODY_BYTES: ${API_MAX_BODY_BYTES:-262144}
     ASK_MAX_CONCURRENT: ${ASK_MAX_CONCURRENT:-2}

@@ -9,7 +9,7 @@ import { versionPath } from "@/lib/workspace";
 import { workspaceMessages } from "@/lib/workspace-messages";
 
 export type SourceSelection = {
-  documentId: string; page: number; title: string; officialUrl?: string; section?: string | null; pdfSha256?: string; exactVersion?: boolean;
+  documentId: string; page: number; title: string; officialUrl?: string; section?: string | null; pdfSha256?: string; exactVersion?: boolean; excerpt?: string;
 };
 
 export function SourceViewer({ source, onClose }: {
@@ -117,6 +117,7 @@ export function SourceViewer({ source, onClose }: {
     <div className="space-y-4 p-5">
       {original && <a href={original} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 py-2 text-sm font-semibold text-emerald-800">{t.official} <ArrowUpRight size={12} className="shrink-0" aria-hidden /></a>}
       {!page && <p role="status" className="text-sm text-slate-500">{t.loadingPage}</p>}
+      {pdf?.url && !page?.data && source.excerpt && <details><summary className="cursor-pointer py-2 text-sm font-semibold">{t.text}</summary><p className="mt-3 text-xs text-slate-500">{t.excerpts}</p><p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-4 text-sm leading-7">{source.excerpt}</p></details>}
       {page?.historical && <p className="text-sm text-amber-800">{workspaceMessages[locale].versions.noHistoricalText}</p>}
       {page?.error != null && <p role="alert" className="text-sm text-amber-800">{t.pageFailed} {page.error instanceof ApiError && page.error.status === 409 ? errorsT.sourceChanged : requestError(page.error, errorsT)}</p>}
       {(pdf?.error != null || page?.error != null) && <button type="button" className="block min-h-11 text-sm font-semibold text-emerald-800 underline" onClick={() => { viewer.current?.focus(); setPageState(null); setPdfState(null); setRefresh((value) => value + 1); }}>{t.retry}</button>}

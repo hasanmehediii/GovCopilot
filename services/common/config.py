@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     ollama_timeout_seconds: float = Field(default=160.0, ge=5.0, le=300.0)
     ollama_num_ctx: int = Field(default=8192, ge=2048, le=32768)
     answer_provider: Literal["ollama", "groq"] = "ollama"
+    enable_answer_generation: bool = True
     groq_api_key: SecretStr = SecretStr("")
     groq_model: str = "qwen/qwen3.8-27b"
     groq_timeout_seconds: float = Field(default=45.0, ge=5.0, le=180.0)
@@ -44,12 +45,16 @@ class Settings(BaseSettings):
     reranker_revision: str = ""
     reranker_max_tokens: int = Field(default=512, ge=128, le=8192)
     reranker_timeout_seconds: float = Field(default=10, ge=1, le=60)
+    # "selective" skips the reranker when lexical and dense search both rank the same
+    # passage first (eval/search_compare.py measures what that saves and costs).
+    reranker_policy: Literal["always", "selective"] = "always"
     retrieval_candidate_k: int = Field(default=30, ge=10, le=100)
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     redis_url: str = "redis://127.0.0.1:6379/0"
     enable_acquisition_jobs: bool = False
     acquisition_max_pending: int = Field(default=100, ge=1, le=1000)
     acquisition_max_daily: int = Field(default=500, ge=1, le=10000)
+    acquisition_auto_download_limit: int = Field(default=0, ge=0, le=20)
     # Host headers the API answers (port ignored). Blocks DNS rebinding from other websites.
     api_allowed_hosts: list[str] = ["127.0.0.1", "localhost", "[::1]", "api"]
     # Host headers the MCP server answers ("name:*" = any port); browsers are never allowed.

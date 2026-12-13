@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass, field
 
 import structlog
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, select
 from sqlalchemy.orm import Session
 
 from services.auth.passwords import DUMMY_HASH, verify_password
@@ -23,6 +23,7 @@ from services.common.models import (
     UserRole,
     UserSession,
 )
+from services.mcp_server.audit import append_event, audited_session
 
 logger = structlog.get_logger()
 ROLES = frozenset({"officer", "reviewer", "source_admin", "operator"})
@@ -228,6 +229,29 @@ def public_document_ids() -> frozenset:
         )
 
 
+def get_document_access(document_id: str) -> dict:
+    """Return an indexed document's classification and active grant identifiers."""
+    with Session(get_engine()) as session:
+        rows = session.execute(
+            select(Document.title, DocumentAccess.classification, DocumentAccess.updated_at,
+                   DocumentGrant.office_id, DocumentGrant.user_id)
+            .select_from(Document)
+            .outerjoin(DocumentAccess, DocumentAccess.document_id == Document.id)
+            .outerjoin(DocumentGrant, and_(DocumentGrant.document_id == Document.id,
+                                           DocumentGrant.revoked_at.is_(None)))
+            .where(Document.id == document_id)
+        ).all()
+    if not rows:
+        raise AuthError(404, "document_not_found", "Indexed document not found.")
+    title, classification, updated_at, _, _ = rows[0]
+    return {
+        "document_id": document_id, "title": title, "classification": classification,
+        "office_ids": sorted({row.office_id for row in rows if row.office_id}),
+        "user_ids": sorted({row.user_id for row in rows if row.user_id}),
+        "updated_at": updated_at or 0,
+    }
+
+
 def set_document_access(
     document_id: str,
     classification: str,
@@ -235,12 +259,14 @@ def set_document_access(
     user_ids: list[str],
     actor: str,
     now: float | None = None,
+    *,
+    expected_updated_at: float | None = None,
 ) -> dict:
     """Replace a document's class and active grants (source_admin)."""
     if classification not in CLASSIFICATIONS:
         raise AuthError(422, "invalid_classification", "Unknown classification.")
     now = now or time.time()
-    with Session(get_engine()) as session, session.begin():
+    with audited_session() as session:
         if session.get(Document, document_id) is None:
             raise AuthError(404, "document_not_found", "Indexed document not found.")
         known_offices = set(session.scalars(select(Office.id).where(Office.id.in_(office_ids))))
@@ -248,6 +274,9 @@ def set_document_access(
         if set(office_ids) - known_offices or set(user_ids) - known_users:
             raise AuthError(422, "unknown_grant_target", "Unknown office or user in grants.")
         access = session.get(DocumentAccess, document_id)
+        previous = access.updated_at if access else 0
+        if expected_updated_at is not None and previous != expected_updated_at:
+            raise AuthError(409, "access_changed", "Permissions changed. Load the document again.")
         if access is None:
             access = DocumentAccess(document_id=document_id)
             session.add(access)
@@ -271,6 +300,13 @@ def set_document_access(
                     document_id=document_id, user_id=user_id, granted_by=actor, granted_at=now
                 )
             )
+        append_event(
+            session, "document_access_changed",
+            {
+                "user_id": actor, "document_id": document_id, "classification": classification,
+                "office_grants": len(set(office_ids)), "user_grants": len(set(user_ids)),
+            },
+        )
     return {
         "document_id": document_id, "classification": classification,
         "office_ids": sorted(set(office_ids)), "user_ids": sorted(set(user_ids)),

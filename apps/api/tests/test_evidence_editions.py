@@ -146,6 +146,15 @@ def test_map_rejects_unrecorded_approval_and_skips_rejected_rows(tmp_path):
         load_edition_map(tmp_path / "c.csv")
 
 
+def test_verified_is_an_approval_that_needs_a_recorded_review(tmp_path):
+    verified = {**RELATION, "review_status": "verified"}
+    with pytest.raises(ValueError, match="reviewer"):
+        load_edition_map(write_map(tmp_path / "a.csv", verified))
+    reviewed = {**verified, "reviewer": "Nafisha", "reviewed_on": "2026-11-29"}
+    [relation] = load_edition_map(write_map(tmp_path / "b.csv", reviewed))
+    assert relation.review_status == "approved"
+
+
 def test_committed_map_quotes_the_pinned_reviewed_pages():
     relations = load_edition_map(ROOT / "data/amendment_map.csv")
     assert relations

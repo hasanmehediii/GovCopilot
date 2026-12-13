@@ -1,6 +1,7 @@
 import asyncio
 import importlib.util
 import traceback
+from contextlib import contextmanager
 from pathlib import Path as FilePath
 
 import httpx
@@ -29,7 +30,11 @@ from services.common.contracts import (
     DocumentMetadata,
     DocumentPage,
     DocumentSummary,
+    ExplanationInfo,
+    ExplanationReview,
     SearchResult,
+    SimplifyRequest,
+    SimplifyResponse,
 )
 from services.common.database import get_engine, schema_status
 from services.common.source_files import SourceSnapshotUnavailable, source_pdf_bytes
@@ -39,6 +44,8 @@ from services.rag.diagnostics import RetrievalUnavailable
 from services.rag.embeddings import local_assets_available
 from services.rag.groq import model_status as groq_model_status
 from services.rag.indexes import active_index, compatible_index
+from services.rag.simplify import ReviewError, Section, explain
+from services.rag.simplify import review as review_explanation
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -320,10 +327,14 @@ async def document_page(
 
 
 @router.get("/documents/{document_id}/pdf")
-async def source_pdf(document_id: str, principal: Principal = require(*READERS)):
+async def source_pdf(
+    document_id: str,
+    version: str | None = Query(default=None, pattern=r"^[0-9a-f]{64}$"),
+    principal: Principal = require(*READERS),
+):
     document = await indexed_document(document_id, await scope_for(principal))
     try:
-        content = await asyncio.to_thread(source_pdf_bytes, document)
+        content = await asyncio.to_thread(source_pdf_bytes, document, version)
     except SourceSnapshotUnavailable as error:
         raise HTTPException(409, str(error)) from error
     return Response(
@@ -333,6 +344,7 @@ async def source_pdf(document_id: str, principal: Principal = require(*READERS))
             "Content-Disposition": 'inline; filename="source.pdf"',
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
+            "X-Document-Version": version or document.pdf_sha256,
         },
     )
 
@@ -424,6 +436,90 @@ async def ask(body: AskRequest, request: Request, principal: Principal = require
         ) from error
     finally:
         questions_in_progress -= 1
+
+
+SECTION_ERRORS = {
+    "document_not_found": (404, "Indexed document not found."),
+    "section_not_found": (404, "The section was not found near that page."),
+    "section_invalid": (422, "Give a numbered section, such as ৭.২."),
+    "version_not_indexed": (
+        409, "This version is not the indexed version. Open its PDF to read it."
+    ),
+}
+
+
+async def public_ids(scope: Scope) -> frozenset:
+    public = scope.public_documents
+    if public is not None:
+        return public
+    try:
+        return await asyncio.to_thread(public_document_ids)
+    except Exception as error:
+        # Fail closed: without classifications nothing may leave for a hosted model.
+        logger.warning("classification_unavailable", **error_origin(error))
+        return frozenset()
+
+
+@contextmanager
+def shared_model_slot():
+    """Shares the answer model's capacity with /ask; taken only when a model call is due."""
+    global questions_in_progress
+    if questions_in_progress >= get_settings().ask_max_concurrent:
+        raise HTTPException(429, "Too many requests in progress. Try again shortly.")
+    questions_in_progress += 1
+    try:
+        yield
+    finally:
+        questions_in_progress -= 1
+
+
+@router.post("/simplify", response_model=SimplifyResponse)
+async def simplify(
+    body: SimplifyRequest, request: Request, principal: Principal = require(*CONTENT)
+):
+    """Explain one section of one document version; see docs/guideline/simplify-contract.md."""
+    scope = await scope_for(principal)
+    scope.require_document(body.document_id)
+    result = await mcp_call(
+        "get_section",
+        scope.args({
+            "document_id": body.document_id,
+            "version": body.version,
+            "section": body.section,
+            "page": body.page,
+        }),
+    )
+    if result["section"] is None:
+        code = result["code"] or "section_not_found"
+        status, message = SECTION_ERRORS.get(code, (404, "Section not found."))
+        raise HTTPException(status, message, headers={"X-Diagnostic-Code": code})
+    section = Section.model_validate(result["section"])
+    external_allowed = body.document_id in await public_ids(scope)
+    response = await explain(
+        section, body.language, external_allowed=external_allowed,
+        actor=principal.user_id, model_slot=shared_model_slot,
+    )
+    response.trace_id = request.state.trace_id
+    return response
+
+
+@router.post("/simplify/explanations/{explanation_id}/review", response_model=ExplanationInfo)
+async def review_simplify(
+    body: ExplanationReview,
+    explanation_id: int = Path(ge=1),
+    principal: Principal = require("reviewer"),
+):
+    scope = await scope_for(principal)
+    allowed = frozenset(scope.documents) if scope.documents is not None else None
+    try:
+        return await asyncio.to_thread(
+            review_explanation, explanation_id, body.decision, principal.user_id, allowed
+        )
+    except ReviewError as error:
+        status = 404 if error.code == "explanation_not_found" else 409
+        raise HTTPException(
+            status, str(error), headers={"X-Diagnostic-Code": error.code}
+        ) from error
 
 
 class RedactRequest(BaseModel):

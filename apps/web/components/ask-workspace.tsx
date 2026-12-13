@@ -54,9 +54,9 @@ export function AskWorkspace() {
     return () => controller.abort();
   }, [refresh]);
 
-  function openSource(item: { document_id: string; page: number; title: string; official_url?: string; section?: string | null; pdf_sha256?: string }, trigger: HTMLButtonElement) {
+  function openSource(item: { document_id: string; page: number; title: string; official_url?: string; section?: string | null; pdf_sha256?: string; text?: string }, trigger: HTMLButtonElement) {
     sourceTrigger.current = trigger;
-    setSource({ documentId: item.document_id, page: item.page, title: item.title, officialUrl: item.official_url, section: item.section, pdfSha256: item.pdf_sha256 });
+    setSource({ documentId: item.document_id, page: item.page, title: item.title, officialUrl: item.official_url, section: item.section, pdfSha256: item.pdf_sha256, excerpt: item.text });
   }
 
   async function submit(event: FormEvent) {

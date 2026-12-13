@@ -5,10 +5,11 @@ import { BookOpenText } from "lucide-react";
 import "@fontsource/noto-sans-bengali/400.css";
 import "@fontsource/noto-sans-bengali/600.css";
 import "./globals.css";
+import { AuthProvider, WorkspaceAccess } from "@/components/auth-provider";
 import { LanguageToggle } from "@/components/language-toggle";
 import { LocaleProvider } from "@/components/locale-provider";
 import { Sidebar } from "@/components/sidebar";
-import { AuthProvider, AuthControls, WorkspaceAccess } from "@/components/auth-provider";
+import { UserMenu } from "@/components/user-menu";
 import { messages } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 import { isSidebarCollapsed, sidebarCookie } from "@/lib/sidebar";
@@ -30,7 +31,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/70 px-6 py-5 lg:px-10">
           <span className="text-xs text-slate-500">{t.workspace} <span className="mx-2 text-slate-300">/</span> {t.environment}</span>
           <div className="flex min-w-0 flex-wrap items-center gap-4">
-            <AuthControls />
+            <UserMenu />
             <LanguageToggle locale={locale} />
             <Link className="flex items-center gap-1 text-xs font-semibold text-emerald-800" href="/docs">{messages[locale].nav.docs} <BookOpenText size={14} aria-hidden /></Link>
           </div>

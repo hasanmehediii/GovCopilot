@@ -73,10 +73,26 @@ async def me(request: Request):
     return {"user": principal.public_view(), "auth_mode": get_settings().auth_mode}
 
 
+@router.get("/documents/{document_id}/access")
+async def read_document_access(
+    response: Response,
+    document_id: str = Path(pattern=r"^[A-Za-z0-9_-]{1,128}$"),
+    _principal: access.Principal = require("source_admin"),
+):
+    if get_settings().auth_mode != "required":
+        raise http_error(403, "forbidden", "Document access requires sign-in.")
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return await asyncio.to_thread(access.get_document_access, document_id)
+    except access.AuthError as error:
+        raise http_error(error.status, error.code, error.message) from None
+
+
 class AccessUpdate(BaseModel):
     classification: Literal["public", "internal", "restricted"]
     office_ids: list[str] = Field(default_factory=list, max_length=100)
     user_ids: list[str] = Field(default_factory=list, max_length=100)
+    expected_updated_at: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 @router.put("/documents/{document_id}/access")
@@ -94,17 +110,8 @@ async def document_access(
             body.user_ids,
             principal.user_id,
             time.time(),
+            expected_updated_at=body.expected_updated_at,
         )
     except access.AuthError as error:
         raise http_error(error.status, error.code, error.message) from None
-    await audit(
-        "document_access_changed",
-        {
-            "user_id": principal.user_id,
-            "document_id": document_id,
-            "classification": body.classification,
-            "office_grants": len(result["office_ids"]),
-            "user_grants": len(result["user_ids"]),
-        },
-    )
     return result

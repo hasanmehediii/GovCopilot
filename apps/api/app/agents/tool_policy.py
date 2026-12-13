@@ -12,7 +12,7 @@ QA_TOOLS = frozenset({"search_laws", "get_passage", "list_documents"})
 # Called by API routes on a user's direct request (document viewer, PII preview).
 # Never chosen by the model.
 GATEWAY_TOOLS = frozenset(
-    {"get_document_metadata", "get_document_page", "detect_pii", "redact_text"}
+    {"get_document_metadata", "get_document_page", "get_section", "detect_pii", "redact_text"}
 )
 
 # Operator/health tools. They write jobs, verify the audit chain or report system state.

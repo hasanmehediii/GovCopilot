@@ -21,7 +21,7 @@ const { api, ApiError, requestError } = load("api.ts");
 const { messages } = load("i18n.ts");
 const { docsContent } = load("docs-content.ts");
 const { quoteSegments, normalizeQuote } = load("citations.ts");
-const { canOpen, safeReturnPath, loginPath } = load("auth.ts");
+const { canSee: canOpen, safeNext: safeReturnPath, loginHref } = load("auth.ts");
 const { sourceBody, collectionSources, auditSubjects, versionPath } = load("workspace.ts");
 const { workspaceMessages } = load("workspace-messages.ts");
 const workspaceFixtures = JSON.parse(fs.readFileSync(new URL("./fixtures/workspace.json", import.meta.url), "utf8"));
@@ -159,7 +159,7 @@ test("UI role affordances follow the API matrix and auth-off retains development
 
 test("post-login returns allow internal workspaces and reject external, encoded and login loops", () => {
   assert.equal(safeReturnPath("/ask?document=MOPA-002#evidence-1"), "/ask?document=MOPA-002#evidence-1");
-  assert.equal(loginPath("/audit", true), "/login?next=%2Faudit&reason=session_expired");
+  assert.equal(loginHref("/audit", "session_expired"), "/login?next=%2Faudit&reason=expired");
   for (const path of ["//evil.example", "https://evil.example", "javascript:alert(1)", "/\\evil.example", "/login?next=/login", "/api/auth/logout", "/%2f%2fevil.example", "/ask\n", "/ask/../login"]) {
     assert.equal(safeReturnPath(path), "/dashboard", path);
   }

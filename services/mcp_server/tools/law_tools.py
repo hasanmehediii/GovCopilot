@@ -18,6 +18,7 @@ from services.rag.provenance import (
     runtime_source_sha256,
 )
 from services.rag.retriever import hybrid_search
+from services.rag.section_text import SectionError, section_payload
 
 
 async def search_laws(
@@ -126,6 +127,29 @@ def get_document_page(document_id: str, page: int, scope: str | None = None) -> 
         )
     log_event("get_document_page", {"page": page, "passage_count": len(chunks)})
     return {"page": result}
+
+
+def get_section(
+    document_id: str, version: str, section: str, page: int, scope: str | None = None
+) -> dict:
+    """Read one numbered section of the indexed document version, with its amendments."""
+    allowed = allowed_documents(check(scope, CONTENT))
+    request = {"document_id": document_id, "version": version, "section": section, "page": page}
+    if allowed is not None and document_id not in allowed:
+        result = {"section": None, "code": "document_not_found"}
+    else:
+        with Session(get_engine()) as session:
+            try:
+                result = {
+                    "section": section_payload(
+                        session, request, allowed, get_settings().edition_map_file
+                    ),
+                    "code": None,
+                }
+            except SectionError as error:
+                result = {"section": None, "code": error.code}
+    log_event("get_section", {"found": result["section"] is not None, "code": result["code"]})
+    return result
 
 
 def list_documents(scope: str | None = None) -> list[dict]:

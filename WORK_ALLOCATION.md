@@ -55,3 +55,5 @@ Use the ministry website as the primary source. Discover documents through its p
 4. **Run the investment demonstration on that build.** Show one ministry policy, a linked amendment and one approved supporting resource from another issuer. Follow a citation to its original page, disable generation to demonstrate the evidence-only path, and show the operator’s audit result. Deliver the build ID, measured task times, reviewer decisions, recovery result, costs and remaining defects alongside the demo. [Pilot scope](docs/product/pilot-scope-bn.md)
 
 **Acceptance and handoff.** A second team member can run the refresh and recovery from the written steps. Use the officer sessions and independent evaluation to decide whether to expand coverage, fix a specific failure or repeat the pilot.
+
+Execution handoff: [Staging refresh and recovery](docs/guideline/mopa-pilot-operations.md) · [Rehearsal results, officer sessions and demonstration](docs/status/mehedi-mopa-pilot-2026-11-29.md).

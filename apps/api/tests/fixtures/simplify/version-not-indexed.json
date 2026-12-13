@@ -1,0 +1,11 @@
+{
+  "request": "POST /api/simplify {\"version\": \"ccc…\", ...}",
+  "status": 409,
+  "body": {
+    "error": {
+      "message": "This version is not the indexed version. Open its PDF to read it.",
+      "trace_id": "<trace-id>",
+      "code": "version_not_indexed"
+    }
+  }
+}

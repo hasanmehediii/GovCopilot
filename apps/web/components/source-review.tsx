@@ -8,7 +8,7 @@ import { useMessages } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 import { SourceViewer, type SourceSelection } from "@/components/source-viewer";
 
-export function VersionReview() {
+export function SourceReview() {
   const { locale, t: messages } = useMessages();
   const w = workspaceMessages[locale]; const t = w.versions;
   const [queue, setQueue] = useState<DocumentVersion[] | null>(null);
@@ -42,7 +42,7 @@ export function VersionReview() {
     finally { if (!current.signal.aborted) setLoading(false); }
   }
   async function review(action: "publish" | "reject") {
-    if (!selected || busy || loading || selected.status !== "pending") return;
+    if (!selected || busy || loading || selected.status !== "pending" || (action === "publish" && !selected.has_page_text)) return;
     const item = selected;
     if (!window.confirm(`${action === "publish" ? t.confirmPublish : t.confirmReject}\n${item.document_id}\n${item.version}`)) return;
     setBusy(true); setMutationError(null); setNotice("");
@@ -90,7 +90,7 @@ export function VersionReview() {
     {selected && !error && !loading && <>
       <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-2"><article className="min-w-0 rounded border p-4"><h3 className="font-semibold">{t.candidate} · {t[selected.status]}</h3>{metadata(selected)}
         <Button className="mt-4" disabled={busy} onClick={(event) => open(selected, event.currentTarget)}>{t.open}</Button>
-        {selected.status === "pending" && <div className="mt-4 flex flex-wrap gap-3"><Button disabled={busy} onClick={() => void review("publish")}>{busy ? w.common.busy : t.publish}</Button><Button variant="outline" disabled={busy} onClick={() => void review("reject")}>{t.reject}</Button></div>}
+        {selected.status === "pending" && <div className="mt-4 flex flex-wrap gap-3"><Button disabled={busy || !selected.has_page_text} onClick={() => void review("publish")}>{busy ? w.common.busy : t.publish}</Button><Button variant="outline" disabled={busy} onClick={() => void review("reject")}>{t.reject}</Button></div>}
       </article><article className="min-w-0 rounded border p-4"><h3 className="font-semibold">{t.compare}</h3>{previous ? <>{metadata(previous)}<Button className="mt-4" disabled={busy} onClick={(event) => open(previous, event.currentTarget)}>{t.open}</Button></> : <p className="mt-3">{t.noPrevious}</p>}</article></div>
     </>}
     {source && <SourceViewer source={source} onClose={() => { setSource(null); trigger.current?.focus(); }} />}

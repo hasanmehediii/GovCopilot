@@ -102,6 +102,7 @@ A user can hold more than one role. Every route needs a session (E1) unless mark
 | `GET /api/audit/events` | — | — | — | ✓ | [Event history](audit-events.md) |
 | `GET /api/documents/{id}/versions`, `…/versions/{sha}/pdf` | ✓ | ✓ | ✓ (all statuses) | public only | [Versions](document-versions.md); published/superseded for readers |
 | `GET /api/versions/review`, `POST …/versions/{sha}/publish`, `…/reject` | — | — | ✓ | — | Review and publication |
+| `GET /api/documents/{id}/access` | — | — | ✓ | — | Read class and active grant IDs (§4) |
 | `PUT /api/documents/{id}/access` | — | — | ✓ | — | Set class and grants (§4) |
 | `GET /api/sources` | — | — | ✓ | ✓ | [Registered sources](source-registry.md) |
 | `PUT /api/sources/{id}`, `POST …/pause`, `…/resume` | — | — | ✓ | — | Register, update, pause |
@@ -253,6 +254,12 @@ Run `npm run auth:seed-demo` for staging and local runs (after `npm run db:migra
 - It exists only in test and staging data, never in the public corpus or the register.
 - Re-indexing the register (`embed_and_index`) removes it, because it is not a register row. Run the seed again after that.
 
+With `AUTH_MODE=required`, a source administrator can use `/sources` to load an indexed document by ID, review
+its classification and active grants, and save changes. The GET response has a nullable
+`classification` and an `updated_at` value (zero for an unclassified document).
+Send that value as `expected_updated_at` with PUT to receive `409 access_changed` if
+another change was saved in the meantime. A successful change and its audit event commit together.
+
 **For UI work:** use the real responses in [apps/api/tests/fixtures/access](../../apps/api/tests/fixtures/access/README.md):
 - successful login;
 - a permitted read;
@@ -295,7 +302,15 @@ CI checks these files against the API.
 3. Run `npm run db:migrate`, then `npm run auth:seed-demo`, and hand out the printed passwords outside git.
    - For the pilot, also set `PILOT_SCOPE_FILE=data/pilot_scope.json`.
    - Give each worker its own `WORKER_ID`; it is recorded as the actor `worker:<id>`.
-4. Browser calls through the web app's `/api` proxy carry the cookie automatically.
+4. The web app has the sign-in flow:
+   - `/login` signs in and returns to the page the user came from;
+   - the header shows the user, their roles and a sign-out button;
+   - the menu shows only the pages the user's roles can use;
+   - a `401 unauthenticated` or `session_expired` from any API call sends the user to `/login?next=…`.
+
+   With `AUTH_MODE=off` the web app behaves as before.
+
+   Browser calls through the web app's `/api` proxy carry the cookie automatically.
    - **Server-side fetches** in Next.js (server components, route handlers) do not carry it.
    - They must forward the incoming `cookie` header to the API, or they get `401`.
 5. Check:

@@ -24,7 +24,10 @@ Related: [registered sources](source-registry.md) · [audit events](audit-events
 
 - **Same transaction.** Recording and review append their audit event in the same database transaction. If the audit write fails, the publication is rolled back.
 - **Old citations.** `GET /api/documents/{id}/versions/{sha}/pdf` opens the original bytes of a published or superseded version. The response is digest-checked.
-- **Not yet in answers.** Publishing marks the version for use. The answer index still reads the register corpus until the published version is indexed (Sojib), so a pending edition never reaches an answer before review.
+- **Search publication.** Approval validates the stored PDF and complete page text, then updates searchable passages, the active edition and the audit event in one database transaction. New passages are available to keyword search immediately. Rebuild a versioned semantic index using its normal procedure after a corpus change. Existing document grants and pilot scope still apply. Metadata-only legacy versions can still be reached by their original PDF links.
+- Use `/sources` as a source admin to open the candidate and previous PDFs, then publish or reject the candidate. The browser pins PDFs opened from Ask to the digest of the selected evidence.
+- **Repair older indexes.** Run `npm run index:published` after backfill or if a restored index is missing passages. It checks only published editions and preserves existing grants. It uses checksum-pinned register text, or stored page text that covers the PDF and has no extraction warnings. If a legacy published edition lacks usable text, the command withdraws the old passages and reports `needs_text_review`. The version PDF remains available.
+- **Register ingestion.** `npm run ingest` skips superseded register rows and retains editions managed through the version store.
 
 ## API
 
@@ -60,7 +63,8 @@ npm.cmd run source:submit -- --source mopa-supplied --document-id MOPA-SUP-1 --f
 3. **Load configuration:**
    - `npm run sources:sync` applies `data/source_registry.json`;
    - `npm run versions:backfill` records the approved register PDFs as **published** versions, so current citations have their original bytes;
-   - `npm run auth:seed-demo` creates staging accounts.
+   - `npm run auth:seed-demo` creates staging accounts;
+   - `npm run index:published` indexes each document's published version (all `current` right after a backfill).
 4. **Restore into a fresh environment:** run `npm run db:restore -- data\backups\<folder>` with the services stopped. It restores:
    - the database;
    - the audit checkpoint entries;

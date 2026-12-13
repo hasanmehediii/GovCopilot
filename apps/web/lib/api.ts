@@ -9,8 +9,8 @@ export class ApiError extends Error {
 }
 
 export function notifySessionFailure(error: ApiError) {
-  if (error.status === 401 && typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("govcopilot-session-required", { detail: error }));
+  if (error.status === 401 && ["unauthenticated", "session_expired"].includes(error.code ?? "") && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("govcopilot:auth-required", { detail: { code: error.code } }));
   }
 }
 
@@ -20,7 +20,7 @@ export function requestError(error: unknown, t: Messages["errors"], codes?: Reco
     const translated = codes && Object.hasOwn(codes, key) ? codes[key] : undefined;
     const message = translated ?? (error.status === 0 ? t.network
       : error.code === "session_expired" ? t.sessionExpired
-      : error.status === 401 ? t.unauthenticated
+      : error.status === 401 ? t.signIn
       : error.status >= 500 ? t.unavailable
       : error.status === 429 ? t.busy
       : error.status === 413 ? t.tooLarge

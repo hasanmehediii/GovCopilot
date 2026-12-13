@@ -8,7 +8,8 @@ import { useMessages } from "@/components/locale-provider";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { AcquisitionWorkspace } from "@/components/acquisition-workspace";
-import { VersionReview } from "@/components/version-review";
+import { SourceReview } from "@/components/source-review";
+import { DocumentAccessPanel } from "@/components/document-access-panel";
 
 function SourceEditor({ source, busy, save, cancel }: {
   source: RegisteredSource | null; busy: boolean; save: (value: SourceDefinition) => Promise<void>; cancel: () => void;
@@ -58,8 +59,8 @@ function SourceEditor({ source, busy, save, cancel }: {
 export function SourceAdministration() {
   const { locale, t: messages } = useMessages();
   const t = workspaceMessages[locale];
-  const { session } = useAuth();
-  const manage = session.status === "ready" && (session.identity.auth_mode === "off" || session.identity.user.roles.includes("source_admin"));
+  const { me } = useAuth();
+  const manage = !!me && (me.auth_mode === "off" || me.user.roles.includes("source_admin"));
   const [sources, setSources] = useState<RegisteredSource[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
@@ -115,6 +116,6 @@ export function SourceAdministration() {
       </article>)}</div>
       {editor && manage && <SourceEditor key={editor.source?.id ?? "new"} source={editor.source} busy={busy} save={(value) => change(value, "save")} cancel={() => setEditor(null)} />}
     </section>
-    {manage && <><VersionReview /><AcquisitionWorkspace sources={loading || error != null ? [] : sources ?? []} /></>}
+    {manage && <><SourceReview /><DocumentAccessPanel /><AcquisitionWorkspace sources={loading || error != null ? [] : sources ?? []} /></>}
   </div>;
 }
