@@ -29,7 +29,7 @@ const en = {
     superseded: "Mapped to an amending edition", amended: "Section has an approved amendment mapping", amending: "Amending edition",
     pending: "Pending review", approved: "Mapping approved; not a case decision", effective: "Recorded effective date",
     uncertainty: "Read both editions. Pending mappings do not establish which rule applies.",
-    integrity: "Integrity verification is separate from review or approval. Event-history browsing awaits its backend API.",
+    integrity: "Integrity verification is separate from review or approval. Operator event history is available separately.",
   },
   layout: {
     skip: "Skip to main content",
@@ -187,8 +187,8 @@ const en = {
     label: "Synthetic request text", submit: "Preview redaction", pending: "Redacting…", failed: "Preview failed.",
   },
   simplify: {
-    eyebrow: "Plain language", title: "Make the language simpler.", panelTitle: "Ready for implementation",
-    text: "This route is set up for source-grounded Bangla and English summaries, citizen checklists, and citation highlights. The summarization workflow is not implemented yet.",
+    eyebrow: "Plain language", title: "Make the language simpler.", panelTitle: "Explain a numbered source section", action: "Find a section in Ask",
+    text: "Find a passage in Ask, then choose Explain this section. The shared viewer keeps the exact PDF, original section and quotations beside a draft or reviewed explanation. The action requires a version hash, numbered section and cited page. Whole-document summaries and citizen checklists are not provided.",
   },
   audit: { eyebrow: "Traceable by design", title: "Audit trail", intro: "Verify the tool execution chain stored in your local database." },
   auditCheck: {
@@ -270,7 +270,7 @@ const bn: Messages = {
     superseded: "সংশোধনকারী সংস্করণের সঙ্গে সম্পর্কিত", amended: "ধারার সংশোধনী-সম্পর্ক অনুমোদিত", amending: "সংশোধনকারী সংস্করণ",
     pending: "পর্যালোচনার অপেক্ষায়", approved: "সম্পর্ক অনুমোদিত; এটি আবেদনের সিদ্ধান্ত নয়", effective: "নথিভুক্ত কার্যকর হওয়ার তারিখ",
     uncertainty: "উভয় সংস্করণ পড়ুন। অপেক্ষমাণ সম্পর্ক কোন বিধান প্রযোজ্য তা প্রতিষ্ঠা করে না।",
-    integrity: "অডিটের অখণ্ডতা যাচাই পর্যালোচনা বা অনুমোদন থেকে আলাদা। ঘটনার ইতিহাসের জন্য backend API প্রয়োজন।",
+    integrity: "অডিটের অখণ্ডতা যাচাই পর্যালোচনা বা অনুমোদন থেকে আলাদা। অপারেটরের ঘটনার ইতিহাস আলাদা পর্দায় পাওয়া যায়।",
   },
   layout: {
     skip: "মূল বিষয়বস্তুতে যান",
@@ -426,8 +426,8 @@ const bn: Messages = {
     label: "বানানো আবেদনের টেক্সট", submit: "আড়াল করে দেখুন", pending: "আড়াল করা হচ্ছে…", failed: "প্রিভিউ ব্যর্থ হয়েছে।",
   },
   simplify: {
-    eyebrow: "সহজ ভাষা", title: "ভাষা সহজ করুন।", panelTitle: "বাস্তবায়নের জন্য প্রস্তুত",
-    text: "এই পেজটি উৎসভিত্তিক বাংলা ও ইংরেজি সারাংশ, নাগরিকের চেকলিস্ট আর উদ্ধৃতি হাইলাইটের জন্য সাজানো আছে। সারাংশ তৈরির কাজ এখনো বাস্তবায়িত হয়নি।",
+    eyebrow: "সহজ ভাষা", title: "ভাষা সহজ করুন।", panelTitle: "উৎসের নম্বরযুক্ত ধারার সহজ ব্যাখ্যা", action: "আইন জিজ্ঞাসায় ধারা খুঁজুন",
+    text: "আইন জিজ্ঞাসায় উৎসের অংশ খুঁজে এই ধারাটি সহজ করে বুঝুন বেছে নিন। একই প্রদর্শকে নির্দিষ্ট PDF, মূল ধারা ও উদ্ধৃতির পাশে খসড়া বা পর্যালোচিত ব্যাখ্যা থাকবে। সংস্করণের হ্যাশ, নম্বরযুক্ত ধারা ও উদ্ধৃত পৃষ্ঠা প্রয়োজন। সম্পূর্ণ নথির সারাংশ বা নাগরিকের চেকলিস্ট এখানে দেওয়া হয় না।",
   },
   audit: { eyebrow: "প্রতিটি ধাপ অনুসরণযোগ্য", title: "অডিট ট্রেইল", intro: "লোকাল ডেটাবেসে সংরক্ষিত tool চালানোর চেইন যাচাই করুন।" },
   auditCheck: {

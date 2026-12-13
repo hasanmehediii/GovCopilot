@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { api, ApiError, requestError } from "@/lib/api";
-import { AUTH_REQUIRED_EVENT, canSee, loginHref, type AuthMe } from "@/lib/auth";
+import { AUTH_REQUIRED_EVENT, canSee, isPublicPage, loginHref, type AuthMe } from "@/lib/auth";
 import { useMessages } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 
@@ -30,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const controller = useRef<AbortController | null>(null);
 
   const toLogin = useCallback((reason?: string) => {
-    if (window.location.pathname === "/login") return;
+    if (isPublicPage(window.location.pathname)) return;
     router.replace(loginHref(window.location.pathname + window.location.search, reason));
   }, [router]);
 
@@ -82,7 +82,7 @@ export function WorkspaceAccess({ children }: { children: ReactNode }) {
   const { me, loading, error, refresh } = useAuth();
   const { t } = useMessages();
   const pathname = usePathname();
-  if (pathname === "/login" || pathname === "/" || pathname === "/docs" || pathname.startsWith("/docs/")) return children;
+  if (isPublicPage(pathname)) return children;
   if (loading) return <p role="status">{t.auth.checking}</p>;
   if (!me) return <section role="alert" className="panel p-6"><p>{error ? requestError(error, t.errors) : t.errors.signIn}</p><Button className="mt-4" onClick={() => void refresh()}>{t.auth.retry}</Button></section>;
   if (!canSee(pathname, me)) return <section role="alert" className="panel p-6"><h1>{t.errors.forbidden}</h1><p className="mt-3">{t.auth.denied}</p><Link className="mt-4 inline-block py-3 underline" href="/dashboard">{t.notFound.back}</Link></section>;

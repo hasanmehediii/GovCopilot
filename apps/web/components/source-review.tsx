@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, requestError } from "@/lib/api";
-import { versionPath, type DocumentVersion } from "@/lib/workspace";
+import { api, ApiError, requestError } from "@/lib/api";
+import { selectedVersion, versionPath, type DocumentVersion } from "@/lib/workspace";
 import { workspaceMessages } from "@/lib/workspace-messages";
 import { useMessages } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 import { SourceViewer, type SourceSelection } from "@/components/source-viewer";
 
+type ReviewCandidate = Pick<DocumentVersion, "document_id" | "version" | "title" | "publisher" | "has_page_text"> & { previous_version: string | null };
+
 export function SourceReview() {
   const { locale, t: messages } = useMessages();
   const w = workspaceMessages[locale]; const t = w.versions;
-  const [queue, setQueue] = useState<DocumentVersion[] | null>(null);
+  const [queue, setQueue] = useState<ReviewCandidate[] | null>(null);
   const [queueError, setQueueError] = useState<unknown>(null);
   const [refresh, setRefresh] = useState(0);
   const [selected, setSelected] = useState<DocumentVersion | null>(null);
@@ -27,17 +29,19 @@ export function SourceReview() {
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     const current = new AbortController();
-    api<{ versions: DocumentVersion[] }>("/versions/review?limit=500", { signal: current.signal })
+    api<{ versions: ReviewCandidate[] }>("/versions/review?limit=500", { signal: current.signal })
       .then((data) => { if (!current.signal.aborted) { setQueue(data.versions); setQueueError(null); } })
       .catch((error) => { if (!current.signal.aborted) setQueueError(error); });
     return () => current.abort();
   }, [refresh]);
-  async function inspect(documentId: string, version?: DocumentVersion) {
+  async function inspect(documentId: string, version?: Pick<DocumentVersion, "version">) {
     controller.current?.abort(); const current = new AbortController(); controller.current = current;
-    setLoading(true); setError(null); setSelected(version ?? null); setVersions(null); setSource(null);
+    setLoading(true); setError(null); setSelected(null); setVersions(null); setSource(null);
     try {
       const data = await api<{ versions: DocumentVersion[] }>(`/documents/${encodeURIComponent(documentId)}/versions`, { signal: current.signal });
-      if (!current.signal.aborted) { setVersions(data.versions); setSelected(data.versions.find((item) => item.version === version?.version) ?? data.versions[0] ?? null); }
+      const selected = selectedVersion(data.versions, version?.version);
+      if (version && !selected) throw new ApiError("Selected edition unavailable", 404, undefined, [], "version_not_found");
+      if (!current.signal.aborted) { setVersions(data.versions); setSelected(selected); }
     } catch (error) { if (!current.signal.aborted) setError(error); }
     finally { if (!current.signal.aborted) setLoading(false); }
   }
@@ -80,7 +84,7 @@ export function SourceReview() {
     <div role="alert" className="mt-3 text-amber-800">{queueError != null && requestError(queueError, messages.errors, w.errors)}{mutationError != null && requestError(mutationError, messages.errors, w.errors)}</div>
     {queue?.length === 0 && <p className="mt-3">{w.common.empty}</p>}
     <ul className="mt-4 space-y-3">{queue?.map((item) => <li key={`${item.document_id}-${item.version}`} className="rounded border p-3">
-      <p>{item.title ?? item.document_id} · {t[item.status]}</p><p className="break-all font-mono text-xs">{item.document_id} · {item.version}</p>
+      <p>{item.title ?? item.document_id} · {t.pending}</p><p className="break-all font-mono text-xs">{item.document_id} · {item.version}</p>
       <Button className="mt-2" variant="outline" disabled={busy || loading} onClick={() => { setMutationError(null); setNotice(""); void inspect(item.document_id, item); }}>{t.inspect}</Button>
     </li>)}</ul>
     <form onSubmit={lookup} className="mt-5 flex flex-wrap items-end gap-3"><label className="min-w-0">{t.document}<input name="document" required maxLength={128} pattern="[A-Za-z0-9_-]+" className="mt-2 block w-full rounded border p-3" /></label><Button disabled={busy || loading}>{t.all}</Button></form>

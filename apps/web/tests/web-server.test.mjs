@@ -55,7 +55,17 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
       res.writeHead(status, { "Content-Type": "application/json", "X-Trace-Id": "synthetic-auth" });
       res.end(JSON.stringify({ error: { code, message: code, trace_id: "synthetic-auth" } }));
     };
-    const role = /gc_session=fixture-(officer|operator|source_admin)/.exec(req.headers.cookie ?? "")?.[1];
+    const role = /gc_session=fixture-(officer|operator|source_admin|reviewer)/.exec(req.headers.cookie ?? "")?.[1];
+    if (req.url === "/api/simplify" || /^\/api\/simplify\/explanations\/\d+\/review$/.test(req.url)) {
+      const review = req.url !== "/api/simplify";
+      if (!role) return error(401, "unauthenticated");
+      if (review ? role !== "reviewer" : role === "operator") return error(403, "forbidden");
+      const payload = JSON.parse(body);
+      if (review) assert.deepEqual(payload, { decision: "approve" });
+      else assert.deepEqual(payload, { document_id: "ORIG", version: "a".repeat(64), section: "৭.১", page: 1, language: "bn" });
+      const fixture = JSON.parse(readFileSync(new URL(`../../api/tests/fixtures/simplify/${review ? "review-approved" : req.headers["x-simplify-fixture"] ?? "supported-clause"}.json`, import.meta.url), "utf8"));
+      res.writeHead(fixture.status, { "Content-Type": "application/json" }); res.end(JSON.stringify(fixture.body)); return;
+    }
     if (accessNames.includes(req.headers["x-access-fixture"])) {
       const fixture = JSON.parse(readFileSync(new URL(`../../api/tests/fixtures/access/${req.headers["x-access-fixture"]}.json`, import.meta.url), "utf8"));
       res.writeHead(fixture.status, { "Content-Type": "application/json", ...(fixture.set_cookie ? { "Set-Cookie": fixture.set_cookie.replace("<token>", "fixture-only") } : {}) });
@@ -74,7 +84,7 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
     }
     if (req.url.startsWith("/api/versions/review")) {
       if (role !== "source_admin") return error(403, "forbidden");
-      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ versions: versions.filter((item) => item.status === "pending") })); return;
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ versions: versions.filter((item) => item.status === "pending").map(({ document_id, version, title, publisher, has_page_text }) => ({ document_id, version, title, publisher, has_page_text, previous_version: versions.find((item) => item.document_id === document_id && item.status === "published")?.version ?? null })) })); return;
     }
     if (req.url.startsWith("/api/audit/events")) {
       if (role !== "operator") return error(403, "forbidden");
@@ -174,6 +184,20 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
+
+  await t.test("Simplify pinned requests, actual response fixtures and reviewer-only review cross the real web proxy (synthetic upstream)", async () => {
+    const body = JSON.stringify({ document_id: "ORIG", version: "a".repeat(64), section: "৭.১", page: 1, language: "bn" });
+    for (const name of ["supported-clause", "amended-clause", "reviewed", "model-unavailable", "invalid-output", "section-not-found", "version-not-indexed", "out-of-scope"]) {
+      const expected = JSON.parse(readFileSync(new URL(`../../api/tests/fixtures/simplify/${name}.json`, import.meta.url), "utf8"));
+      const response = await request(port, "/api/simplify", { method: "POST", body, headers: { Cookie: "gc_session=fixture-officer", "Content-Type": "application/json", "X-Simplify-Fixture": name } });
+      assert.equal(response.status, expected.status); assert.deepEqual(JSON.parse(response.text), expected.body);
+    }
+    for (const role of ["officer", "source_admin", "operator", "reviewer"]) {
+      const response = await request(port, "/api/simplify/explanations/1/review", { method: "POST", body: JSON.stringify({ decision: "approve" }), headers: { Cookie: `gc_session=fixture-${role}`, "Content-Type": "application/json" } });
+      assert.equal(response.status, role === "reviewer" ? 200 : 403);
+      if (role === "reviewer") assert.equal(JSON.parse(response.text).review_status, "reviewed");
+    }
+  });
 
   await t.test("auth cookies, stable errors and officer/operator denials survive the actual web proxy (synthetic upstream)", async () => {
     assert.equal((await request(port, "/api/auth/me")).status, 401);

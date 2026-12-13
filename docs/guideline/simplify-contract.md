@@ -28,7 +28,7 @@ Simplify explains one numbered section of one document version in plain Bangla o
 | `page` | `Evidence.page`. The section is the nearest one with that number at or before this page, looking back at most 6 pages. |
 | `language` | `bn` or `en` |
 
-Show "Explain this section" only for a citation that has a numbered `section`. Appendix headings (`পরিশিষ্ট-খ`) and items with letters only (`(ক)`) are not numbered sections.
+Show "Explain this section" only when the evidence has a valid document ID, a lowercase 64-character hexadecimal `pdf_sha256`, a numbered `section`, and an integer cited `page` (1–1000). Hide the action when any required field is absent or malformed; never substitute the latest version. Appendix headings (`পরিশিষ্ট-খ`) and items with letters only (`(ক)`) are not numbered sections. The frontend integration follows this implemented request shape; staging acceptance is still required.
 
 ## 2. Response
 
@@ -83,6 +83,18 @@ Explanations are stored in `section_explanations` (migration `0009`). The key is
 - **Invalidation:** a new published version changes `version`. Re-extracted text changes `source_sha256`. A changed prompt or model changes `generator_sha256`. A stored row is also skipped if any of its quotes no longer occurs in the section.
 - **Review:** `POST /api/simplify/explanations/{id}/review` with `{"decision": "approve" | "reject"}`. Only the `reviewer` role can use it. Only a draft can be approved. Approving or rejecting writes the audit event `explanation_review` in the same transaction. The event holds IDs, version, section, language, revision and decision, and no text.
 - A rejected row is never served. The next request generates a new draft.
+
+### Frontend review handling (13 December 2026)
+
+The review route returns `ExplanationInfo` only: `id`, `revision`, `review_status`, `reviewed_by`, `reviewed_at`. It does not return a replacement Simplify response. A `generated` response with `explanation.review_status=draft` is one UI state: draft, awaiting review. A reviewed explanation is distinct from a policy/case decision. Only reviewers see approve/reject controls; API authorization remains authoritative.
+
+| HTTP status | Review error code | UI recovery |
+| --- | --- | --- |
+| 404 | `explanation_not_found` | Keep the original section and request a fresh explanation |
+| 409 | `explanation_not_draft` | Stop repeated review attempts; refresh the explanation |
+| 403 | `forbidden` | Show a permission error; do not claim review succeeded |
+
+These review errors are implemented in the API. This clarification does not change backend policy or claim team/staging acceptance of the draft contract.
 
 ## 7. Not yet done
 

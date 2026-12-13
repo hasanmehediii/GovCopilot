@@ -1,5 +1,151 @@
 # Rabbani officer workspace: backend handoff integration
 
+## Current integration record — 13 December 2026
+
+This section supersedes the older implementation/dependency status below. The November record is retained as historical evidence, not a claim that its browser checks were rerun in full today. Current status: integrated locally, frontend/isolated API verified; **not staging accepted**.
+
+### Final implementation audit — lockfile-aligned verification
+
+All 18 changed/new files were reviewed against merge commit `f215b346828262e8503c6f88849fd344507457b7`. All belong to the assigned frontend integration, its regression coverage or its handoff. None requires removal. No duplicate provider, audit-history screen or version-review screen was found. The existing registry, acquisition, permission, login and audit components were also inspected as integration dependencies; no backend business rule was changed.
+
+Two medium-severity interaction bugs were fixed in the existing changed files:
+
+1. **View first, then Explain:** `SectionExplanation` initialized auto-start only on mount. Reopening the same evidence through Explain after viewing it reused the view-only instance and did not start the request. The viewer's explanation key now includes view/explain mode, so the explicit action mounts the correct request state. The controlled-render regression covers the transition while keeping PDF navigation/version checks.
+2. **Amendment focus return:** a related-edition action inside the explanation replaced the original external evidence trigger with an internal button removed on edition navigation. The Ask viewer now retains the original return target. A callback regression opens the pinned partner edition, closes the viewer and verifies focus returns to the external action rather than the removed internal button.
+
+These are controlled component regressions, not browser/screen-reader acceptance. The earlier synthetic browser record below remains historical; a new interactive/mobile walkthrough was not performed in this final audit.
+
+| File (all retained) | Purpose / audit finding |
+| --- | --- |
+| `apps/web/app/simplify/page.tsx` | Directs users to the implemented evidence workflow; no duplicate summary form |
+| `apps/web/components/ask-workspace.tsx` | Eligible evidence action, selected language, edition links; focus-return correction |
+| `apps/web/components/auth-provider.tsx` | Keeps public documentation public using the existing provider; no alternate authentication system |
+| `apps/web/components/evidence-details.tsx` | Optional edition navigation without fabricating an unavailable action |
+| `apps/web/components/source-review.tsx` | Actual minimal review queue, full metadata lookup, fail-closed explicit version selection |
+| `apps/web/components/source-viewer.tsx` | Shared exact-version PDF, SHA verification, page remount and explanation lifecycle correction |
+| `apps/web/components/section-explanation.tsx` (new) | Actual Simplify response, original pages/quotes, reviewer actions and failure handling |
+| `apps/web/lib/auth.ts` | Shared public-route predicate used by both provider and guard |
+| `apps/web/lib/i18n.ts` | Bilingual route guidance and corrected delivered-feature labels |
+| `apps/web/lib/workspace.ts` | Exact version selection without latest-edition fallback |
+| `apps/web/lib/simplify.ts` (new) | Contract types, complete evidence eligibility and draft/reviewed mapping |
+| `apps/web/lib/simplify-messages.ts` (new) | Matched English/Bangla state and error dictionaries |
+| `apps/web/tests/api-and-citations.test.mjs` | Contract fixtures, version/frame/lifecycle/focus and localization regressions |
+| `apps/web/tests/auth.test.mjs` | Public/private route regression alongside canonical authentication tests |
+| `apps/web/tests/web-server.test.mjs` | Real Next proxy against synthetic upstream; actual fixture shapes and reviewer denials |
+| `docs/guideline/simplify-contract.md` | Clarifies implemented eligibility and review response/errors; retains draft/team-agreement status |
+| `docs/status/roadmap.md` | Corrects delivered versus pending work without claiming staging acceptance |
+| This status report | Current evidence, ownership, limitations and preserved historical results |
+
+**Dependency alignment:** the manifest and root lockfile already agreed on Next `16.4.6`; only `node_modules` was stale at `16.4.3`. The reproducible Windows procedure is `npm.cmd ci` **from the repository root**, using the committed root `package-lock.json` and npm workspace. Do not use `npm install next@latest`, regenerate a workspace lockfile or delete the root lockfile. A first restricted install attempt failed writing npm's cache/log directory; the subsequent authorized normal `npm.cmd ci` succeeded. No manifest or lockfile changed. Verification below used Next **16.4.6** and Node **22.18.0**.
+
+| Final check after alignment | Actual result |
+| --- | --- |
+| Frontend ESLint | Passed |
+| TypeScript | Passed |
+| Frontend Node unit/regression tests | **46 passed**, zero failed/skipped |
+| Production build | Passed; build output identifies Next **16.4.6** |
+| Production HTTP/proxy suite | **11 passed**, zero failed/skipped |
+| Development HTTP/proxy suite | **10 passed, 1 skipped**; second UI-only dev server shares the dev build lock, scenario passed in production |
+| Focused backend suite (same seven modules listed below) | **97 passed in 125.07 seconds**, isolated temporary databases/objects; no live model |
+| Feature whitespace checks | Passed |
+| Full npm dependency audit | **1 critical + 1 low**, inherited development-tool dependencies; not a clean security audit |
+| `npm audit --omit=dev` | **0 reported advisories**; this is not proof of production security |
+
+The inherited development findings are `cross-spawn@7.0.6` (critical Windows command injection, plus related high advisories) and `minimatch@11.0.9` under TypeScript ESLint (low). Both are marked dev-only in the unchanged lockfile. See [cross-spawn advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) and [minimatch advisory](https://github.com/advisories/GHSA-3924-r96c-gp9w). No `npm audit fix` was run. Akram/Mehedi should review a targeted dependency remediation or explicitly record their risk decision before merge; this audit does not change shared dependencies or accept that risk on their behalf.
+
+**Completeness assessment:** registry listing/edit/pause/resume, version review/publication feedback, historical PDFs and digest checks, Ask/evidence/section-Simplify integration, reviewer-only controls, auth/session/role behavior and bilingual messages are implemented against the existing contracts. Tests use synthetic upstream/model fixtures and isolated APIs. Last-source-scan timestamps, structured review reasons and supplied-document web upload remain contract/product gaps described in the historical handoff; no fields/actions were invented. Full staging/model quality, approved PDF/page/amendment validation, physical devices and screen readers remain unaccepted.
+
+**Review readiness:** suitable for a PR review after user-authorized commit/push, with the inherited dependency findings and external acceptance limits visible. This is not unconditional merge approval. HEAD and branch remain unchanged; 15 tracked modifications + 3 new files, all unstaged. No new branch, merge, commit, push, reset, clean or discard occurred.
+
+### Git preservation and incoming work
+
+- Starting branch: `feat/rabbani-officer-workspace`, clean at preservation checkpoint `f29afd5e7146943adf01bc4581503c26ed603815`.
+- Fetched `origin/dev`: `5d01cc0a4b0d873b0a4f8c23578c195cdcbdea3a`. Comparison before merge: 3 feature-only commits and 36 dev-only commits.
+- Normal merge commit: `f215b346828262e8503c6f88849fd344507457b7`. Parents are the checkpoint and fetched dev HEAD. No rebase/reset, branch switch, push or subsequent commit. Post-merge improvements/tests/documentation remain uncommitted for review.
+- Case branch remains `feat/farhan-case-business-logic` at `3a78596b63783321dc7dd5b1ea9533d92527dbde`.
+- Integrated PRs #92 (Akram authentication/audit), #96 (document permissions), #95 (Sojib published indexing), #97 (section Simplify), #98 (OCR cache), #99 (retrieval comparison), #100 (evidence handoff/source review), #101 (inference comparison), #104 (runtime database grants/rehearsal), plus their merged ancestry. No unmerged teammate branch was integrated.
+- Backend, security, migration, environment-template and lockfile changes in the merge come from dev. There are no feature-specific changes to `apps/api`, `services`, root dependency manifests/lockfile or `.env.example` relative to the fetched dev version.
+
+### Conflict reconciliation
+
+There were **12 conflicting files**, all resolved by comparing responsibilities and contracts; no unresolved conflict remains.
+
+| Conflicting file | Resolution |
+| --- | --- |
+| `apps/web/app/(auth)/login/page.tsx` | Akram login route/expiry query convention; canonical safe-return helper |
+| `apps/web/app/audit/page.tsx` | One Akram `AuditEvents` history and separate `AuditCheck` |
+| `apps/web/app/layout.tsx` | One Akram provider and `UserMenu`; retain workspace guard, skip link and responsive header |
+| `apps/web/app/sources/page.tsx` | Keep registry-based `SourceAdministration`, which mounts the single review screen, acquisition and Akram permissions panel |
+| `apps/web/components/ask-workspace.tsx` | Keep passage search, evidence/edition metadata and selected language; preserve incoming source excerpt/version context |
+| `apps/web/components/auth-provider.tsx` | Reuse Akram `me/loading/refresh/logout` interface and canonical expiry event; retain abort/error/guard behavior and truthful failed-logout handling |
+| `apps/web/components/login-form.tsx` | Reuse Akram form/contracts/translations; clear password, prevent duplicate submit and require successful session refresh |
+| `apps/web/components/navigation.tsx` | One canonical provider and `canSee`; source registry permits operator read-only access per backend matrix |
+| `apps/web/components/source-viewer.tsx` | Preserve exact-version endpoint, SHA verification, focus, abort/blob cleanup; add incoming excerpt fallback only after PDF validation |
+| `apps/web/lib/api.ts` | Canonical auth event plus existing stable-code/field/trace error handling, 204 support and full evidence types |
+| `apps/web/lib/auth.ts` | One helper set, role matrix and safe internal return URLs; no second session architecture |
+| `apps/web/lib/i18n.ts` | Merge dictionaries without duplicate auth keys; retain bilingual metadata/error labels and incoming permissions/audit labels |
+
+Removed duplicate `audit-history.tsx`; enhanced Akram's `AuditEvents` with the existing identifier allowlist. Consolidated local `version-review.tsx` into the single `source-review.tsx`, preserving metadata comparison, explicit confirmations, text-required publication, authoritative refresh and the shared viewer. No source-admin action is exposed to an operator; `DocumentAccessPanel` checks the source-admin role independently of registry read access.
+
+### Post-merge work (not committed)
+
+- Added `lib/simplify.ts`, `lib/simplify-messages.ts`, `components/section-explanation.tsx` and integrated them into Ask/shared viewer. The `/simplify` page links to this evidence-led workflow instead of a second form or invented summary endpoint.
+- Action requires valid document ID, lowercase 64-character PDF digest, numbered Bangla/Latin section and integer page 1–1000. Empty hash, appendix/letter-only sections and invalid pages hide the action. No latest-edition substitution.
+- POST `/api/simplify` sends `document_id`, `version`, `section`, `page`, `language` from selected evidence. `generated` plus stored `draft` maps to one awaiting-review state. Reviewed, rejected, model-unavailable, invalid-output and request failures remain distinct.
+- Original source pages, verbatim statement quotations, amendment metadata, truncation warnings, trace/diagnostics and exact PDF access remain available. A linked edition without a known digest is not eligible for Simplify; existing unpinned edition navigation retains its explicit warning.
+- Reviewer-only confirmation/actions use POST `/api/simplify/explanations/{id}/review` and its `ExplanationInfo` response. Source admin alone is not an explanation reviewer. Auth-off retains the backend's explicitly permissive local-development semantics. Failed/conflicting reviews never claim success; retry refreshes the explanation.
+- Documented actual review-route 404 `explanation_not_found`, 409 `explanation_not_draft`, 403 `forbidden`; did not change backend policy or declare the draft contract team-accepted.
+- Browser regression found that changing only `#page=` can leave Chrome's embedded PDF on the old page. The iframe now remounts per verified blob/page; a controlled-render regression test and an actual synthetic two-page browser retest cover this. PDF bytes/hash stay pinned.
+- Review queue uses its actual minimal candidate shape, not full version metadata. Full metadata comes from the versions endpoint. Explicit version selection fails closed when missing instead of selecting the newest edition.
+- Kept public project documentation public: the shared provider and page guard use the same public-route predicate, so an anonymous `/auth/me` response does not redirect `/docs` to login. Protected officer/operator pages remain session- and role-gated.
+
+Post-merge inventory: **15 modified tracked files + 3 new files**, all unstaged:
+
+- Pages/components: `apps/web/app/simplify/page.tsx`, `apps/web/components/ask-workspace.tsx`, `auth-provider.tsx`, `evidence-details.tsx`, `source-review.tsx`, `source-viewer.tsx`; new `apps/web/components/section-explanation.tsx`.
+- Shared logic/messages: `apps/web/lib/auth.ts`, `i18n.ts`, `workspace.ts`; new `apps/web/lib/simplify.ts`, `simplify-messages.ts`.
+- Tests: `apps/web/tests/api-and-citations.test.mjs`, `auth.test.mjs`, `web-server.test.mjs`.
+- Documentation: `docs/guideline/simplify-contract.md`, this report, `docs/status/roadmap.md`.
+
+### Earlier integration verification (before the final audit above)
+
+Recorded commands/results below are from this integration, not the November snapshot. Fixture-backed tests do not establish live backend/model acceptance.
+
+| Check | Result |
+| --- | --- |
+| `npm.cmd run lint --workspace apps/web` | Passed on final implementation |
+| `npm.cmd run typecheck --workspace apps/web` | Passed on final implementation |
+| `npm.cmd test --workspace apps/web` | **45 passed**, zero failed/skipped; 8 new integration regressions beyond the merged 37-test baseline |
+| `npm.cmd run build --workspace apps/web` | Passed on final implementation |
+| `npm.cmd run test:server --workspace apps/web` | **11 passed**: actual Next routing, Simplify fixtures, auth/role/registry/version/history contracts, slow response, host/CSP and UI-only behavior; also builds production first |
+| `$env:WEB_TEST_MODE='development'; npm.cmd run test:server --workspace apps/web` | **10 passed, 1 skipped**: simultaneous second UI-only dev server cannot share Next's dev build lock; that scenario passed in production |
+| Focused backend tests | **97 passed**, 207.94 seconds: `test_simplify.py`, `test_auth.py`, `test_source_registry.py`, `test_document_versions.py`, `test_audit_events.py`, `test_evidence_handoff.py`, `test_published_index.py`; isolated temporary databases/objects, no live model |
+| `git diff --check` and `git diff --check origin/dev` | Passed; incoming dev Markdown hard-break trailing spaces in the checkpoint-to-merge comparison are documented below |
+
+Backend command: `.venv/Scripts/python.exe -m pytest apps/api/tests/test_simplify.py apps/api/tests/test_auth.py apps/api/tests/test_source_registry.py apps/api/tests/test_document_versions.py apps/api/tests/test_audit_events.py apps/api/tests/test_evidence_handoff.py apps/api/tests/test_published_index.py -q -p no:cacheprovider --basetemp .cache/rabbani-dev-integration-api`.
+
+Actual Chrome UI against an ignored, isolated synthetic upstream:
+
+- Bengali question submission, answer/citation presentation, evidence action, SHA-checked historical PDF, draft explanation with quotations and original section; English labels and actual selected `language=en` request verified. Fixture text remains Bengali: this does not test English model quality.
+- Officer had no explanation review controls; reviewer had approve/reject. Cancellation retained the draft, keyboard confirmation produced reviewed state, rejection withheld statements while retaining original section.
+- Model-unavailable and invalid-output responses withheld generated statements while retaining original section/PDF. Missing-section/version-not-indexed/out-of-scope and review-error responses were verified in fixture/HTTP tests, not all re-exercised interactively.
+- Exact second-page navigation verified after the fix: Chrome's PDF page selector was **2**, and the second synthetic PDF page rendered. Escape closed the viewer and visibly restored focus to the evidence action. This is not full screen-reader acceptance.
+- Visual checks of Ask/viewer/explanation at **1440, 390, 320 CSS pixels** using Chrome responsive mode; long digest/Bangla text wrapped. Internal PDF pan/scroll remains necessary on narrow screens. No automated all-screen overflow audit or physical-device acceptance is claimed.
+- Source-admin registry listing, pause confirmation/server feedback, permission panel visibility and pending/previous-version metadata inspection rechecked. Other registry/publication/history flows have isolated HTTP/backend coverage and historical browser evidence below; a complete new staging walkthrough remains required.
+
+### Remaining dependencies and limits
+
+1. Sojib's indexing and section-Simplify backend are now implemented; they are **not still missing APIs**. Publication and explicit indexing remain different operations. Live index/cache/model correctness and quality remain Sojib's integration acceptance work.
+2. Akram/Mehedi: actual session cookies, scope/role enforcement, database grants, publication/review transactions, object storage and concurrent changes in staging. No API responded at local port 8000 during this check.
+3. Nafisha: approved PDFs, amendment mappings, source-page alignment, explanation correctness and Bengali wording. Synthetic PDFs/fixtures prove UI behavior, not authoritative legal accuracy.
+4. Shared-shell review, full officer/operator end-to-end staging workflow, physical-device PDFs and full screen-reader testing remain pending. No Docker-container, live worker/model/MCP or government-data acceptance claimed.
+5. The earlier Next discrepancy is resolved by the final audit above: root `npm.cmd ci` installed locked Next **16.4.6**, with manifests/lockfile unchanged. Earlier integration measurements used Next 16.4.3. The inherited dev dependency audit findings now require separate review; minimum Node 20.9 execution was not tested here.
+6. Full merge whitespace check flags existing Markdown hard breaks inherited verbatim from dev in `docs/status/pilot-catalogue-and-amendment-review-2026-11-29.md`, `docs/status/simplify_side_by_side_examples.md`, `eval/evaluation_sheet.md`. These teammate documents were preserved. Reconciliation/feature whitespace checks are separate.
+7. Ignored `.cache/` fixture scripts, logs, temporary test databases and synthetic PDFs remain excluded. Test servers started here were stopped. Nothing was pushed; no extra commit after the normal merge.
+
+---
+
+## Historical implementation snapshot — 29 November 2026
+
 Date: 2026-11-29. Owner: Rabbani (`RobBunny`). Status: implemented locally and fixture-tested; **not staging accepted**.
 
 ## Baseline and ownership

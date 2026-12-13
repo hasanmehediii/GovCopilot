@@ -22,6 +22,11 @@ export function versionPath(documentId: string, sha: string): string {
   return `/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(sha)}`;
 }
 
+/** An explicit edition selection must never silently become the newest edition. */
+export function selectedVersion(versions: DocumentVersion[], sha?: string): DocumentVersion | null {
+  return (sha ? versions.find((item) => item.version === sha) : versions[0]) ?? null;
+}
+
 /** Whitelist the backend's identifiers even if an unexpected payload field arrives. */
 const identifiers = new Set(["user_id", "document_id", "version", "source", "job_id", "classification", "status", "kind", "method", "code", "route", "from", "to"]);
 export function auditSubjects(subjects: AuditEvent["subjects"]): [string, string | number | null][] {

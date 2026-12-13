@@ -9,6 +9,10 @@ export type AuthMe = { user: AuthUser; auth_mode: "off" | "required" };
 export const AUTH_REQUIRED_EVENT = "govcopilot:auth-required";
 export const SESSION_CODES = ["unauthenticated", "session_expired"] as const;
 
+export function isPublicPage(path: string): boolean {
+  return path === "/" || path === "/login" || path === "/docs" || path.startsWith("/docs/");
+}
+
 /** Only same-site paths are allowed after login; anything else goes to the dashboard. */
 export function safeNext(value: string | null | undefined): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\x00-\x20]/.test(value)) {

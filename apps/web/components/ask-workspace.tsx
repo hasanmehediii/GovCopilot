@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Search, BookOpenText, RefreshCw, BadgeCheck, CircleSlash, TriangleAlert, type LucideIcon } from "lucide-react";
 import { api, requestError, type Answer, type SourceDocument, type SearchResult } from "@/lib/api";
+import { sectionRequest } from "@/lib/simplify";
+import { simplifyMessages } from "@/lib/simplify-messages";
 import { EvidenceDetails } from "@/components/evidence-details";
 import { citationNumbers, quoteSegments } from "@/lib/citations";
 import { formatNumber } from "@/lib/i18n";
@@ -54,9 +56,9 @@ export function AskWorkspace() {
     return () => controller.abort();
   }, [refresh]);
 
-  function openSource(item: { document_id: string; page: number; title: string; official_url?: string; section?: string | null; pdf_sha256?: string; text?: string }, trigger: HTMLButtonElement) {
+  function openSource(item: { document_id: string; page: number; title: string; official_url?: string; section?: string | null; pdf_sha256?: string; text?: string }, trigger: HTMLButtonElement, explain = false) {
     sourceTrigger.current = trigger;
-    setSource({ documentId: item.document_id, page: item.page, title: item.title, officialUrl: item.official_url, section: item.section, pdfSha256: item.pdf_sha256, excerpt: item.text });
+    setSource({ documentId: item.document_id, page: item.page, title: item.title, officialUrl: item.official_url, section: item.section, pdfSha256: item.pdf_sha256, excerpt: item.text, explain, language: language === "en" ? "en" : "bn" });
   }
 
   async function submit(event: FormEvent) {
@@ -159,7 +161,12 @@ export function AskWorkspace() {
         </details>}
         <p className="mt-5 break-all text-[11px] text-slate-400">{t.requestId}: {answer.trace_id}</p>
       </section>}
-      {source && <SourceViewer key={source.documentId} source={source} onClose={() => { setSource(null); sourceTrigger.current?.focus(); }} />}
+      {source && <SourceViewer key={source.documentId} source={source} onClose={() => { setSource(null); sourceTrigger.current?.focus(); }} openEdition={(edition, trigger) => {
+        const partner = evidence.find((value) => value.document_id === edition.document_id);
+        // The in-viewer link disappears when the edition changes. Return to the
+        // original evidence action when the replacement viewer is closed.
+        openSource({ ...partner, document_id: edition.document_id, page: edition.page, title: edition.title, section: edition.section }, sourceTrigger.current ?? trigger);
+      }} />}
     </div>
     <aside className="panel min-w-0 p-4 sm:p-6"><div className="flex items-center gap-2"><BookOpenText size={18} className="shrink-0 text-emerald-800" aria-hidden /><h2 className="text-sm font-semibold">{t.evidenceTitle}</h2></div>
       {!evidence.length ? <div className="py-14 text-center"><BookOpenText size={30} className="mx-auto mb-4 text-slate-300" /><p className="text-sm text-slate-500">{t.emptyTitle}</p><p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-slate-400">{t.emptyText}</p></div> : <div className="mt-5 space-y-4">{evidence.map((item, index) => {
@@ -174,6 +181,7 @@ export function AskWorkspace() {
             openSource({ ...partner, document_id: edition.document_id, page: edition.page, title: edition.title, section: edition.section }, trigger);
           }} />
           <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-600">{quoteSegments(item.text, quotes).map((segment, key) => segment.quoted ? <mark key={key} className="rounded bg-emerald-100 px-0.5 text-emerald-950">{segment.text}</mark> : <span key={key}>{segment.text}</span>)}</p>
+          {sectionRequest(item, language === "en" ? "en" : "bn") && <button type="button" className="mt-3 mr-4 min-h-11 text-sm font-semibold text-emerald-800 underline" onClick={(event) => openSource(item, event.currentTarget, true)}>{simplifyMessages[locale].action}</button>}
           <button type="button" onClick={(event) => openSource(item, event.currentTarget)} className="mt-4 min-h-11 text-sm font-semibold text-emerald-800 underline underline-offset-4">{t.viewPage}</button>
         </article>;
       })}</div>}

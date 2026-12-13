@@ -5,7 +5,7 @@ import { useMessages } from "@/components/locale-provider";
 import { formatNumber } from "@/lib/i18n";
 
 export function EvidenceDetails({ evidence, openEdition }: {
-  evidence: Evidence; openEdition: (edition: EditionLink, trigger: HTMLButtonElement) => void;
+  evidence: Evidence; openEdition?: (edition: EditionLink, trigger: HTMLButtonElement) => void;
 }) {
   const { locale, t: { evidenceDetails: t, sourceViewer: viewerT } } = useMessages();
   const applicability = evidence.applicability ?? "no_mapping";
@@ -21,7 +21,7 @@ export function EvidenceDetails({ evidence, openEdition }: {
       <p>{edition.review_status === "approved" ? t.approved : edition.review_status === "pending" ? t.pending : t.unresolved}</p>
       {edition.effective_on && <p>{t.effective}: {edition.effective_on}</p>}
       {edition.review_status !== "approved" && <p className="text-amber-800">{t.uncertainty}</p>}
-      <button type="button" className="min-h-11 text-emerald-800 underline" onClick={(event) => openEdition(edition, event.currentTarget)}>{t.related} · {viewerT.page(formatNumber(locale, edition.page))}</button>
+      {openEdition && <button type="button" className="min-h-11 text-emerald-800 underline" onClick={(event) => openEdition(edition, event.currentTarget)}>{t.related} · {viewerT.page(formatNumber(locale, edition.page))}</button>}
     </li>)}</ul>}
   </div>;
 }
