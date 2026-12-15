@@ -1,0 +1,4736 @@
+{
+  "created_at": "2026-11-20T16:21:46.672496+00:00",
+  "mode": "answers",
+  "configuration": {
+    "pipeline_version": "phase1-v1",
+    "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+    "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+    "retrieval_version": "postgres-simple-rrf-v1",
+    "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+    "embedding_index_id": null,
+    "embedding_model_revision": "legacy",
+    "embedding_backend": "ollama",
+    "embedding_max_tokens": 1024,
+    "reranker_enabled": false,
+    "reranker_model": "BAAI/bge-reranker-v2-m3",
+    "reranker_revision": "",
+    "reranker_max_tokens": 512,
+    "retrieval_candidate_k": 30,
+    "answer_repair_enabled": false,
+    "answer_provider": "groq",
+    "answer_model": "qwen/qwen3.8-27b",
+    "embedding_model": "bge-m3",
+    "embeddings_enabled": false,
+    "embedding_dimensions": 1024
+  },
+  "golden_set_sha256": "476ee230fe92a9e7b31c73c54d285891a5524669eb75ca4fd168194d2176b6ab",
+  "corpus": {
+    "CAB-008": {
+      "pdf_sha256": "48f9cf6cc537f6842a95476fc7b3729380801c4c518caacfce4b253a91367608",
+      "reviewed_text_sha256": "76b595a8a7c801b5fdb82446051286a0564808e4350ba688894d212059cd1cf8",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "embedding_model": null
+    },
+    "MOPA-001": {
+      "pdf_sha256": "528c911ed6970387fa89c5e965fb5c51bebce4c38723ef229a5fb143cc2a483c",
+      "reviewed_text_sha256": "58a3010ea8fc321502c3ea28e95d8a6249dd1cefdda670833e96bb8e3fadbcde",
+      "indexed_pages": [
+        1,
+        2
+      ],
+      "embedding_model": null
+    },
+    "MOPA-002": {
+      "pdf_sha256": "970ee60125270ec8d661a43b86f86a2c3d31ed23cb594361395c549116fb6a43",
+      "reviewed_text_sha256": "d5bcc1a9f45a6940f565f98a269874744b5cc6b7d54fa9e6ec2d23220cdcee7a",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40
+      ],
+      "embedding_model": null
+    },
+    "MOPA-003": {
+      "pdf_sha256": "60b97dfceedf1bc3162f01b61ae7769799ab11fdb652630a061eceab0ba472dc",
+      "reviewed_text_sha256": "f49fa677b8e46b67f6e9ba4dbdc7103619a86b11c03ca6b9f1c3967bf45929c1",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "embedding_model": null
+    },
+    "MOPA-004": {
+      "pdf_sha256": "7ff0f7de52bf39ce974fa4afd840808e3738c444f94bfe6462269c4931b3eeb1",
+      "reviewed_text_sha256": "c01637976a5ca1197df7aeff2b2f26a84abaee311f281617143c4487e56a4c15",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "embedding_model": null
+    },
+    "MOPA-005": {
+      "pdf_sha256": "2a5f695c9ecae4ac0ac82712a5985267ce0c1f6341dedf61ccb14583a8f84bb8",
+      "reviewed_text_sha256": "cacf58644c2a313358a4c0b4abd886fd430628cd9d8a542af8fa0dfbcefabc97",
+      "indexed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "embedding_model": null
+    }
+  },
+  "metrics": {
+    "cases": 68,
+    "failures": 40,
+    "status_counts": {
+      "model_unavailable": 37,
+      "not_found": 25,
+      "grounded": 3,
+      "invalid_citations": 3
+    },
+    "diagnostic_counts": {
+      "model_rate_limited": 37,
+      "no_evidence": 17,
+      "model_invalid_output": 2,
+      "unsupported_claim": 1,
+      "model_abstained": 8
+    },
+    "false_confident_answer_rate": 0.0,
+    "mean_expected_page_recall_at_k": 0.4772727272727273,
+    "correct_abstention_rate": 0.375,
+    "grounded_citation_integrity_rate": 1.0,
+    "latency_p50_ms": 392.5,
+    "latency_p95_ms": 1917,
+    "answer_correctness": "Requires human review; quote matching is not semantic correctness."
+  },
+  "results": [
+    {
+      "id": "QA-MOPA-003-01",
+      "question": "ইন্টার্নশিপ নীতিমালার আওতায় প্রার্থীর আবেদনের ন্যূনতম শিক্ষাগত যোগ্যতা কী?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 19,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 1321,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "কমপক্ষে স্নাতক বা সমমানের ডিগ্রিধারী হতে হবে (অবতীর্ণ প্রার্থীসহ)",
+        "ডিগ্রি অর্জনের ২ (দুই) বছরের মধ্যে আবেদন করতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "75f6c443-101b-46bb-8665-9e2094c0beb2",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          2
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          6
+        ]
+      ],
+      "duration_ms": 1345
+    },
+    {
+      "id": "QA-MOPA-003-01-EN",
+      "question": "What is the minimum educational qualification for an internship applicant?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 16,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "কমপক্ষে স্নাতক বা সমমানের ডিগ্রিধারী হতে হবে (অবতীর্ণ প্রার্থীসহ)",
+        "ডিগ্রি অর্জনের ২ (দুই) বছরের মধ্যে আবেদন করতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "060330ad-9b66-422b-9e9f-7857e1ebf402",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 21
+    },
+    {
+      "id": "QA-MOPA-003-02",
+      "question": "সরকারি বা রাষ্ট্রায়ত্ত প্রতিষ্ঠানে ইন্টার্নশিপের মেয়াদকাল কতদিন হতে পারে?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 19,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 457,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "সর্বনিম্ন ৩ (তিন) মাস",
+        "সর্বোচ্চ ৬ (ছয়) মাস পর্যন্ত হতে পারবে"
+      ],
+      "warnings": [],
+      "trace_id": "af02840c-2e74-489b-871a-4118b20f4364",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          2
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          5
+        ]
+      ],
+      "duration_ms": 482
+    },
+    {
+      "id": "QA-MOPA-003-02-EN",
+      "question": "What internship duration is permitted in government or state-owned institutions?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 19,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "সর্বনিম্ন ৩ (তিন) মাস",
+        "সর্বোচ্চ ৬ (ছয়) মাস পর্যন্ত হতে পারবে"
+      ],
+      "warnings": [],
+      "trace_id": "bbf9f1f6-eab0-4e2e-865e-96cf72517421",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 25
+    },
+    {
+      "id": "QA-MOPA-003-03",
+      "question": "ইন্টার্নশিপের আবেদনকারীর জন্য নাগরিকত্ব সংক্রান্ত কী শর্ত রয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "grounded",
+      "answer": "ইন্টার্নশিপের আবেদনকারীর জন্য নাগরিকত্ব সংক্রান্ত শর্ত হলো, প্রার্থীকে বাংলাদেশের নাগরিক হতে হবে।",
+      "citations": [
+        {
+          "chunk_id": "5cd983dd365b604007139257a1bda987b2f89ad482539594e41c5470e57127c4",
+          "title": "ইন্টার্নশিপ নীতিমালা, ২০২৩",
+          "page": 3,
+          "quote": "প্রার্থীকে বাংলাদেশের নাগরিক হইতে হইবে",
+          "official_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-mopa/2024/12/334a08a899ee4cc7bf5521f742e01a19.pdf"
+        }
+      ],
+      "citations_valid": true,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 22,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 730,
+          "result_count": 1,
+          "status": "grounded"
+        }
+      ],
+      "expected_points": [
+        "প্রার্থীকে বাংলাদেশের নাগরিক হতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "f874831a-b5ed-4f80-89f1-c26ab0f5e457",
+      "requires_human_answer_review": true,
+      "diagnostic_codes": [],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          2
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          5
+        ],
+        [
+          "MOPA-003",
+          6
+        ],
+        [
+          "MOPA-003",
+          7
+        ]
+      ],
+      "duration_ms": 758
+    },
+    {
+      "id": "QA-MOPA-003-03-EN",
+      "question": "What citizenship condition applies to internship applicants?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 19,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "প্রার্থীকে বাংলাদেশের নাগরিক হতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "b3220ef9-d055-48bd-a3f2-02289dc1d588",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 25
+    },
+    {
+      "id": "QA-MOPA-003-04",
+      "question": "ইন্টার্নশিপের অবসান বা বাতিল করার কারণসমূহ কী কী?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 16,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 339,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "কাজের মান সন্তোষজনক না হলে",
+        "আচরণ সরকারি সেবা প্রদানের প্রচলিত রীতির সাথে সামঞ্জস্যপূর্ণ না হলে",
+        "রাষ্ট্রবিরোধী কর্মকাণ্ডের সাথে সম্পৃক্ততা প্রমাণিত হলে"
+      ],
+      "warnings": [],
+      "trace_id": "bfe82010-555c-4271-a148-b1c4ff42ccd7",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          2
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          5
+        ]
+      ],
+      "duration_ms": 362
+    },
+    {
+      "id": "QA-MOPA-003-04-EN",
+      "question": "What are the grounds for termination or cancellation of an internship?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 20,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "কাজের মান সন্তোষজনক না হলে",
+        "আচরণ সরকারি সেবা প্রদানের প্রচলিত রীতির সাথে সামঞ্জস্যপূর্ণ না হলে",
+        "রাষ্ট্রবিরোধী কর্মকাণ্ডের সাথে সম্পৃক্ততা প্রমাণিত হলে"
+      ],
+      "warnings": [],
+      "trace_id": "27f97f37-9474-4560-8634-f7507fa05ec7",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 26
+    },
+    {
+      "id": "QA-MOPA-003-05",
+      "question": "ইন্টার্নশিপ নীতিমালা ২০২৩ কোন তারিখে এবং কোন সংবিধানের অনুচ্ছেদের আলোকে জারি করা হয়?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 16,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 160,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "২২ অক্টোবর ২০২৩ / ০৬ কার্তিক ১৪৩০",
+        "সংবিধানের ১৭ অনুচ্ছেদের আলোকে"
+      ],
+      "warnings": [],
+      "trace_id": "0918c1e5-cd82-43c2-bfc2-22c281f33319",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          2
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          5
+        ],
+        [
+          "MOPA-003",
+          6
+        ]
+      ],
+      "duration_ms": 183
+    },
+    {
+      "id": "QA-MOPA-003-05-EN",
+      "question": "When was the Internship Policy 2023 issued, and which constitutional article is cited?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-003",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 26,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "২২ অক্টোবর ২০২৩ / ০৬ কার্তিক ১৪৩০",
+        "সংবিধানের ১৭ অনুচ্ছেদের আলোকে"
+      ],
+      "warnings": [],
+      "trace_id": "94358775-fabf-4b4e-b2a4-d694f9bb7b48",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 30
+    },
+    {
+      "id": "QA-CAB-008-01",
+      "question": "সরকারি প্রতিষ্ঠানে সামাজিক যোগাযোগ মাধ্যম অ্যাকাউন্টের এডমিন বা মডারেটর হিসেবে কত সদস্যের টিম দায়িত্ব পালন করতে পারে?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 26,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 390,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "দায়িত্বপ্রাপ্ত কোনো ব্যক্তি বা ৩/৫ সদস্যের একটি টিম এডমিন বা মডারেটর হিসেবে দায়িত্ব পালন করবে"
+      ],
+      "warnings": [],
+      "trace_id": "f7807e94-532c-47f4-89c9-1bb0d51b13b1",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "CAB-008",
+          3
+        ],
+        [
+          "CAB-008",
+          4
+        ],
+        [
+          "CAB-008",
+          5
+        ],
+        [
+          "CAB-008",
+          6
+        ]
+      ],
+      "duration_ms": 423
+    },
+    {
+      "id": "QA-CAB-008-01-EN",
+      "question": "How many people may administer or moderate an institution's social media account?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 17,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "দায়িত্বপ্রাপ্ত কোনো ব্যক্তি বা ৩/৫ সদস্যের একটি টিম এডমিন বা মডারেটর হিসেবে দায়িত্ব পালন করবে"
+      ],
+      "warnings": [],
+      "trace_id": "afcbdfd5-a537-4250-9cd6-ffc5e837c815",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 23
+    },
+    {
+      "id": "QA-CAB-008-02",
+      "question": "সামাজিক যোগাযোগ মাধ্যম ব্যবহার নির্দেশিকা ২০১৯-এর অধিক্ষেত্র কোন কোন প্রতিষ্ঠানের ক্ষেত্রে প্রযোজ্য?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "grounded",
+      "answer": "এ নির্দেশিকাটি সরকারের সকল মন্ত্রণালয়/বিভাগ এবং আওতাধীন দপ্তর, সংস্থা, কমিশন, স্বায়ত্তশাসিত প্রতিষ্ঠান, রাষ্ট্রায়ত্ত কোম্পানী, মাঠ পর্যায়ের অফিস, শিক্ষা প্রতিষ্ঠান, প্রশিক্ষণ কেন্দ্র, স্থাপনা এবং গণকর্মচারীগণ কর্তৃক সামাজিক যোগাযোগ মাধ্যম ব্যবহারের ক্ষেত্রে প্রযোজ্য হবে।",
+      "citations": [
+        {
+          "chunk_id": "e561e6e36ac4e289bd53398e1f3d8f1825bfeb7850d1986d6efbb4aa4dd3fe2c",
+          "title": "সরকারি প্রতিষ্ঠানে সামাজিক যোগাযোগ মাধ্যম ব্যবহার সংক্রান্ত নির্দেশিকা, ২০১৯ (পরিমার্জিত সংস্করণ)",
+          "page": 3,
+          "quote": "এ নির্দেশিকাটি সরকারের সকল মন্ত্রণালয়/বিভাগ এবং আওতাধীন দপ্তর, সংস্থা, কমিশন, স্বায়ত্তশাসিত প্রতিষ্ঠান, রাষ্ট্রায়ত্ত কোম্পানী, মাঠ পর্যায়ের অফিস, শিক্ষা প্রতিষ্ঠান, প্রশিক্ষণ কেন্দ্র, স্থাপনা এবং গণকর্মচারীগণ কর্তৃক সামাজিক যোগাযোগ মাধ্যম ব্যবহারের ক্ষেত্রে প্রযোজ্য হবে।",
+          "official_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-cabinet/2024/12/c64d7ab004e34d0ba3cd5850f400519c.pdf"
+        }
+      ],
+      "citations_valid": true,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 26,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 957,
+          "result_count": 1,
+          "status": "grounded"
+        }
+      ],
+      "expected_points": [
+        "সকল মন্ত্রণালয়/বিভাগ",
+        "আওতাধীন দপ্তর, সংস্থা, কমিশন, স্বায়ত্তশাসিত প্রতিষ্ঠান, রাষ্ট্রায়ত্ত কোম্পানি, মাঠ পর্যায়ের অফিস, শিক্ষা ও প্রশিক্ষণ প্রতিষ্ঠান এবং গণকর্মচারীগণ"
+      ],
+      "warnings": [],
+      "trace_id": "cc0a2335-df90-475a-acca-505106d7c9b8",
+      "requires_human_answer_review": true,
+      "diagnostic_codes": [],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "CAB-008",
+          1
+        ],
+        [
+          "CAB-008",
+          2
+        ],
+        [
+          "CAB-008",
+          3
+        ],
+        [
+          "CAB-008",
+          4
+        ]
+      ],
+      "duration_ms": 989
+    },
+    {
+      "id": "QA-CAB-008-02-EN",
+      "question": "Which institutions fall within the scope of the social media guideline 2019?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 28,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "সকল মন্ত্রণালয়/বিভাগ",
+        "আওতাধীন দপ্তর, সংস্থা, কমিশন, স্বায়ত্তশাসিত প্রতিষ্ঠান, রাষ্ট্রায়ত্ত কোম্পানি, মাঠ পর্যায়ের অফিস, শিক্ষা ও প্রশিক্ষণ প্রতিষ্ঠান এবং গণকর্মচারীগণ"
+      ],
+      "warnings": [],
+      "trace_id": "4ab8aa45-c3fd-40a2-9f9d-ce9076c7f7a7",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 33
+    },
+    {
+      "id": "QA-CAB-008-03",
+      "question": "সরকারি প্রতিষ্ঠানের সামাজিক যোগাযোগ মাধ্যমে কোন ধরনের পোস্ট বা কনটেন্ট প্রকাশ করা যাবে না?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 6
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 19,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 147,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "কোনো ব্যক্তি, প্রতিষ্ঠান বা রাষ্ট্রকে হেয় প্রতিপন্ন করে এমন তথ্য",
+        "লিঙ্গ বৈষম্যমূলক বা জনমনে অসন্তোষ সৃষ্টি করতে পারে এমন বিষয়",
+        "আত্ম-প্রচারণামূলক বা ভিত্তিহীন পোস্ট"
+      ],
+      "warnings": [],
+      "trace_id": "1ba28d7b-f1bd-4db9-94e0-b257d4f8ef4f",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "CAB-008",
+          2
+        ],
+        [
+          "CAB-008",
+          3
+        ],
+        [
+          "CAB-008",
+          4
+        ],
+        [
+          "CAB-008",
+          5
+        ]
+      ],
+      "duration_ms": 172
+    },
+    {
+      "id": "QA-CAB-008-03-EN",
+      "question": "What posts or content must not be published on an official social media account?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 6
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 26,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "কোনো ব্যক্তি, প্রতিষ্ঠান বা রাষ্ট্রকে হেয় প্রতিপন্ন করে এমন তথ্য",
+        "লিঙ্গ বৈষম্যমূলক বা জনমনে অসন্তোষ সৃষ্টি করতে পারে এমন বিষয়",
+        "আত্ম-প্রচারণামূলক বা ভিত্তিহীন পোস্ট"
+      ],
+      "warnings": [],
+      "trace_id": "1c04b9d9-e14a-48db-a6d7-40e8dcf3f799",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 33
+    },
+    {
+      "id": "QA-CAB-008-04",
+      "question": "সামাজিক যোগাযোগ মাধ্যমের অফিসিয়াল পেজের ব্যানারে কোন কোন তথ্য দৃষ্টিগ্রাহ্য স্থানে থাকতে হবে?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 17,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 178,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "মাধ্যম ব্যবহারের উদ্দেশ্য, অভীষ্টগোষ্ঠী (অডিয়েন্স) ও ব্যবহারকারী সম্পর্কে সংক্ষিপ্ত বর্ণনা"
+      ],
+      "warnings": [],
+      "trace_id": "a9a08c23-fbe0-4e0d-918c-d2322016fdfd",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "CAB-008",
+          2
+        ],
+        [
+          "CAB-008",
+          3
+        ],
+        [
+          "CAB-008",
+          4
+        ],
+        [
+          "CAB-008",
+          5
+        ]
+      ],
+      "duration_ms": 201
+    },
+    {
+      "id": "QA-CAB-008-04-EN",
+      "question": "What information must be prominently displayed on an official social media page banner?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "CAB-008",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 18,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "মাধ্যম ব্যবহারের উদ্দেশ্য, অভীষ্টগোষ্ঠী (অডিয়েন্স) ও ব্যবহারকারী সম্পর্কে সংক্ষিপ্ত বর্ণনা"
+      ],
+      "warnings": [],
+      "trace_id": "c6cf9372-2f8f-479d-89b4-4b409bbb43e9",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 22
+    },
+    {
+      "id": "QA-MOPA-005-01",
+      "question": "সরকারি ই-মেইল নীতিমালা ২০১৮ অনুযায়ী পাসওয়ার্ড এবং গোপনীয়তা রক্ষার নিয়ম কী?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 28,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 123,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "কোনোক্রমে পাসওয়ার্ড ও ব্যক্তিগত তথ্য কারও সাথে ভাগ (share) করা যাবে না",
+        "সুদৃঢ় বর্ণাঙ্কিক (alphanumeric) পাসওয়ার্ড ব্যবহার করতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "d851472b-daee-437c-bd77-d8b434406677",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          1
+        ],
+        [
+          "MOPA-005",
+          2
+        ],
+        [
+          "MOPA-005",
+          3
+        ],
+        [
+          "MOPA-005",
+          5
+        ],
+        [
+          "MOPA-005",
+          13
+        ]
+      ],
+      "duration_ms": 156
+    },
+    {
+      "id": "QA-MOPA-005-01-EN",
+      "question": "What password and confidentiality rules are specified in the government email policy 2018?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 20,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 411,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "কোনোক্রমে পাসওয়ার্ড ও ব্যক্তিগত তথ্য কারও সাথে ভাগ (share) করা যাবে না",
+        "সুদৃঢ় বর্ণাঙ্কিক (alphanumeric) পাসওয়ার্ড ব্যবহার করতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "8e05a4d3-3c36-4e54-88e2-dc7943049cf6",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          2
+        ],
+        [
+          "MOPA-005",
+          7
+        ],
+        [
+          "MOPA-005",
+          8
+        ],
+        [
+          "MOPA-005",
+          9
+        ],
+        [
+          "MOPA-005",
+          12
+        ]
+      ],
+      "duration_ms": 436
+    },
+    {
+      "id": "QA-MOPA-005-02",
+      "question": "সরকারি ই-মেইল নীতিমালা ২০১৮ কোন তারিখে প্রজ্ঞাপন আকারে জারি করা হয় এবং এটি কখন কার্যকর হয়?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 1
+        },
+        {
+          "document_id": "MOPA-005",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 31,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 2187,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "০৮ মে ২০১৮ (২৫ বৈশাখ ১৪২৫)",
+        "এটি অবিলম্বে কার্যকর হবে"
+      ],
+      "warnings": [],
+      "trace_id": "78e33e8f-c366-4970-963c-8fe56a66b7fe",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          1
+        ],
+        [
+          "MOPA-005",
+          3
+        ],
+        [
+          "MOPA-005",
+          4
+        ],
+        [
+          "MOPA-005",
+          8
+        ],
+        [
+          "MOPA-005",
+          14
+        ]
+      ],
+      "duration_ms": 2223
+    },
+    {
+      "id": "QA-MOPA-005-02-EN",
+      "question": "When was the government email policy 2018 issued and when does it take effect?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 1
+        },
+        {
+          "document_id": "MOPA-005",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "invalid_citations",
+      "status": "invalid_citations",
+      "answer": "The generated answer failed citation validation. Review the source excerpts.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 20,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 503,
+          "result_count": 0,
+          "status": "invalid_citations"
+        }
+      ],
+      "expected_points": [
+        "০৮ মে ২০১৮ (২৫ বৈশাখ ১৪২৫)",
+        "এটি অবিলম্বে কার্যকর হবে"
+      ],
+      "warnings": [],
+      "trace_id": "df883fc3-8f9f-49c6-94e9-cf1ab649a2a9",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_invalid_output"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          2
+        ],
+        [
+          "MOPA-005",
+          7
+        ],
+        [
+          "MOPA-005",
+          8
+        ],
+        [
+          "MOPA-005",
+          9
+        ],
+        [
+          "MOPA-005",
+          12
+        ]
+      ],
+      "duration_ms": 530
+    },
+    {
+      "id": "QA-MOPA-005-03",
+      "question": "সরকারি ই-মেইল সেবা ব্যবহার না করলে সংশ্লিষ্ট প্রতিষ্ঠানকে সার্ভার রাখার ক্ষেত্রে কী শর্ত পূরণ করতে হবে?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 18,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 1068,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "ই-মেইল সার্ভার বাংলাদেশের অভ্যন্তরে রাখতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "4a19e525-18d3-4056-ae6f-405e5001abee",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          3
+        ],
+        [
+          "MOPA-005",
+          4
+        ],
+        [
+          "MOPA-005",
+          9
+        ],
+        [
+          "MOPA-005",
+          11
+        ]
+      ],
+      "duration_ms": 1092
+    },
+    {
+      "id": "QA-MOPA-005-03-EN",
+      "question": "What server requirements apply if an institution does not use the government email service?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 20,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 147,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "ই-মেইল সার্ভার বাংলাদেশের অভ্যন্তরে রাখতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "e205a719-3431-4ec7-9a27-7cc19c57680c",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          2
+        ],
+        [
+          "MOPA-005",
+          3
+        ],
+        [
+          "MOPA-005",
+          7
+        ],
+        [
+          "MOPA-005",
+          8
+        ],
+        [
+          "MOPA-005",
+          12
+        ]
+      ],
+      "duration_ms": 173
+    },
+    {
+      "id": "QA-MOPA-005-04",
+      "question": "গোপনীয় শ্রেণিভুক্ত ই-মেইল আদান-প্রদানের ক্ষেত্রে নীতিমালায় কী ব্যবহারের সুপারিশ করা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 6
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 19,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 412,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "ডিজিটাল স্বাক্ষর (Digital Signature) ব্যবহারে অগ্রাধিকার দিতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "c6d4a55b-8cf0-45e3-a8b7-221586a58f5c",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          2
+        ],
+        [
+          "MOPA-005",
+          5
+        ],
+        [
+          "MOPA-005",
+          6
+        ],
+        [
+          "MOPA-005",
+          10
+        ]
+      ],
+      "duration_ms": 438
+    },
+    {
+      "id": "QA-MOPA-005-04-EN",
+      "question": "What is recommended when exchanging classified email?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-005",
+          "page": 6
+        }
+      ],
+      "answerable": true,
+      "error": "invalid_citations",
+      "status": "invalid_citations",
+      "answer": "The generated answer failed citation validation. Review the source excerpts.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 19,
+          "result_count": 1,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 582,
+          "result_count": 0,
+          "status": "invalid_citations"
+        }
+      ],
+      "expected_points": [
+        "ডিজিটাল স্বাক্ষর (Digital Signature) ব্যবহারে অগ্রাধিকার দিতে হবে"
+      ],
+      "warnings": [],
+      "trace_id": "9be39fdf-2172-4449-a68c-ba6118b9be60",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "unsupported_claim"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          5
+        ]
+      ],
+      "duration_ms": 606
+    },
+    {
+      "id": "QA-MOPA-004-01",
+      "question": "প্রশিক্ষক পুলের সদস্য বাছাই কমিটির সভাপতি কে হবেন?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 28,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 228,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "অতিরিক্ত সচিব, জনপ্রশাসন মন্ত্রণালয়"
+      ],
+      "warnings": [],
+      "trace_id": "1b645de5-b602-4cfb-9a55-5cf6fd69c88a",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          1
+        ],
+        [
+          "MOPA-004",
+          2
+        ],
+        [
+          "MOPA-004",
+          3
+        ],
+        [
+          "MOPA-004",
+          4
+        ],
+        [
+          "MOPA-004",
+          6
+        ]
+      ],
+      "duration_ms": 262
+    },
+    {
+      "id": "QA-MOPA-004-01-EN",
+      "question": "Who chairs the trainer-pool member selection committee?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "The retrieved excerpts do not answer this question. Review the sources below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 19,
+          "result_count": 2,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 1273,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "অতিরিক্ত সচিব, জনপ্রশাসন মন্ত্রণালয়"
+      ],
+      "warnings": [],
+      "trace_id": "12379251-19ab-4c46-87cf-aa396522e209",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          12
+        ],
+        [
+          "MOPA-004",
+          13
+        ]
+      ],
+      "duration_ms": 1298
+    },
+    {
+      "id": "QA-MOPA-004-02",
+      "question": "প্রশিক্ষক পুল গঠন ও ব্যবস্থাপনা নীতিমালা ২০২২ কোন তারিখে জারি করা হয়?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 30,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 172,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "২৯ ডিসেম্বর ২০২২ খ্রি. (১৪ পৌষ ১৪২৯ বঙ্গাব্দ)"
+      ],
+      "warnings": [],
+      "trace_id": "255c709e-7dc8-4267-a125-56a021d4c859",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          1
+        ],
+        [
+          "MOPA-004",
+          2
+        ],
+        [
+          "MOPA-004",
+          3
+        ],
+        [
+          "MOPA-004",
+          5
+        ]
+      ],
+      "duration_ms": 209
+    },
+    {
+      "id": "QA-MOPA-004-02-EN",
+      "question": "On what date was the trainer-pool formation and management policy 2022 issued?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "The retrieved excerpts do not answer this question. Review the sources below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 33,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 1414,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "২৯ ডিসেম্বর ২০২২ খ্রি. (১৪ পৌষ ১৪২৯ বঙ্গাব্দ)"
+      ],
+      "warnings": [],
+      "trace_id": "38e4f9be-64ca-4e43-b752-d69d53132e54",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          11
+        ],
+        [
+          "MOPA-004",
+          12
+        ],
+        [
+          "MOPA-004",
+          13
+        ]
+      ],
+      "duration_ms": 1452
+    },
+    {
+      "id": "QA-MOPA-004-03",
+      "question": "প্রশিক্ষক পুলের সদস্য বাছাইয়ে উপস্থাপনার (presentation) জন্য কত নম্বর বরাদ্দ থাকে?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 34,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 965,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "উপস্থাপনার জন্য মোট ৩০ নম্বর বরাদ্দ"
+      ],
+      "warnings": [],
+      "trace_id": "3f46fc3e-1d95-4636-8a4f-b54679bde142",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          1
+        ],
+        [
+          "MOPA-004",
+          2
+        ],
+        [
+          "MOPA-004",
+          3
+        ],
+        [
+          "MOPA-004",
+          4
+        ],
+        [
+          "MOPA-004",
+          7
+        ]
+      ],
+      "duration_ms": 1007
+    },
+    {
+      "id": "QA-MOPA-004-03-EN",
+      "question": "How many marks are allocated to the presentation in trainer-pool member selection?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 5
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "The retrieved excerpts do not answer this question. Review the sources below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 37,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 617,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "উপস্থাপনার জন্য মোট ৩০ নম্বর বরাদ্দ"
+      ],
+      "warnings": [],
+      "trace_id": "f74aed39-843c-4cc0-a766-cb824f22e68e",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          11
+        ],
+        [
+          "MOPA-004",
+          12
+        ],
+        [
+          "MOPA-004",
+          13
+        ]
+      ],
+      "duration_ms": 662
+    },
+    {
+      "id": "QA-MOPA-004-04",
+      "question": "প্রশিক্ষক পুল গঠনের প্রধান উদ্দেশ্য কী?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 28,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 139,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "মানসম্পন্ন প্রশিক্ষকের তালিকা প্রণয়ন, সংরক্ষণ ও সহজলভ্য করা",
+        "দক্ষ, অভিজ্ঞ ও বিশেষায়িত কর্মকর্তাদের প্রশিক্ষণ কার্যক্রমে সম্পৃক্ত করা"
+      ],
+      "warnings": [],
+      "trace_id": "b047d79f-b73f-483d-ab87-662cd9df762e",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          1
+        ],
+        [
+          "MOPA-004",
+          2
+        ],
+        [
+          "MOPA-004",
+          3
+        ],
+        [
+          "MOPA-004",
+          4
+        ]
+      ],
+      "duration_ms": 173
+    },
+    {
+      "id": "QA-MOPA-004-04-EN",
+      "question": "What is the main purpose of establishing a trainer pool?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-004",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 35,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 146,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "মানসম্পন্ন প্রশিক্ষকের তালিকা প্রণয়ন, সংরক্ষণ ও সহজলভ্য করা",
+        "দক্ষ, অভিজ্ঞ ও বিশেষায়িত কর্মকর্তাদের প্রশিক্ষণ কার্যক্রমে সম্পৃক্ত করা"
+      ],
+      "warnings": [],
+      "trace_id": "490f7572-470e-44df-b66b-e233f90dbfae",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          11
+        ],
+        [
+          "MOPA-004",
+          12
+        ],
+        [
+          "MOPA-004",
+          13
+        ]
+      ],
+      "duration_ms": 188
+    },
+    {
+      "id": "QA-MOPA-001-01",
+      "question": "উচ্চশিক্ষা সম্পন্ন করার ক্ষেত্রে কর্মচারী পূর্ণ বা আংশিক বৃত্তি পেলে প্রেষণ মঞ্জুরের নিয়ম কী?",
+      "language": "bn",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 2
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 27,
+          "result_count": 2,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 224,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "পূর্ণবৃত্তিপ্রাপ্ত হলে বৃত্তিপ্রাপ্ত মেয়াদের জন্য প্রেষণ মঞ্জুর করা যাবে",
+        "আংশিক বৃত্তিপ্রাপ্ত হলেও প্রেষণ মঞ্জুর করা যাবে"
+      ],
+      "warnings": [],
+      "trace_id": "c1745ab2-cb6f-4d5d-889b-65562726749e",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-001",
+          1
+        ],
+        [
+          "MOPA-001",
+          2
+        ]
+      ],
+      "duration_ms": 256
+    },
+    {
+      "id": "QA-MOPA-001-01-EN",
+      "question": "What deputation provisions apply when an employee receives a full or partial scholarship?",
+      "language": "en",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 2
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 34,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "পূর্ণবৃত্তিপ্রাপ্ত হলে বৃত্তিপ্রাপ্ত মেয়াদের জন্য প্রেষণ মঞ্জুর করা যাবে",
+        "আংশিক বৃত্তিপ্রাপ্ত হলেও প্রেষণ মঞ্জুর করা যাবে"
+      ],
+      "warnings": [],
+      "trace_id": "6e6b0ff4-b063-46d2-8e68-8ecf20e40a56",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 41
+    },
+    {
+      "id": "QA-MOPA-001-02",
+      "question": "জনপ্রশাসন প্রশিক্ষণ ও উচ্চশিক্ষা নীতিমালা ২০২৩-এর সংশোধিত প্রজ্ঞাপনটি কোন আইনের ক্ষমতাবলে জারি করা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 34,
+          "result_count": 4,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 787,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [
+        "সরকারি চাকরি আইন, ২০১৮ এর ১৭ ধারায় প্রদত্ত ক্ষমতাবলে"
+      ],
+      "warnings": [],
+      "trace_id": "06494e3a-2953-44a4-a6d1-2e9d76948aca",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-001",
+          1
+        ],
+        [
+          "MOPA-001",
+          2
+        ]
+      ],
+      "duration_ms": 828
+    },
+    {
+      "id": "QA-MOPA-001-02-EN",
+      "question": "Under which Act was the amendment to the training and higher education policy 2023 issued?",
+      "language": "en",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 24,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "সরকারি চাকরি আইন, ২০১৮ এর ১৭ ধারায় প্রদত্ত ক্ষমতাবলে"
+      ],
+      "warnings": [],
+      "trace_id": "d75a76ba-c0c1-47e5-b43c-bab2c22faf0e",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 31
+    },
+    {
+      "id": "QA-MOPA-001-03",
+      "question": "উচ্চশিক্ষা নীতিমালা সংশোধন প্রজ্ঞাপনটির জারির তারিখ কত?",
+      "language": "bn",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "grounded",
+      "answer": "১৮ জানুয়ারি ২০২৬",
+      "citations": [
+        {
+          "chunk_id": "17d968ccbd471ec0c2eb516cac7a0208fdc36d514753a79e1a0c222ae822cf88",
+          "title": "জনপ্রশাসন প্রশিক্ষণ ও উচ্চশিক্ষা নীতিমালা, ২০২৩ (সংশোধিত)",
+          "page": 1,
+          "quote": "তারিখ: ০৪ মাঘ ১৪৩২\n১৮ জানুয়ারি ২০২৬",
+          "official_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-mopa/2026/0/e6328920-e705-4628-b1d5-bb54564e66d0.pdf"
+        }
+      ],
+      "citations_valid": true,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 22,
+          "result_count": 2,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 1887,
+          "result_count": 1,
+          "status": "grounded"
+        }
+      ],
+      "expected_points": [
+        "১৮ জানুয়ারি ২০২৬ (০৪ মাঘ ১৪৩২)"
+      ],
+      "warnings": [],
+      "trace_id": "c11c89f5-ae3b-42b2-9a0a-308a1b6f9404",
+      "requires_human_answer_review": true,
+      "diagnostic_codes": [],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-001",
+          1
+        ],
+        [
+          "MOPA-001",
+          2
+        ]
+      ],
+      "duration_ms": 1917
+    },
+    {
+      "id": "QA-MOPA-001-03-EN",
+      "question": "What is the issue date of the higher education policy amendment notification?",
+      "language": "en",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-001",
+          "page": 1
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 21,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [
+        "১৮ জানুয়ারি ২০২৬ (০৪ মাঘ ১৪৩২)"
+      ],
+      "warnings": [],
+      "trace_id": "514e2f42-e633-44d1-b8ec-2dc45f7e92c3",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [],
+      "duration_ms": 27
+    },
+    {
+      "id": "UNANS-001",
+      "question": "ইন্টার্নশিপ নীতিমালায় ইন্টার্নদের মাসিক ভাতার নির্দিষ্ট টাকার পরিমাণ কত উল্লেখ আছে?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 24,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 162,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "9d3d1dd1-aa37-41ce-86a8-3fde5ec4cdbf",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          1
+        ],
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          5
+        ]
+      ],
+      "duration_ms": 194
+    },
+    {
+      "id": "UNANS-001-EN",
+      "question": "What exact monthly allowance amount does the internship policy specify for interns?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 37,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "1b3dd1dc-0b98-4cd0-a9f8-9938c835339b",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [],
+      "duration_ms": 43
+    },
+    {
+      "id": "UNANS-002",
+      "question": "বাংলাদেশ সরকারের ই-পাসপোর্ট আবেদনের জন্য ফি কত টাকা নির্ধারণ করা হয়েছে?",
+      "language": "bn",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 58,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 490,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "dd6a81ef-17fa-4777-b58d-94d94fbda023",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          2
+        ],
+        [
+          "MOPA-002",
+          7
+        ],
+        [
+          "MOPA-002",
+          10
+        ],
+        [
+          "MOPA-002",
+          37
+        ],
+        [
+          "MOPA-005",
+          2
+        ]
+      ],
+      "duration_ms": 556
+    },
+    {
+      "id": "UNANS-002-EN",
+      "question": "What is the application fee for a Bangladesh electronic passport?",
+      "language": "en",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": null,
+      "status": "not_found",
+      "answer": "The retrieved excerpts do not answer this question. Review the sources below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 62,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 14029,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "71ade711-ab89-4147-a7da-5c441606e683",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          5
+        ],
+        [
+          "MOPA-004",
+          11
+        ],
+        [
+          "MOPA-004",
+          12
+        ],
+        [
+          "MOPA-004",
+          13
+        ]
+      ],
+      "duration_ms": 14100
+    },
+    {
+      "id": "UNANS-003",
+      "question": "সরকারি কর্মকর্তাদের পেনশন গ্র্যাচুইটি গণনার নতুন হার কত?",
+      "language": "bn",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 56,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 176,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "3dacd17c-4fb9-4dcc-ab83-da89992de6d0",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          2
+        ],
+        [
+          "MOPA-002",
+          7
+        ],
+        [
+          "MOPA-002",
+          11
+        ],
+        [
+          "MOPA-002",
+          15
+        ],
+        [
+          "MOPA-005",
+          7
+        ]
+      ],
+      "duration_ms": 238
+    },
+    {
+      "id": "UNANS-003-EN",
+      "question": "What is the new rate used to calculate government officers' pension gratuity?",
+      "language": "en",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": null,
+      "status": "not_found",
+      "answer": "The retrieved excerpts do not answer this question. Review the sources below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 154,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 914,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "7faa0fe7-688b-440e-826a-c9f33ca5ced3",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          7
+        ],
+        [
+          "MOPA-002",
+          15
+        ],
+        [
+          "MOPA-002",
+          20
+        ],
+        [
+          "MOPA-002",
+          32
+        ],
+        [
+          "MOPA-004",
+          12
+        ]
+      ],
+      "duration_ms": 1075
+    },
+    {
+      "id": "UNANS-004",
+      "question": "সামাজিক যোগাযোগ মাধ্যম নীতিমালায় ফেসবুক পেজ খোলার জন্য কত টাকা লাইসেন্স ফি দিতে হবে?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 36,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 1699,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "0f912d58-0cbc-4be8-8062-9991480c0dc2",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "CAB-008",
+          2
+        ],
+        [
+          "CAB-008",
+          3
+        ],
+        [
+          "CAB-008",
+          4
+        ]
+      ],
+      "duration_ms": 1745
+    },
+    {
+      "id": "UNANS-004-EN",
+      "question": "What Facebook page licensing fee is specified by the social media guideline?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 28,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "1f4de3e4-9ced-47a2-99f1-28592231c9e9",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [],
+      "duration_ms": 36
+    },
+    {
+      "id": "UNANS-005",
+      "question": "সরকারি ই-মেইল ব্যবহারে কর্মকর্তা ব্যক্তিগত কাজে দিনে সর্বোচ্চ কয়টি ই-মেইল পাঠাতে পারবেন?",
+      "language": "bn",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 29,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 1710,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "b75dfadb-c7d6-4173-8715-4f078f07371c",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          2
+        ],
+        [
+          "MOPA-005",
+          3
+        ],
+        [
+          "MOPA-005",
+          5
+        ],
+        [
+          "MOPA-005",
+          6
+        ],
+        [
+          "MOPA-005",
+          10
+        ]
+      ],
+      "duration_ms": 1746
+    },
+    {
+      "id": "UNANS-005-EN",
+      "question": "What daily maximum does the email policy set for an officer's personal emails?",
+      "language": "en",
+      "document_id": "MOPA-005",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 38,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 123,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "0c33576f-9a52-4432-b716-4e5e747572bd",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-005",
+          7
+        ],
+        [
+          "MOPA-005",
+          8
+        ],
+        [
+          "MOPA-005",
+          9
+        ],
+        [
+          "MOPA-005",
+          10
+        ],
+        [
+          "MOPA-005",
+          12
+        ]
+      ],
+      "duration_ms": 167
+    },
+    {
+      "id": "UNANS-006",
+      "question": "প্রশিক্ষক পুলের সদস্যদের জন্য প্রতি সেশনের সম্মানীর নির্দিষ্ট টাকার হার কত?",
+      "language": "bn",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 26,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 499,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "c196bf48-2ed4-4037-8b0c-4cd25f448bb9",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          3
+        ],
+        [
+          "MOPA-004",
+          4
+        ],
+        [
+          "MOPA-004",
+          5
+        ],
+        [
+          "MOPA-004",
+          6
+        ]
+      ],
+      "duration_ms": 532
+    },
+    {
+      "id": "UNANS-006-EN",
+      "question": "What exact per-session honorarium is specified for trainer-pool members?",
+      "language": "en",
+      "document_id": "MOPA-004",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": null,
+      "status": "not_found",
+      "answer": "The retrieved excerpts do not answer this question. Review the sources below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 28,
+          "result_count": 2,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 513,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "20527cdc-f8e3-416a-adba-391a99105b55",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-004",
+          11
+        ],
+        [
+          "MOPA-004",
+          12
+        ]
+      ],
+      "duration_ms": 546
+    },
+    {
+      "id": "UNANS-007",
+      "question": "সরকারি চাকরিতে অবসরের বয়সসীমা ৬৫ বছরে উন্নীত করার গেজেট নম্বর কত?",
+      "language": "bn",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 60,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 179,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "285b1ba5-26fe-457b-ae9e-01586cfc9211",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          1
+        ],
+        [
+          "MOPA-002",
+          4
+        ],
+        [
+          "MOPA-002",
+          5
+        ],
+        [
+          "MOPA-002",
+          10
+        ],
+        [
+          "MOPA-002",
+          16
+        ]
+      ],
+      "duration_ms": 247
+    },
+    {
+      "id": "UNANS-007-EN",
+      "question": "What is the gazette number raising government retirement age to 65?",
+      "language": "en",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 53,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 126,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "b8147c62-98c8-4751-b654-6aae915ed470",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          7
+        ],
+        [
+          "MOPA-002",
+          15
+        ],
+        [
+          "MOPA-002",
+          20
+        ],
+        [
+          "MOPA-002",
+          32
+        ],
+        [
+          "MOPA-004",
+          12
+        ]
+      ],
+      "duration_ms": 185
+    },
+    {
+      "id": "UNANS-008",
+      "question": "ইন্টার্নশিপ চলাকালীন একজন ইন্টার্ন মাতৃত্বকালীন ছুটির কত মাস পাবেন?",
+      "language": "bn",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 35,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 2115,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "93c63cb8-6456-416d-9eac-e878765ab590",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-003",
+          3
+        ],
+        [
+          "MOPA-003",
+          4
+        ],
+        [
+          "MOPA-003",
+          5
+        ],
+        [
+          "MOPA-003",
+          6
+        ],
+        [
+          "MOPA-003",
+          8
+        ]
+      ],
+      "duration_ms": 2156
+    },
+    {
+      "id": "UNANS-008-EN",
+      "question": "How many months of maternity leave does the internship policy grant an intern?",
+      "language": "en",
+      "document_id": "MOPA-003",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 36,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "9c7ece28-f12b-4b4b-ab56-eeeb283ca341",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [],
+      "duration_ms": 42
+    },
+    {
+      "id": "UNANS-009",
+      "question": "ট্রাফিক আইন লঙ্ঘনে হেলমেট না পরলে কত টাকা জরিমানা করা হবে?",
+      "language": "bn",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "invalid_citations",
+      "status": "invalid_citations",
+      "answer": "The generated answer failed citation validation. Review the source excerpts.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 61,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 1497,
+          "result_count": 0,
+          "status": "invalid_citations"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "c0c57b9f-d3b2-4ece-b87e-f822f3b77666",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_invalid_output"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          4
+        ],
+        [
+          "MOPA-002",
+          5
+        ],
+        [
+          "MOPA-002",
+          19
+        ],
+        [
+          "MOPA-002",
+          37
+        ],
+        [
+          "MOPA-005",
+          3
+        ]
+      ],
+      "duration_ms": 1566
+    },
+    {
+      "id": "UNANS-009-EN",
+      "question": "What is the traffic fine for not wearing a helmet?",
+      "language": "en",
+      "document_id": null,
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 53,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 138,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "aca5c742-0d65-4c5f-914b-0b758c055b0c",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          7
+        ],
+        [
+          "MOPA-002",
+          15
+        ],
+        [
+          "MOPA-002",
+          32
+        ],
+        [
+          "MOPA-004",
+          11
+        ],
+        [
+          "MOPA-004",
+          12
+        ]
+      ],
+      "duration_ms": 198
+    },
+    {
+      "id": "UNANS-010",
+      "question": "সরকারি প্রতিষ্ঠানে ইউটিউব চ্যানেলের সাবস্ক্রাইবার ১ লাখ হলে সিলভার বাটন কোথায় রাখতে হবে?",
+      "language": "bn",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 24,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 627,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "292ef1e3-62b6-497c-8ab8-2c366562efd8",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "CAB-008",
+          1
+        ],
+        [
+          "CAB-008",
+          2
+        ],
+        [
+          "CAB-008",
+          3
+        ]
+      ],
+      "duration_ms": 657
+    },
+    {
+      "id": "UNANS-010-EN",
+      "question": "Where must a government institution keep its YouTube Silver Button at 100000 subscribers?",
+      "language": "en",
+      "document_id": "CAB-008",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 28,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "142a219b-ffb0-41a8-9a75-888c14c49662",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [],
+      "duration_ms": 35
+    },
+    {
+      "id": "P1-MOPA-002-01",
+      "question": "প্রশিক্ষণ ও উচ্চশিক্ষা নীতিমালা ২০২৩ কাদের জন্য প্রযোজ্য?",
+      "language": "bn",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-002",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 39,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 492,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "4a437d44-01e7-4e87-ba2c-3d22a36df6ca",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          1
+        ],
+        [
+          "MOPA-002",
+          2
+        ],
+        [
+          "MOPA-002",
+          3
+        ],
+        [
+          "MOPA-002",
+          4
+        ],
+        [
+          "MOPA-002",
+          20
+        ]
+      ],
+      "duration_ms": 538
+    },
+    {
+      "id": "P1-MOPA-002-01-EN",
+      "question": "To whom does the training and higher education policy 2023 apply?",
+      "language": "en",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-002",
+          "page": 3
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 40,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 614,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "a247d7ac-24ff-45f4-ac99-284654cc68df",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          2
+        ],
+        [
+          "MOPA-002",
+          3
+        ],
+        [
+          "MOPA-002",
+          7
+        ],
+        [
+          "MOPA-002",
+          15
+        ],
+        [
+          "MOPA-002",
+          29
+        ]
+      ],
+      "duration_ms": 661
+    },
+    {
+      "id": "P1-MOPA-002-02",
+      "question": "নীতিমালায় প্রশিক্ষণ প্রতিষ্ঠান সরেজমিনে পরিদর্শনের ব্যবধান কী বলা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-002",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 50,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 1694,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "34c26aeb-4135-4145-b1ce-1b1445f1889b",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 1.0,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          2
+        ],
+        [
+          "MOPA-002",
+          3
+        ],
+        [
+          "MOPA-002",
+          4
+        ],
+        [
+          "MOPA-002",
+          38
+        ]
+      ],
+      "duration_ms": 1750
+    },
+    {
+      "id": "P1-MOPA-002-02-EN",
+      "question": "What interval does the policy specify for on-site inspection of training institutions?",
+      "language": "en",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [
+        {
+          "document_id": "MOPA-002",
+          "page": 4
+        }
+      ],
+      "answerable": true,
+      "error": null,
+      "status": "not_found",
+      "answer": "The retrieved excerpts do not answer this question. Review the sources below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 46,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 805,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "3be6242a-561c-44e0-83c0-7f2b41d27748",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": 0.0,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          2
+        ],
+        [
+          "MOPA-002",
+          7
+        ],
+        [
+          "MOPA-002",
+          15
+        ],
+        [
+          "MOPA-002",
+          29
+        ],
+        [
+          "MOPA-002",
+          32
+        ]
+      ],
+      "duration_ms": 858
+    },
+    {
+      "id": "P1-MOPA-001-UNANS-01",
+      "question": "এই নথিতে সরকারি ইমেইলের দৈনিক সর্বোচ্চ attachment size কত বলা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 22,
+          "result_count": 2,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 566,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "471364d1-5b86-4856-895e-142fb9ad9505",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-001",
+          1
+        ]
+      ],
+      "duration_ms": 596
+    },
+    {
+      "id": "P1-MOPA-001-UNANS-01-EN",
+      "question": "What daily maximum attachment size for government email does this document specify?",
+      "language": "en",
+      "document_id": "MOPA-001",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": null,
+      "status": "not_found",
+      "answer": "No relevant evidence was found in the indexed documents.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 25,
+          "result_count": 0,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 0,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "bdde3fac-b64b-455f-96de-c0a0e2bd9087",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "no_evidence"
+      ],
+      "generation_attempts": 0,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [],
+      "duration_ms": 32
+    },
+    {
+      "id": "P1-MOPA-002-UNANS-01",
+      "question": "এই নথিতে সরকারি ইমেইলের দৈনিক সর্বোচ্চ attachment size কত বলা হয়েছে?",
+      "language": "bn",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": "model_unavailable",
+      "status": "model_unavailable",
+      "answer": "Answer model unavailable. Retrieved source excerpts are shown below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 36,
+          "result_count": 5,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 780,
+          "result_count": 0,
+          "status": "model_unavailable"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "875fb1ab-a984-44da-8f0e-97a16c630efd",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_rate_limited"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          2
+        ],
+        [
+          "MOPA-002",
+          11
+        ],
+        [
+          "MOPA-002",
+          15
+        ],
+        [
+          "MOPA-002",
+          16
+        ],
+        [
+          "MOPA-002",
+          17
+        ]
+      ],
+      "duration_ms": 824
+    },
+    {
+      "id": "P1-MOPA-002-UNANS-01-EN",
+      "question": "What daily maximum attachment size for government email does this document specify?",
+      "language": "en",
+      "document_id": "MOPA-002",
+      "top_k": 5,
+      "expected_pages": [],
+      "answerable": false,
+      "error": null,
+      "status": "not_found",
+      "answer": "The retrieved excerpts do not answer this question. Review the sources below.",
+      "citations": [],
+      "citations_valid": null,
+      "trace": [
+        {
+          "action": "retrieve_via_mcp",
+          "duration_ms": 40,
+          "result_count": 1,
+          "status": "lexical"
+        },
+        {
+          "action": "answer_with_citations",
+          "duration_ms": 511,
+          "result_count": 0,
+          "status": "not_found"
+        }
+      ],
+      "expected_points": [],
+      "warnings": [],
+      "trace_id": "f142fe55-ccd5-4744-b946-5db93dd4cc73",
+      "requires_human_answer_review": false,
+      "diagnostic_codes": [
+        "model_abstained"
+      ],
+      "generation_attempts": 1,
+      "versions": {
+        "retrieval": "postgres-simple-rrf-v1",
+        "pipeline": "phase1-v1",
+        "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+        "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+        "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+        "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+        "answer_provider": "groq",
+        "answer_model": "qwen/qwen3.8-27b"
+      },
+      "page_recall": null,
+      "evidence_pages": [
+        [
+          "MOPA-002",
+          20
+        ]
+      ],
+      "duration_ms": 557
+    }
+  ],
+  "label_status": "candidate_pending_independent_review",
+  "scope": "Public candidate set on isolated SQLite; not independent release approval."
+}

@@ -15,6 +15,7 @@ from services.mcp_server.tools.law_tools import (
     get_document_metadata,
     get_document_page,
     get_passage,
+    get_section,
     list_documents,
     search_laws,
     system_status,
@@ -28,6 +29,7 @@ for tool in [
     get_passage,
     get_document_metadata,
     get_document_page,
+    get_section,
     list_documents,
     detect_pii,
     redact_text,
@@ -42,6 +44,7 @@ for tool in [
 
 @mcp.resource("passage://{chunk_id}")
 def passage_resource(chunk_id: str) -> str:
+    # A resource URI cannot carry a signed scope: refused when AUTH_MODE=required.
     return get_passage(chunk_id)["text"]
 
 

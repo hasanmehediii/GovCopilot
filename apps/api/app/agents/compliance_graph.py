@@ -7,6 +7,8 @@ from langgraph.graph import END, START, StateGraph
 
 from app.agents.tool_policy import call_qa_tool
 from services.common.contracts import AskResponse, SearchResult, TraceStep
+from services.pii.analyzer import has_personal_data
+from services.rag.diagnostics import RetrievalUnavailable
 from services.rag.generator import generate_answer
 
 
@@ -15,6 +17,9 @@ class QuestionState(TypedDict, total=False):
     language: str
     top_k: int
     document_id: str | None
+    # Signed MCP scope and the public document IDs (None when AUTH_MODE=off).
+    scope: str | None
+    public_documents: frozenset | None
     trace: list[TraceStep]
     search: SearchResult
     response: AskResponse
@@ -22,15 +27,19 @@ class QuestionState(TypedDict, total=False):
 
 async def retrieve(state: QuestionState) -> dict:
     started = perf_counter()
-    result = await call_qa_tool(
-        "search_laws",
-        {
-            "query": state["question"],
-            "top_k": state["top_k"],
-            "document_id": state.get("document_id"),
-        },
-    )
-    search = SearchResult.model_validate(result)
+    try:
+        result = await call_qa_tool(
+            "search_laws",
+            {
+                "query": state["question"],
+                "top_k": state["top_k"],
+                "document_id": state.get("document_id"),
+                **({"scope": state["scope"]} if state.get("scope") else {}),
+            },
+        )
+        search = SearchResult.model_validate(result)
+    except Exception as error:
+        raise RetrievalUnavailable("Evidence retrieval unavailable") from error
     return {
         "search": search,
         "trace": [
@@ -46,7 +55,28 @@ async def retrieve(state: QuestionState) -> dict:
 
 async def answer(state: QuestionState) -> dict:
     started = perf_counter()
-    response = await generate_answer(state["question"], state["language"], state["search"])
+    public = state.get("public_documents")
+    # E6 (access contract §6): an external provider receives only public evidence and a
+    # question without detected personal data. The whole outgoing request is checked.
+    evidence_public = public is not None and all(
+        item.document_id in public for item in state["search"].evidence
+    )
+    question_personal = has_personal_data(state["question"])
+    response = await generate_answer(
+        state["question"],
+        state["language"],
+        state["search"],
+        external_allowed=evidence_public and not question_personal,
+    )
+    if "egress_not_allowed" in response.diagnostic_codes:
+        response.diagnostic_codes += [
+            code
+            for code, applies in (
+                ("egress_non_public_evidence", not evidence_public),
+                ("egress_question_personal_data", question_personal),
+            )
+            if applies and code not in response.diagnostic_codes
+        ]
     response.trace = state.get("trace", []) + [
         TraceStep(
             action="answer_with_citations",

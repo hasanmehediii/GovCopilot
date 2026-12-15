@@ -1,0 +1,71 @@
+# Layer after docker-compose.ghcr.yml and use a staging-only env file.
+name: govcopilot-staging
+
+x-staging-environment: &staging-environment
+  ENVIRONMENT: staging
+  DATABASE_URL: ${STAGING_RUNTIME_DATABASE_URL:-postgresql+psycopg://govcopilot:${POSTGRES_PASSWORD:-}@db:5432/govcopilot}
+  AUTH_MODE: required
+  ENABLE_ACQUISITION_JOBS: "true"
+  ACQUISITION_AUTO_DOWNLOAD_LIMIT: ${ACQUISITION_AUTO_DOWNLOAD_LIMIT:-5}
+  MCP_SCOPE_KEY: ${MCP_SCOPE_KEY:?Set a dedicated staging MCP scope key}
+  PILOT_SCOPE_FILE: /app/data/pilot_scope.json
+  AUDIT_ANCHOR_FILE: /app/audit-checkpoint/audit-anchor.json
+  WORKER_ID: ${WORKER_ID:-staging-1}
+
+x-staging-volumes: &staging-volumes
+  - ${STAGING_DATA_DIR:?Set a dedicated staging data directory}:/app/data
+  - ${STAGING_AUDIT_DIR:?Set a separate durable audit directory}:/app/audit-checkpoint
+
+services:
+  db:
+    ports: !override ["127.0.0.1:${STAGING_DB_PORT:-15432}:5432"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a dedicated staging PostgreSQL password}
+  redis:
+    ports: !reset []
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a dedicated staging Redis password}
+  ollama:
+    ports: !reset []
+  migrate:
+    environment:
+      <<: *staging-environment
+      DATABASE_URL: ${STAGING_MIGRATION_DATABASE_URL:-postgresql+psycopg://govcopilot:${POSTGRES_PASSWORD:-}@db:5432/govcopilot}
+      STAGING_RUNTIME_DB_ROLE: ${STAGING_RUNTIME_DB_ROLE:-}
+    # Grant the runtime role every table a migration adds (#102). Empty role: single-account stage.
+    command:
+      - sh
+      - -c
+      - >-
+        python -m alembic -c apps/api/alembic.ini upgrade head &&
+        python -m services.ops.db_roles grant --role "$$STAGING_RUNTIME_DB_ROLE"
+    volumes: *staging-volumes
+  db-grants-check:
+    # Same image as api; building api for a pre-release tags it under this name too.
+    image: ghcr.io/${GHCR_REPOSITORY:-hasanmehediii/govcopilot}-api:${GOVCOPILOT_VERSION:?Set GOVCOPILOT_VERSION to a release tag such as v1}
+    profiles: ["app", "acquisition"]
+    environment: *staging-environment
+    command: ["python", "-m", "services.ops.db_roles", "check"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  mcp:
+    depends_on:
+      db-grants-check: { condition: service_completed_successfully }
+    environment: *staging-environment
+    volumes: *staging-volumes
+    ports: !override ["127.0.0.1:${STAGING_MCP_PORT:-13001}:3001"]
+  api:
+    depends_on:
+      db-grants-check: { condition: service_completed_successfully }
+    environment:
+      <<: *staging-environment
+      ENABLE_ANSWER_GENERATION: ${ENABLE_ANSWER_GENERATION:-true}
+    volumes: *staging-volumes
+    ports: !override ["127.0.0.1:${STAGING_API_PORT:-18000}:8000"]
+  acquisition-worker:
+    depends_on:
+      db-grants-check: { condition: service_completed_successfully }
+    environment: *staging-environment
+    volumes: *staging-volumes
+  web:
+    ports: !override ["127.0.0.1:${STAGING_WEB_PORT:-13000}:3000"]

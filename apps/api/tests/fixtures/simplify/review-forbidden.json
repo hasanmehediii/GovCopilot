@@ -1,0 +1,11 @@
+{
+  "request": "POST /api/simplify/explanations/2/review {\"decision\": \"approve\"} (officer.a)",
+  "status": 403,
+  "body": {
+    "error": {
+      "message": "Your role cannot use this action.",
+      "trace_id": "<trace-id>",
+      "code": "forbidden"
+    }
+  }
+}

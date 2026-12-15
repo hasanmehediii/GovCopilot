@@ -1,20 +1,22 @@
 """Process durable official-source acquisition jobs; all output awaits human review."""
 
 import argparse
+import hashlib
 import json
 import re
 import time
 
 import httpx
 import structlog
+from pydantic import ValidationError
 from sqlalchemy.exc import InterfaceError, OperationalError
 
-from services.common.config import ROOT
-from services.ingestion import acquire, jobs
+from services.common.config import ROOT, get_settings
+from services.ingestion import acquire, jobs, versions
 from services.ingestion.collector_lock import CollectorRuntimeError, collector_lock
+from services.ingestion.extraction_cache import write_extraction
 from services.ingestion.job_contracts import AcquisitionRequest
-from services.ingestion.pdf_sandbox import write_extraction
-from services.ingestion.source_policy import SITES
+from services.ingestion.source_registry import resolve
 
 logger = structlog.get_logger()
 # Connection-level database failures are outages, not bugs; integrity/programming errors
@@ -23,38 +25,79 @@ DATABASE_UNAVAILABLE = (OperationalError, InterfaceError)
 MAX_OUTAGE_WAIT = 30
 
 
+def schedule_downloads(site: str, discovery_id: str, candidates: list[dict]) -> dict:
+    limit = get_settings().acquisition_auto_download_limit
+    if not limit:
+        return {}
+    urls = {item["official_pdf_url"] for item in candidates}
+    previous = jobs.last_download_requests(site, urls)
+    ordered = sorted(candidates, key=lambda item: previous.get(item["official_pdf_url"], 0))
+    scheduled = jobs.discovery_downloads(discovery_id)
+    queued = list(dict.fromkeys(scheduled.values()))
+    skipped = 0
+    stopped_by = None
+    for candidate in ordered:
+        if len(queued) >= limit:
+            break
+        url = candidate["official_pdf_url"]
+        url_key = hashlib.sha256(url.encode()).hexdigest()
+        key = f"auto-{discovery_id}-{url_key}"
+        if key in scheduled:
+            continue
+        document_id = candidate["known_document_id"] or f"{site}-{url_key[:24]}"
+        try:
+            request = AcquisitionRequest(
+                kind="download", site=site, pdf_url=url, source_id=document_id,
+                source_page_url=candidate["source_page_url"], run_ocr=True,
+                idempotency_key=key,
+            )
+            result = jobs.enqueue(request)
+        except ValidationError:
+            skipped += 1
+        except jobs.QueueError as error:
+            if error.code == "idempotency_conflict":
+                skipped += 1
+                continue
+            if error.code not in {"daily_limit", "queue_full"}:
+                raise
+            stopped_by = error.code
+            break
+        else:
+            queued.append(result["job"]["id"])
+    return {"automatic_downloads": {"job_ids": queued, "skipped": skipped, "limit": stopped_by}}
+
+
 def process(job: dict) -> dict:
     # Validate persisted inputs again before doing any network or filesystem work.
     request = AcquisitionRequest.model_validate(job["request"])
-    site = SITES[request.site]
+    site = resolve(request.site)
     output = ROOT / "data/processed"
-    with httpx.Client(
-        timeout=30,
-        follow_redirects=False,
-        transport=httpx.HTTPTransport(retries=2),
-        trust_env=False,
-    ) as client:
-        http = acquire.SourceHTTP(client)
-        if request.kind == "discover":
-            result = acquire.discover(http, site, output, request.max_pages)
-            return {
-                "candidates": result["candidates"][:200],
-                "candidate_count": len(result["candidates"]),
-                "truncated": len(result["candidates"]) > 200,
-                "visited_page_count": len(result["visited_pages"]),
-                "remaining_pages": result["remaining_pages"],
-                "requires_human_review": True,
-            }
-        result = acquire.download(
-            http,
-            site,
-            request.source_page_url,
-            request.pdf_url,
-            request.source_id,
-            root=ROOT,
-            progress=lambda stage: jobs.update_stage(job["id"], stage),
-        )
-    if request.run_ocr:
+    http = acquire.SourceHTTP()
+    if request.kind == "discover":
+        result = acquire.discover(http, site, output, request.max_pages)
+        # Known URLs carry their document/version; the rest are previously unknown documents.
+        candidates = versions.annotate_candidates(result["candidates"])
+        return {
+            "candidates": candidates[:200],
+            "unknown_candidate_count": sum(1 for item in candidates if not item["known_version"]),
+            "candidate_count": len(result["candidates"]),
+            "truncated": len(result["candidates"]) > 200,
+            "visited_page_count": len(result["visited_pages"]),
+            "remaining_pages": result["remaining_pages"],
+            "requires_human_review": True,
+            **schedule_downloads(site.id, job["id"], candidates),
+        }
+    result = acquire.download(
+        http,
+        site,
+        request.source_page_url,
+        request.pdf_url,
+        request.source_id,
+        root=ROOT,
+        progress=lambda stage: jobs.update_stage(job["id"], stage),
+    )
+    version = versions.recorded_download(result["source_id"], result["sha256"])
+    if request.run_ocr and version is None:
         jobs.update_stage(job["id"], "ocr")
         report = write_extraction(
             ROOT / "data/raw" / result["local_filename"],
@@ -64,14 +107,26 @@ def process(job: dict) -> dict:
             workers=2,
         )
         result["extraction_status"] = report["status"]
+        result["extraction_reused"] = report.get("reused", False)
+        result["ocr_review_item_count"] = len(report.get("review_items") or [])
+    if version is None:
+        version = versions.record_download(
+            result, site, request.pdf_url, actor=f"worker:{get_settings().worker_id}", root=ROOT
+        )
+    pending = version["version"]["status"] == "pending"
     return {
         "source_id": result["source_id"],
+        "version": version["version"]["version"],
+        "version_outcome": version["outcome"],
+        "version_status": version["version"]["status"],
         "filename": result["local_filename"],
         "sha256": result["sha256"],
         "extraction_status": result["extraction_status"],
         "page_count": result["page_count"],
-        "verification_status": "pending_review",
-        "requires_human_review": True,
+        "extraction_reused": result.get("extraction_reused", False),
+        "ocr_review_item_count": result.get("ocr_review_item_count", 0),
+        "verification_status": "pending_review" if pending else version["version"]["status"],
+        "requires_human_review": pending,
     }
 
 

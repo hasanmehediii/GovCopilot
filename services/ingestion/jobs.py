@@ -144,6 +144,26 @@ def get_job(job_id: str) -> dict:
         return public_job(job)
 
 
+def last_download_requests(site: str, urls: set[str]) -> dict[str, float]:
+    """Use prior admissions to rotate through a listing when a refresh hits the cap."""
+    url = AcquisitionJob.payload["pdf_url"].as_string()
+    with Session(get_engine()) as session:
+        return dict(session.execute(
+            select(url, func.max(AcquisitionJob.created_at))
+            .where(AcquisitionJob.kind == "download", AcquisitionJob.site == site, url.in_(urls))
+            .group_by(url)
+        ).all())
+
+
+def discovery_downloads(discovery_id: str) -> dict[str, str]:
+    with Session(get_engine()) as session:
+        return dict(session.execute(
+            select(AcquisitionRequestKey.key, AcquisitionRequestKey.job_id)
+            .where(AcquisitionRequestKey.key.startswith(f"auto-{discovery_id}-"))
+            .order_by(AcquisitionRequestKey.key)
+        ).all())
+
+
 def list_jobs(limit: int = 20) -> dict:
     if not 1 <= limit <= 100:
         raise QueueError("invalid_limit")
@@ -246,9 +266,8 @@ def finish(
             job.stage = "retry_wait"
             job.run_after = now + min(60, 2**job.attempts)
             return
-        job.status = (
-            "failed" if error_code else ("needs_review" if job.kind == "download" else "succeeded")
-        )
+        needs_review = job.kind == "download" and (result or {}).get("requires_human_review", True)
+        job.status = "failed" if error_code else ("needs_review" if needs_review else "succeeded")
         job.stage = job.status
         job.result = result
         job.active_key = None

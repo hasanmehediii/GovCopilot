@@ -9,6 +9,8 @@ const repository = { full_name: "Owner/GovCopilot" };
 
 function fixture() {
   const state = { refs: [], releases: [], outputs: {}, createdTags: [], updates: [] };
+  state.commits = [{ sha, commit: { message: "feat: initial milestone\n\nIncludes Bengali OCR." } }];
+  state.comparisons = [];
   const promotion = { number: 42, merged_at: "2026-11-12T00:00:00Z", merge_commit_sha: sha,
     head: { ref: "dev", repo: repository }, base: { ref: "main", repo: repository } };
   state.pulls = [promotion];
@@ -23,11 +25,18 @@ function fixture() {
   };
   const repos = {
     listPullRequestsAssociatedWithCommit: async () => state.pulls,
-    getReleaseByTag: async ({ tag }) => ({ data: state.releases.find((item) => item.tag_name === tag) ?? notFound() }),
+    getReleaseByTag: async ({ tag }) => ({ data: state.releases.find((item) => item.tag_name === tag && !item.draft) ?? notFound() }),
     createRelease: async (input) => { state.releases.push({ ...input, id: 7 }); },
-    generateReleaseNotes: async () => ({ data: { body: "Changes from the merged PR." } }),
+    listCommits: async () => state.commits,
+    compareCommits: async (input) => {
+      state.comparisons.push(input);
+      return { data: { status: "ahead", commits: state.commits, total_commits: state.commits.length } };
+    },
     listReleases: async () => state.releases,
-    updateRelease: async (input) => { state.updates.push(input); },
+    updateRelease: async (input) => {
+      state.updates.push(input);
+      Object.assign(state.releases.find((item) => item.id === input.release_id), input);
+    },
   };
   const github = { rest: { git, repos }, paginate: async (method, input) => method(input) };
   const context = { repo, payload: { workflow_run: { conclusion: "success", event: "push",
@@ -42,6 +51,9 @@ test("first verified dev promotion reserves v1 and a draft", async () => {
   assert.deepEqual(f.state.outputs, { publish: "true", tag: "v1", sha });
   assert.equal(f.state.releases[0].draft, true);
   assert.equal(f.state.releases[0].name, "GovCopilot V1");
+  assert.match(f.state.releases[0].body, /feat: initial milestone/);
+  assert.match(f.state.releases[0].body, /Includes Bengali OCR/);
+  assert.match(f.state.releases[0].body, /\/commits\/v1/);
 });
 
 test("numbering uses maximum version, ignores unrelated tags and reuses interrupted releases", async () => {
@@ -118,4 +130,66 @@ test("finishing an older release does not mark it latest", async () => {
   f.state.releases.push({ tag_name: "v2", draft: false });
   await publish({ ...f, tag: "v1", sha });
   assert.equal(f.state.updates[0].make_latest, "false");
+});
+
+test("notes use commits since the preceding ancestor tag, including all comparison pages", async () => {
+  const f = fixture();
+  f.state.refs = ["v1", "v2"].map((tag) => ({ ref: `refs/tags/${tag}`,
+    object: { type: "commit", sha: "b".repeat(40) } }));
+  f.github.rest.repos.compareCommits = async ({ base, page }) => {
+    f.state.comparisons.push({ base, page });
+    if (base === "v2") return { data: { status: "diverged", commits: [], total_commits: 0 } };
+    return { data: { status: "ahead", total_commits: 101,
+      commits: page === 1 ? Array.from({ length: 100 }, () => f.state.commits[0]) :
+        [{ sha: "c".repeat(40), commit: { message: "fix: final page of changes" } }] } };
+  };
+  await prepare(f);
+  assert.equal(f.state.outputs.tag, "v3");
+  assert.deepEqual(f.state.comparisons, [
+    { base: "v2", page: 1 }, { base: "v1", page: 1 }, { base: "v1", page: 2 },
+  ]);
+  assert.match(f.state.releases[0].body, /final page of changes/);
+  assert.match(f.state.releases[0].body, /\/compare\/v1\.\.\.v3/);
+});
+
+test("draft edits survive preparation retries and publication", async () => {
+  const f = fixture();
+  await prepare(f);
+  f.state.releases[0].body = "## Reviewed notes\n\nManually edited by the maintainer.";
+  await prepare(f);
+  assert.equal(f.state.releases.length, 1);
+  assert.equal(f.state.updates.length, 0);
+  await publish({ ...f, tag: "v1", sha });
+  assert.ok(f.state.updates[0].body.startsWith("## Reviewed notes\n\nManually edited by the maintainer."));
+  assert.doesNotMatch(f.state.updates[0].body, /initial milestone/);
+});
+
+for (const body of ["", `Preparing containers for dev -> main PR #42.\n\nCommit: ${sha}`]) {
+  test(`publication backfills ${body ? "legacy placeholder" : "empty"} draft notes`, async () => {
+    const f = fixture();
+    await prepare(f);
+    f.state.releases[0].body = body;
+    await publish({ ...f, tag: "v1", sha });
+    assert.match(f.state.updates[0].body, /feat: initial milestone/);
+    assert.doesNotMatch(f.state.updates[0].body, /Preparing containers/);
+  });
+}
+
+test("preparation backfills a legacy draft instead of duplicating it", async () => {
+  const f = fixture();
+  await prepare(f);
+  f.state.releases[0].body = `Preparing containers for dev -> main PR #42.\n\nCommit: ${sha}`;
+  await prepare(f);
+  assert.equal(f.state.releases.length, 1);
+  assert.equal(f.state.updates.length, 1);
+  assert.match(f.state.releases[0].body, /feat: initial milestone/);
+});
+
+test("release lookup surfaces API errors rather than treating them as missing drafts", async () => {
+  const f = fixture();
+  f.github.rest.repos.getReleaseByTag = async () => {
+    throw Object.assign(new Error("Forbidden"), { status: 403 });
+  };
+  await assert.rejects(prepare(f), /Forbidden/);
+  assert.equal(f.state.releases.length, 0);
 });

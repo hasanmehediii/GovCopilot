@@ -193,6 +193,49 @@ def check_number_associations(answer: str, citations: list[Citation]) -> None:
     """
     all_word_nums = set(BANGLA_WORD_NUMBERS.keys()) | set(ENGLISH_WORD_NUMBERS.keys())
 
+    # A single supported number must not acquire a different unit in the answer.
+    # Canonical units also allow Bangla/English rendering of the same duration.
+    units = {
+        word: canonical
+        for canonical, words in {
+            "day": ("day", "days", "দিন", "দিনের"),
+            "week": ("week", "weeks", "সপ্তাহ", "সপ্তাহের"),
+            "month": ("month", "months", "মাস", "মাসের"),
+            "year": ("year", "years", "বছর", "বছরের", "বৎসর"),
+            "hour": ("hour", "hours", "ঘণ্টা", "ঘন্টা"),
+            "minute": ("minute", "minutes", "মিনিট"),
+            "taka": ("taka", "bdt", "টাকা"),
+        }.items()
+        for word in words
+    }
+
+    def quantity_units(text: str) -> dict[int, set[str]]:
+        tokens = re.findall(r"[\w\u0980-\u09ff]+", normalize_unicode_digits(text).lower())
+        found: dict[int, set[str]] = {}
+        for index, token in enumerate(tokens[:-1]):
+            number = (
+                int(token)
+                if token.isdigit()
+                else (BANGLA_WORD_NUMBERS.get(token, ENGLISH_WORD_NUMBERS.get(token)))
+            )
+            following = index + 1
+            # Sources often write ৩ (তিন) মাস / 3 (three) months.
+            while following < len(tokens) and (
+                tokens[following].isdigit() or tokens[following] in all_word_nums
+            ):
+                following += 1
+            if number is not None and following < len(tokens) and tokens[following] in units:
+                found.setdefault(number, set()).add(units[tokens[following]])
+        return found
+
+    cited_units: dict[int, set[str]] = {}
+    for citation in citations:
+        for number, values in quantity_units(citation.quote).items():
+            cited_units.setdefault(number, set()).update(values)
+    for number, values in quantity_units(strip_question_references(answer)).items():
+        if number in cited_units and not values.issubset(cited_units[number]):
+            raise ValueError(f"Number {number} changes its cited units.")
+
     def extract_directed_bigrams(text: str) -> dict[int, set[tuple[str, str]]]:
         clean = re.sub(r"\[?[Ee]\d+\]?", "", text)
         clean = normalize_unicode_digits(clean)

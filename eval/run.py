@@ -120,6 +120,7 @@ async def evaluate_case(
         "expected_pages": [page.model_dump() for page in case.expected_pages],
         "answerable": case.answerable,
         "error": None,
+        "executed": True,
     }
     try:
         if mode == "retrieval":
@@ -130,7 +131,13 @@ async def evaluate_case(
             response.raise_for_status()
             search = SearchResult.model_validate(response.json())
             evidence = search.evidence
-            result.update(status="retrieved", warnings=search.warnings, retrieval_mode=search.mode)
+            result.update(
+                status="retrieved",
+                warnings=search.warnings,
+                retrieval_mode=search.mode,
+                diagnostic_codes=search.diagnostic_codes,
+                versions=search.versions,
+            )
         else:
             response = await client.post(
                 "/api/ask",
@@ -156,6 +163,9 @@ async def evaluate_case(
                 warnings=answer.warnings,
                 trace_id=answer.trace_id,
                 requires_human_answer_review=answer.status == "grounded",
+                diagnostic_codes=answer.diagnostic_codes,
+                generation_attempts=answer.generation_attempts,
+                versions=answer.versions,
             )
             if answer.status in {"model_unavailable", "invalid_citations"}:
                 result["error"] = answer.status
@@ -170,8 +180,97 @@ async def evaluate_case(
     except (httpx.HTTPError, ValueError, KeyError) as error:
         # Do not echo request URLs/queries or server bodies into operational diagnostics.
         result.update(error=type(error).__name__, status="request_failed", page_recall=0.0)
+        if isinstance(error, httpx.HTTPStatusError):
+            result["diagnostic_codes"] = [
+                "api_rate_limited" if error.response.status_code == 429 else
+                "api_authentication_failed" if error.response.status_code in (401, 403) else
+                error.response.headers.get("X-Diagnostic-Code", "api_request_failed")
+                if error.response.headers.get("X-Diagnostic-Code")
+                in {"retrieval_unavailable", "workflow_unavailable"}
+                else "api_request_failed"
+            ]
     result["duration_ms"] = round((perf_counter() - started) * 1000)
     return result
+
+
+def skipped_case(case: GoldenCase, reason: str) -> dict:
+    """Keep every unexecuted case in the denominator without sending another request."""
+    return {
+        "id": case.id,
+        "question": case.question,
+        "language": case.language,
+        "document_id": case.document_id,
+        "top_k": case.top_k,
+        "expected_pages": [page.model_dump() for page in case.expected_pages],
+        "answerable": case.answerable,
+        "status": "not_run",
+        "error": "evaluation_stopped",
+        "executed": False,
+        "diagnostic_codes": [reason],
+        "page_recall": 0.0,
+        "duration_ms": 0,
+    }
+
+
+async def evaluate_cases(client, cases, mode, *, min_interval=0.0, max_answer_requests=10,
+                         completed=(), checkpoint=None):
+    results = list(completed)
+    stopped = None
+    requests = len(results)
+    last_started = None
+    for case in cases[len(results):]:
+        if mode == "answers" and requests >= max_answer_requests:
+            stopped = stopped or "evaluation_request_budget_exhausted"
+        if stopped:
+            results.append(skipped_case(case, stopped))
+            continue
+        if last_started is not None and min_interval:
+            await asyncio.sleep(max(0, min_interval - (perf_counter() - last_started)))
+        last_started = perf_counter()
+        row = await evaluate_case(client, case, mode)
+        results.append(row)
+        requests += 1
+        if checkpoint:
+            checkpoint(results)
+        if mode == "answers" and set(row.get("diagnostic_codes", [])) & {
+            "model_rate_limited", "model_authentication_failed",
+            "api_rate_limited", "api_authentication_failed",
+        }:
+            stopped = "evaluation_provider_unavailable"
+    return results
+
+
+def write_checkpoint(path: Path, report: dict) -> None:
+    """Replace only the caller's explicit progress file, never a final report."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                         encoding="utf-8", newline="\n")
+    temporary.replace(path)
+
+
+def resume_rows(previous: dict, binding: dict, cases: list[GoldenCase]) -> list[dict]:
+    if any(previous.get(key) != value for key, value in binding.items()):
+        raise ValueError("Checkpoint dataset, corpus, runtime or configuration changed.")
+    rows = previous.get("results", [])
+    if len(rows) != len(cases):
+        raise ValueError("Checkpoint must retain every case.")
+    completed = []
+    unrun = False
+    for row, case in zip(rows, cases, strict=True):
+        expected = skipped_case(case, "evaluation_in_progress")
+        if any(row.get(key) != expected[key] for key in (
+            "id", "question", "language", "document_id", "top_k", "expected_pages", "answerable"
+        )):
+            raise ValueError("Checkpoint case metadata changed.")
+        if row.get("executed") is False:
+            unrun = True
+        elif row.get("executed") is not True or unrun:
+            raise ValueError("Checkpoint must contain an executed prefix and unrun suffix.")
+        else:
+            completed.append(row)
+    # Keep previous failures: resume never retries cases until a preferred result appears.
+    return completed
 
 
 def summarize(results: list[dict], mode: str) -> dict:
@@ -181,8 +280,17 @@ def summarize(results: list[dict], mode: str) -> dict:
     latency = sorted(item["duration_ms"] for item in results)
     return {
         "cases": len(results),
+        "executed_cases": sum(item.get("executed", True) for item in results),
+        "not_run_cases": sum(not item.get("executed", True) for item in results),
         "failures": sum(item["error"] is not None for item in results),
         "status_counts": dict(Counter(item["status"] for item in results)),
+        "diagnostic_counts": dict(
+            Counter(code for item in results for code in item.get("diagnostic_codes", []))
+        ),
+        "false_confident_answer_rate": sum(item["status"] == "grounded" for item in negatives)
+        / len(negatives)
+        if negatives and mode == "answers"
+        else None,
         "mean_expected_page_recall_at_k": statistics.mean(
             item.get("page_recall", 0.0) for item in positives
         )
@@ -220,17 +328,57 @@ async def run(args, transport: httpx.AsyncBaseTransport | None = None) -> dict:
         health = await client.get("/api/health")
         health.raise_for_status()
         configuration = health.json()["dependencies"]["mcp"].get("configuration", {})
-        results = [await evaluate_case(client, case, args.mode) for case in cases]
+        if args.mode == "answers" and configuration.get("evaluation_isolated") is not True:
+            raise ValueError(
+                "Answer benchmarks require an isolated evaluation API/MCP. "
+                "Use scripts/phase1_smoke.py with a local model or separate evaluation key."
+            )
+        binding = {
+            "mode": args.mode,
+            "configuration": configuration,
+            "golden_set_sha256": hashlib.sha256(args.questions.read_bytes()).hexdigest(),
+            "corpus": snapshot,
+            "evaluation_source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            "evaluation_context": getattr(args, "evaluation_context", {}),
+        }
+        completed = []
+        if getattr(args, "resume", None):
+            completed = resume_rows(json.loads(args.resume.read_text(encoding="utf-8")),
+                                    binding, cases)
+
+        def checkpoint(rows):
+            if not getattr(args, "checkpoint", None):
+                return
+            all_rows = list(rows) + [skipped_case(case, "evaluation_in_progress")
+                                     for case in cases[len(rows):]]
+            write_checkpoint(args.checkpoint, {
+                **binding, "created_at": datetime.now(UTC).isoformat(),
+                "execution_state": "in_progress", "metrics": summarize(all_rows, args.mode),
+                "results": all_rows,
+            })
+            print(json.dumps({"checkpoint_cases": len(rows), "total_cases": len(cases)}),
+                  flush=True)
+
+        checkpoint(completed)
+        results = await evaluate_cases(
+            client, cases, args.mode,
+            min_interval=getattr(args, "min_interval_seconds", 0),
+            max_answer_requests=getattr(args, "max_answer_requests", 10),
+            completed=completed, checkpoint=checkpoint,
+        )
         # Ingestion/reindexing during a run invalidates comparability of its metrics.
         after = await corpus_snapshot(client)
         if after != snapshot:
             raise ValueError("Corpus changed during evaluation; rerun against a stable snapshot.")
+        after_health = await client.get("/api/health")
+        after_health.raise_for_status()
+        if after_health.json()["dependencies"]["mcp"].get("configuration", {}) != configuration:
+            raise ValueError("Model/retrieval configuration changed during evaluation.")
     return {
+        **binding,
         "created_at": datetime.now(UTC).isoformat(),
-        "mode": args.mode,
-        "configuration": configuration,
-        "golden_set_sha256": hashlib.sha256(args.questions.read_bytes()).hexdigest(),
-        "corpus": snapshot,
+        "execution_state": "complete" if all(row.get("executed", True) for row in results)
+        else "stopped",
         "metrics": summarize(results, args.mode),
         "results": results,
     }
@@ -243,8 +391,12 @@ def main() -> int:
     parser.add_argument("--questions", type=Path, default=ROOT / "eval/golden_qa.jsonl")
     parser.add_argument("--corpus-lock", type=Path, default=ROOT / "eval/results/corpus-lock.json")
     parser.add_argument("--mode", choices=["retrieval", "answers"], default="retrieval")
+    parser.add_argument("--min-interval-seconds", type=float, default=3)
+    parser.add_argument("--max-answer-requests", type=int, default=10)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if not 0 <= args.min_interval_seconds <= 300 or not 1 <= args.max_answer_requests <= 10000:
+        parser.error("Use an interval from 0 to 300 seconds and a positive request budget <=10000")
     try:
         report = asyncio.run(run(args))
     except (OSError, ValueError, httpx.HTTPError) as error:
@@ -253,7 +405,9 @@ def main() -> int:
             print(str(error))
         return 2
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    args.output.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n"
+    )
     print(f"Wrote {args.output}")
     if args.command == "evaluate":
         print(json.dumps(report["metrics"], ensure_ascii=True, indent=2))

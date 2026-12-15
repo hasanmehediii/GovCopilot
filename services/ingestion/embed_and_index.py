@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import json
 import tempfile
+import time
 from pathlib import Path
 
 from sqlalchemy import delete, select
@@ -10,12 +11,15 @@ from sqlalchemy.orm import Session
 
 from services.common.config import ROOT, get_settings
 from services.common.database import get_engine
-from services.common.models import Chunk, Document
+from services.common.models import Chunk, Document, DocumentAccess
 from services.ingestion.legal_chunker import chunk_pages
 from services.ingestion.manifest import read_manifest
 from services.ingestion.pdf_sandbox import write_extraction
 from services.ingestion.reviewed_text import load_reviewed_pages
+from services.ingestion.versions import get_published_version
+from services.mcp_server.audit import audited_session
 from services.rag.embeddings import embed
+from services.rag.indexes import invalidate_indexes
 
 
 def extract_pages_sandboxed(
@@ -35,24 +39,40 @@ def extract_pages_sandboxed(
 def purge_deapproved_sources(approved_ids: set[str]) -> list[str]:
     """Purge indexed documents and their chunks that are no longer in the approved manifest."""
     purged = []
-    with Session(get_engine()) as session, session.begin():
+    with audited_session() as session:
         indexed = session.scalars(select(Document)).all()
         for doc in indexed:
-            if doc.id not in approved_ids:
+            if doc.id not in approved_ids and get_published_version(session, doc.id) is None:
+                invalidate_indexes(session)
                 session.execute(delete(Chunk).where(Chunk.document_id == doc.id))
                 session.delete(doc)
                 purged.append(doc.id)
     return purged
 
 
+def publication_ingest_status(session: Session, row: dict) -> str | None:
+    edition = get_published_version(session, row["source_id"])
+    if edition is None:
+        return None
+    if edition.sha256 != row["sha256"].lower():
+        return "superseded_by_published_version"
+    doc = session.get(Document, row["source_id"])
+    if doc and doc.sha256 == edition.sha256 and not doc.local_filename and edition.text_path:
+        return "managed_version"
+    return None
+
+
 async def ingest_row(row: dict) -> dict:
     settings = get_settings()
+    with Session(get_engine()) as session:
+        if status := publication_ingest_status(session, row):
+            return {"source_id": row["source_id"], "status": status}
     path = (ROOT / "data/raw" / row["local_filename"]).resolve()
     checksum = hashlib.sha256(path.read_bytes()).hexdigest()
     if checksum.lower() != row["sha256"].lower():
         raise ValueError(f"Checksum mismatch for {row['source_id']}.")
-    embedding_model = settings.embedding_model if settings.enable_embeddings else None
-    if settings.enable_embeddings and settings.embedding_dimensions != 1024:
+    embedding_model = settings.embedding_model if settings.legacy_embedding_ingest else None
+    if settings.legacy_embedding_ingest and settings.embedding_dimensions != 1024:
         raise ValueError("This schema uses 1024-dimensional BGE-M3 embeddings.")
     text_sha256 = (row.get("reviewed_text_sha256") or "").lower() or None
     reviewed_pages = None
@@ -60,13 +80,16 @@ async def ingest_row(row: dict) -> dict:
         # Recheck the attested bytes even when the database already has this hash.
         artifact = (ROOT / "data" / row["reviewed_text_file"]).resolve()
         reviewed_pages = load_reviewed_pages(artifact, path, checksum, text_sha256)
+    metadata_changed = False
     with Session(get_engine()) as session:
         existing = session.get(Document, row["source_id"])
         if existing and existing.sha256 != checksum:
             raise ValueError("Source ID already has different content. Give each edition a new ID.")
         if (
             existing
-            and existing.embedding_model == embedding_model
+            and (
+                not settings.legacy_embedding_ingest or existing.embedding_model == embedding_model
+            )
             and existing.text_sha256 == text_sha256
         ):
             metadata_changed = (
@@ -77,13 +100,21 @@ async def ingest_row(row: dict) -> dict:
             )
             if not metadata_changed:
                 return {"source_id": row["source_id"], "status": "unchanged"}
-            with Session(get_engine()) as update_session, update_session.begin():
-                doc = update_session.get(Document, row["source_id"])
-                doc.title = row["title"]
-                doc.agency = row["agency"]
-                doc.official_url = row["official_pdf_url"]
-                doc.local_filename = row["local_filename"]
-            return {"source_id": row["source_id"], "status": "metadata_updated"}
+    if metadata_changed:
+        with audited_session() as session:
+            if status := publication_ingest_status(session, row):
+                return {"source_id": row["source_id"], "status": status}
+            doc = session.get(Document, row["source_id"])
+            if doc is None or doc.sha256 != checksum or doc.text_sha256 != text_sha256:
+                raise ValueError(
+                    "Source changed during ingestion. Retry with the current register."
+                )
+            invalidate_indexes(session)
+            doc.title = row["title"]
+            doc.agency = row["agency"]
+            doc.official_url = row["official_pdf_url"]
+            doc.local_filename = row["local_filename"]
+        return {"source_id": row["source_id"], "status": "metadata_updated"}
     if reviewed_pages is not None:
         pages = reviewed_pages
     else:
@@ -91,11 +122,16 @@ async def ingest_row(row: dict) -> dict:
         pages = extract_pages_sandboxed(path, expected_language=language)
     passages = list(chunk_pages(pages))
     vectors = []
-    if settings.enable_embeddings:
+    if settings.legacy_embedding_ingest:
         for offset in range(0, len(passages), 8):
             vectors.extend(await embed([text for _, text in passages[offset : offset + 8]]))
-    with Session(get_engine()) as session, session.begin():
+    with audited_session() as session:
+        if status := publication_ingest_status(session, row):
+            return {"source_id": row["source_id"], "status": status}
         existing = session.get(Document, row["source_id"])
+        if existing and existing.sha256 != checksum:
+            raise ValueError("Source ID already has different content. Give each edition a new ID.")
+        invalidate_indexes(session)
         if existing:
             session.execute(delete(Chunk).where(Chunk.document_id == existing.id))
             existing.title = row["title"]
@@ -118,6 +154,15 @@ async def ingest_row(row: dict) -> dict:
                 )
             )
         session.flush()
+        if session.get(DocumentAccess, row["source_id"]) is None:
+            # Approved register rows are published government policy. Documents from any
+            # other path (acquisition, fixtures) stay unclassified until a source_admin acts.
+            session.add(
+                DocumentAccess(
+                    document_id=row["source_id"], classification="public",
+                    updated_by="indexer", updated_at=time.time(),
+                )
+            )
         for index, (page, text) in enumerate(passages):
             key = f"{row['source_id']}:{checksum}:{page}:{index}"
             if text_sha256:

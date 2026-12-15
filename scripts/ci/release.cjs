@@ -7,9 +7,53 @@ async function releaseForTag(github, repo, tag) {
     return (await github.rest.repos.getReleaseByTag({ ...repo, tag })).data;
   } catch (error) {
     if (error.status !== 404) throw error;
-    return undefined;
+    // The by-tag endpoint only returns published releases. Drafts must be
+    // discovered through the authenticated release list, including on retries.
+    const releases = await github.paginate(github.rest.repos.listReleases,
+      { ...repo, per_page: 100 });
+    return releases.find((release) => release.tag_name === tag);
   }
 }
+
+async function commitNotes(github, repo, tag, sha) {
+  const refs = await github.paginate(github.rest.git.listMatchingRefs,
+    { ...repo, ref: "tags/v", per_page: 100 });
+  const previous = refs.map((ref) => ref.ref.replace(/^refs\/tags\//, ""))
+    .filter((name) => version(name) && version(name) < version(tag))
+    .sort((a, b) => version(b) - version(a));
+  let commits;
+  let base;
+  for (const candidate of previous) {
+    const { data } = await github.rest.repos.compareCommits({ ...repo,
+      base: candidate, head: sha, per_page: 100, page: 1 });
+    // Concurrent promotions can reserve numbers out of ancestry order.
+    if (!["ahead", "identical"].includes(data.status)) continue;
+    base = candidate;
+    commits = [...data.commits];
+    for (let page = 2; commits.length < data.total_commits; page++) {
+      const next = (await github.rest.repos.compareCommits({ ...repo,
+        base, head: sha, per_page: 100, page })).data.commits;
+      if (!next.length) throw new Error("Incomplete commit history for release notes.");
+      commits.push(...next);
+    }
+    break;
+  }
+  if (!commits) {
+    commits = await github.paginate(github.rest.repos.listCommits,
+      { ...repo, sha, per_page: 100 });
+  }
+  const url = `https://github.com/${repo.owner}/${repo.repo}`;
+  const changes = commits.map((item) => {
+    const [subject, ...body] = item.commit.message.trim().split(/\r?\n/);
+    const detail = body.length ? `\n${body.map((line) => `  ${line}`).join("\n")}` : "";
+    return `- ${subject} ([${item.sha.slice(0, 7)}](${url}/commit/${item.sha}))${detail}`;
+  });
+  const history = base ? `${url}/compare/${base}...${tag}` : `${url}/commits/${tag}`;
+  return `## Changes\n\n${changes.join("\n") || "No new commits."}\n\n[Full history](${history})`;
+}
+
+const needsNotes = (body) => !body?.trim() ||
+  /^Preparing containers for dev -> main PR #\d+\.\n\nCommit: [0-9a-f]{40}$/.test(body.trim());
 
 async function prepare({ github, context, core }) {
   const run = context.payload.workflow_run;
@@ -73,7 +117,10 @@ async function prepare({ github, context, core }) {
   if (!existing) {
     await github.rest.repos.createRelease({ ...repo, tag_name: tag,
       target_commitish: sha, name: `GovCopilot V${version(tag)}`, draft: true,
-      body: `Preparing containers for dev -> main PR #${promotion.number}.\n\nCommit: ${sha}` });
+      body: await commitNotes(github, repo, tag, sha) });
+  } else if (needsNotes(existing.body)) {
+    await github.rest.repos.updateRelease({ ...repo, release_id: existing.id,
+      body: await commitNotes(github, repo, tag, sha) });
   }
   core.setOutput("tag", tag);
   core.setOutput("sha", sha);
@@ -92,8 +139,8 @@ async function publish({ github, context, core, tag, sha }) {
   const release = await releaseForTag(github, repo, tag);
   if (!release) throw new Error("The reserved draft release is missing.");
   if (!release.draft) return;
-  const notes = (await github.rest.repos.generateReleaseNotes({ ...repo,
-    tag_name: tag, target_commitish: sha })).data.body;
+  // Generate defaults once; edits made in GitHub's draft editor survive publish.
+  const notes = needsNotes(release.body) ? await commitNotes(github, repo, tag, sha) : release.body;
   const imageBase = `ghcr.io/${repo.owner}/${repo.repo}`.toLowerCase();
   const images = ["api", "web", "ocr"].map((image) => `- \`${imageBase}-${image}:${tag}\``);
   const releases = await github.paginate(github.rest.repos.listReleases, { ...repo, per_page: 100 });

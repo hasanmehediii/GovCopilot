@@ -1,0 +1,36 @@
+{
+  "created_at": "2026-11-20T16:17:27.120322+00:00",
+  "dataset_sha256": "476ee230fe92a9e7b31c73c54d285891a5524669eb75ca4fd168194d2176b6ab",
+  "health": "ready",
+  "database_revision": "0005",
+  "mcp_search_tool": "passed",
+  "documents": 6,
+  "pdf_hash_match": true,
+  "model_sample": {
+    "case_id": "QA-MOPA-003-01",
+    "status": "grounded",
+    "citations": 1,
+    "citation_integrity": true,
+    "generation_attempts": 1,
+    "diagnostic_codes": [],
+    "versions": {
+      "retrieval": "postgres-simple-rrf-v1",
+      "pipeline": "phase1-v1",
+      "runtime_source_sha256": "94d202f201a79f6f7793ef40e5ec3287ab3f8a65d6997f3f5d5f465d37bdf5ce",
+      "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+      "prompt_sha256": "f3d58b2ec47b6b21ce037d9b5ff379e819db31b362f9f14cce74ccb495c16e7e",
+      "generation_config_sha256": "3acd569a24ca366cf7ba2fda9a99ffae06fdf8691bc7fe1abb829a15f869f5d7",
+      "answer_provider": "groq",
+      "answer_model": "qwen/qwen3.8-27b"
+    },
+    "duration_ms": 772
+  },
+  "empty_evidence": {
+    "status": "not_found",
+    "generation_attempts": 0,
+    "diagnostic_codes": [
+      "no_evidence"
+    ]
+  },
+  "scope": "Public sample smoke test; not answer-quality or release approval."
+}

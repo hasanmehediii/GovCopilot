@@ -1,0 +1,33 @@
+# Free demo service: sleeps when idle and restores its PDF cache on startup.
+services:
+  - type: web
+    name: govcopilot-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: uv sync --frozen --no-dev --no-editable
+    startCommand: .venv/bin/python -m services.ops.hosted_demo
+    healthCheckPath: /api/ready
+    envVars:
+      - key: UV_VERSION
+        value: 0.11.24
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: AUDIT_ANCHOR_SEED
+        sync: false
+      - key: ANSWER_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: qwen/qwen3.8-27b
+      - key: DATABASE_CONNECT_TIMEOUT_SECONDS
+        value: "10"
+      - key: ENABLE_EMBEDDINGS
+        value: "false"
+      - key: ENABLE_ACQUISITION_JOBS
+        value: "false"
+      - key: AUDIT_ANCHOR_FILE
+        value: data/raw/.audit-anchor.json
+      - key: CORS_ORIGINS
+        value: '["https://govcopilot-bd.vercel.app"]'

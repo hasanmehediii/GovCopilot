@@ -1,0 +1,56 @@
+{
+  "request": "POST /api/simplify {\"document_id\": \"ORIG\", \"version\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"section\": \"৭.১ পেশাগত প্রশিক্ষণের ক্ষেত্রে\", \"page\": 1, \"language\": \"bn\"}",
+  "status": 200,
+  "body": {
+    "status": "generated",
+    "language": "bn",
+    "document_id": "ORIG",
+    "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "title": "ORIG নীতিমালা",
+    "section": "৭.১ পেশাগত প্রশিক্ষণের ক্ষেত্রে",
+    "source_pages": [
+      {
+        "page": 1,
+        "text": "৭.১ পেশাগত প্রশিক্ষণের ক্ষেত্রে\n(খ) এসিএডি কোর্সে অংশগ্রহণের সর্বোচ্চ বয়সসীমা হবে ৫০ বছর। তবে, সচিবগণের পলিসি ডায়ালগে অংশগ্রহণের ক্ষেত্রে কোনো বয়সসীমা নির্ধারিত থাকবে না।"
+      }
+    ],
+    "source_sha256": "f7ad2dcc863cce3b9a3aeccc7e0830d899d7b43b43dfe590948df469c0aa8fc5",
+    "truncated": false,
+    "statements": [
+      {
+        "text": "এসিএডি কোর্সে অংশগ্রহণের সর্বোচ্চ বয়সসীমা ৫০ বছর।",
+        "kind": "amount",
+        "quote": "এসিএডি কোর্সে অংশগ্রহণের সর্বোচ্চ বয়সসীমা হবে ৫০ বছর।",
+        "page": 1,
+        "chunk_id": "f1aaf713cdfbe5889e8b8d031dbd599de155d15683dbc84dd8127f3e15946766"
+      },
+      {
+        "text": "তবে সচিবগণের পলিসি ডায়ালগে অংশগ্রহণের কোনো বয়সসীমা নির্ধারিত থাকবে না।",
+        "kind": "exception",
+        "quote": "তবে, সচিবগণের পলিসি ডায়ালগে অংশগ্রহণের ক্ষেত্রে কোনো বয়সসীমা নির্ধারিত থাকবে না।",
+        "page": 1,
+        "chunk_id": "f40c1b3743f9e18bbbd5fd8c1579e65eb14c70a8585a9f41f68fb057bb0693d9"
+      }
+    ],
+    "explanation": {
+      "id": 1,
+      "revision": 1,
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    "applicability": "no_mapping",
+    "editions": [],
+    "warnings": [],
+    "diagnostic_codes": [],
+    "versions": {
+      "pipeline": "<pipeline>",
+      "source_sha256": "<source_sha256>",
+      "generator_sha256": "<generator_sha256>",
+      "answer_provider": "ollama",
+      "answer_model": "<answer_model>",
+      "edition_map_sha256": "<edition_map_sha256>"
+    },
+    "trace_id": "<trace-id>"
+  }
+}

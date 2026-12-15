@@ -77,19 +77,14 @@ def package_index(folder: Path) -> dict[str, Path]:
 
 
 def download(row: dict) -> bytes:
-    import httpx
-
     from services.ingestion.acquire import SourceHTTP
 
     url, page = row["official_pdf_url"], row["source_page_url"]
     if not attachment_url(url, page):
         raise ValueError("official_pdf_url is outside the approved publisher policy.")
-    with httpx.Client(
-        timeout=30, follow_redirects=False, transport=httpx.HTTPTransport(retries=2)
-    ) as client:
-        _, _, data = SourceHTTP(client).fetch(
-            url, lambda target: attachment_url(target, page), MAX_PDF_BYTES
-        )
+    _, _, data = SourceHTTP().fetch(
+        url, lambda target: attachment_url(target, page), MAX_PDF_BYTES
+    )
     return data
 
 

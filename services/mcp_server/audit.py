@@ -127,35 +127,122 @@ def write_anchor(event_id: int, digest: str, genesis: str, first_event: bool) ->
         logger.warning("audit_anchor_not_updated: %s", type(error).__name__)
 
 
+# Event payloads hold identifiers and counts only: never document text, questions,
+# credentials or personal data. Values longer than this are refused.
+MAX_PAYLOAD_TEXT = 200
+
+
+def _check_payload(payload: dict) -> None:
+    def scalar(value) -> bool:
+        return value is None or isinstance(value, bool | int | float) or (
+            isinstance(value, str) and len(value) <= MAX_PAYLOAD_TEXT
+        )
+
+    for key, value in payload.items():
+        if not isinstance(key, str) or len(key) > 64:
+            raise ValueError("Audit payload keys are short identifiers.")
+        if isinstance(value, list | tuple):
+            if len(value) > 50 or not all(scalar(item) for item in value):
+                raise ValueError(f"Audit payload field {key!r} is not metadata.")
+        elif not scalar(value):
+            raise ValueError(f"Audit payload field {key!r} is not metadata.")
+
+
+def _lock_chain(session: Session) -> None:
+    """Serialise chain writers; must be the transaction's first statement."""
+    if session.get_bind().dialect.name == "sqlite":
+        session.execute(text("BEGIN IMMEDIATE"))
+    else:
+        session.execute(text("SELECT pg_advisory_xact_lock(714023)"))
+
+
+def append_event(session: Session, action: str, payload: dict) -> dict:
+    """Append one event inside the caller's transaction (opened by audited_session).
+
+    The event commits or rolls back together with the state change it records.
+    """
+    if not session.info.get("audit_chain_locked"):
+        raise RuntimeError("append_event needs a session from audited_session().")
+    _check_payload(payload)
+    last = session.scalar(select(AuditEvent).order_by(AuditEvent.id.desc()).limit(1))
+    previous = last.event_hash if last else "0" * 64
+    created_at = datetime.now(UTC).isoformat()
+    digest = event_digest(previous, created_at, action, payload)
+    genesis = _genesis(session) if last else digest
+    event = AuditEvent(
+        created_at=created_at,
+        action=action,
+        payload=payload,
+        previous_hash=previous,
+        event_hash=digest,
+    )
+    session.add(event)
+    session.flush()
+    session.info.setdefault("audit_anchors", []).append(
+        (event.id, digest, genesis, last is None)
+    )
+    return {"id": event.id, "hash": digest}
+
+
+@contextmanager
+def audited_session():
+    """A transaction whose state changes and audit events commit together, or not at all.
+
+    The external anchor (checkpoint) is written only after the commit succeeds.
+    """
+    with Session(get_engine()) as session:
+        _lock_chain(session)
+        session.info["audit_chain_locked"] = True
+        try:
+            yield session
+            session.commit()
+        except BaseException:
+            session.rollback()
+            raise
+        anchors = session.info.get("audit_anchors", [])
+    for event_id, digest, genesis, first_event in anchors:
+        write_anchor(event_id, digest, genesis, first_event=first_event)
+
+
 def log_event(action: str, payload: dict) -> dict:
     # Only metadata is logged: never raw query text, model prompts, or PII.
-    engine = get_engine()
-    with Session(engine) as session:
-        if engine.dialect.name == "sqlite":
-            session.execute(text("BEGIN IMMEDIATE"))
-        else:
-            session.execute(text("SELECT pg_advisory_xact_lock(714023)"))
-        last = session.scalar(select(AuditEvent).order_by(AuditEvent.id.desc()).limit(1))
-        previous = last.event_hash if last else "0" * 64
-        created_at = datetime.now(UTC).isoformat()
-        digest = event_digest(previous, created_at, action, payload)
-        genesis = (
-            session.scalar(select(AuditEvent.event_hash).order_by(AuditEvent.id).limit(1))
-            if last
-            else digest
-        )
-        event = AuditEvent(
-            created_at=created_at,
-            action=action,
-            payload=payload,
-            previous_hash=previous,
-            event_hash=digest,
-        )
-        session.add(event)
-        session.commit()
-        event_id = event.id
-    write_anchor(event_id, digest, genesis, first_event=last is None)
-    return {"id": event_id, "hash": digest}
+    with audited_session() as session:
+        return append_event(session, action, payload)
+
+
+# Identifier fields shown in the operator's event history; anything else stays hidden.
+SUBJECT_KEYS = (
+    "user_id", "document_id", "version", "source", "job_id", "classification", "status",
+    "kind", "method", "code", "route", "from", "to",
+)
+
+
+def list_events(before: int | None = None, limit: int = 50) -> dict:
+    """Newest first, paginated by event ID (operator history)."""
+    if not 1 <= limit <= 200:
+        raise ValueError("limit must be between 1 and 200.")
+    with Session(get_engine()) as session:
+        query = select(AuditEvent).order_by(AuditEvent.id.desc()).limit(limit + 1)
+        if before is not None:
+            query = query.where(AuditEvent.id < before)
+        rows = list(session.scalars(query))
+    page = rows[:limit]
+    return {
+        "events": [
+            {
+                "id": row.id,
+                "created_at": row.created_at,
+                "action": row.action,
+                "subjects": {
+                    key: row.payload[key]
+                    for key in SUBJECT_KEYS
+                    if isinstance(row.payload, dict) and key in row.payload
+                },
+            }
+            for row in page
+        ],
+        "next_before": page[-1].id if len(rows) > limit else None,
+    }
 
 
 def _genesis(session) -> str | None:

@@ -1,5 +1,10 @@
 # Project status
 
+Latest web documentation fix: **2026-11-12**. The header opens the web `/docs`
+guide, with Bangla/English system design and service/image mapping. Backend-offline
+rendering and navigation passed production-server checks; visual review remains
+pending. See the [verification record](2026-11-12-web-project-docs.md).
+
 Latest operations record: **2026-11-09 Akram runtime/recovery** (allocation tasks 1–4):
 corpus restore, backup/restore and worker/database drills. See the
 [record](akram-runtime-ops-2026-11-09.md) and [runbook](../guideline/runtime-runbook-bn.md).

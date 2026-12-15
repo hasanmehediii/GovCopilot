@@ -37,8 +37,14 @@ function request(port, route, { host = `127.0.0.1:${port}`, method = "GET", body
 
 test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
   let upstreamCalls = 0;
+  let upstreamUnavailable = false;
   const upstream = http.createServer(async (req, res) => {
     upstreamCalls++;
+    if (upstreamUnavailable) {
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: { message: "Synthetic API offline" } }));
+      return;
+    }
     let body = "";
     for await (const chunk of req) body += chunk;
     if (req.url === "/api/ask") {
@@ -62,7 +68,9 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
   });
   // Next rewrites bake API_URL into the build, so a runtime-only override would
   // test the wrong upstream. Build with the same isolated URL used at startup.
-  const env = { ...process.env, API_URL: `http://127.0.0.1:${upstream.address().port}` };
+  const env = { ...process.env, API_URL: `http://127.0.0.1:${upstream.address().port}`,
+    WEB_UI_ONLY: "false", VERCEL: "1", VERCEL_URL: "govcopilot-test.vercel.app",
+    VERCEL_PROJECT_PRODUCTION_URL: "govcopilot.vercel.app" };
   if (!development) {
     const build = spawn(process.execPath, [next, "build"], { cwd: web, env, stdio: ["ignore", "pipe", "pipe"] });
     let buildLog = "";
@@ -110,6 +118,44 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
     assert.ok(Date.now() - started >= delayMs);
   });
 
+  await t.test("project docs stay on the web origin in both languages when the API is unavailable", async () => {
+    upstreamUnavailable = true;
+    try {
+      assert.equal((await request(port, "/api/health")).status, 503);
+      const before = upstreamCalls;
+      for (const [locale, title, section] of [
+        ["en", "Project documentation", "Runtime components"],
+        ["bn", "প্রকল্পের ডকুমেন্টেশন", "চলমান সিস্টেমের অংশ"],
+      ]) {
+        const result = await request(port, "/docs", { headers: { Cookie: `govcopilot-locale=${locale}` } });
+        assert.equal(result.status, 200);
+        assert.match(result.headers["content-type"], /text\/html/);
+        assert.ok(result.text.includes(`<title>${title}`));
+        for (const id of ["features", "architecture", "system-design", "resources"]) {
+          assert.ok(result.text.includes(`id="${id}"`), `Missing ${id} section for ${locale}`);
+        }
+        assert.ok(result.text.includes(`<caption>${section}</caption>`));
+        assert.ok(result.text.includes("services.mcp_server.server"));
+        const header = /<header\b[^>]*>([\s\S]*?)<\/header>/.exec(result.text)?.[1];
+        assert.ok(header?.includes('href="/docs"'), "Header documentation link must stay on the web origin");
+        assert.ok(!header.includes("8000/docs"), "Swagger belongs in the developer reference section");
+      }
+      assert.equal(upstreamCalls, before, "Rendering project documentation must not require the API");
+    } finally {
+      upstreamUnavailable = false;
+    }
+  });
+
+  await t.test("the saved sidebar width is rendered on the server", async () => {
+    for (const [cookie, state] of [["", "expanded"], ["govcopilot-sidebar=collapsed", "collapsed"],
+      ["govcopilot-sidebar=unexpected", "expanded"]]) {
+      const result = await request(port, "/docs", { headers: cookie ? { Cookie: cookie } : {} });
+      assert.equal(result.status, 200);
+      assert.ok(result.text.includes(`data-sidebar="${state}"`), `Expected a ${state} sidebar for "${cookie}"`);
+      assert.ok(result.text.includes(`aria-expanded="${state === "expanded"}"`));
+    }
+  });
+
   await t.test("#34: unknown Host cannot render pages or reach the upstream", async () => {
     const before = upstreamCalls;
     for (const route of ["/ask", "/sources", "/api/documents", "/api/ask", "/_next/static/test.js"]) {
@@ -118,8 +164,52 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
       assert.equal(result.status, 400, route);
     }
     assert.equal(upstreamCalls, before, "Rejected hosts must never reach the API");
-    for (const host of ["localhost", `127.0.0.1:${port}`, "[::1]:3000"]) {
+    for (const host of ["localhost", `127.0.0.1:${port}`, "[::1]:3000", "govcopilot-test.vercel.app", "govcopilot.vercel.app"]) {
       assert.equal((await request(port, "/api/documents", { host })).status, 200, host);
+    }
+  });
+
+  await t.test("UI-only deployment renders pages and refuses API calls before reaching upstream", {
+    skip: development ? "Two dev servers cannot share Next's development build lock; verified in production mode" : false,
+  }, async () => {
+    const reservation = http.createServer();
+    reservation.listen(0, "127.0.0.1");
+    await once(reservation, "listening");
+    const uiPort = reservation.address().port;
+    await new Promise((resolve) => reservation.close(resolve));
+    const ui = spawn(process.execPath, [next, ...start, "--port", String(uiPort)], {
+      cwd: web, env: { ...env, WEB_UI_ONLY: "true" }, stdio: ["ignore", "pipe", "pipe"],
+    });
+    let uiLogs = "";
+    ui.stdout.on("data", (data) => { uiLogs += data; });
+    ui.stderr.on("data", (data) => { uiLogs += data; });
+    try {
+      for (let attempt = 0; ; attempt++) {
+        try { await request(uiPort, "/api/health"); break; } catch {
+          assert.ok(attempt < 100 && ui.exitCode === null, uiLogs);
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
+      const before = upstreamCalls;
+      for (const route of ["/dashboard", "/docs", "/ask"]) {
+        const page = await request(uiPort, route, { host: "govcopilot.vercel.app" });
+        assert.equal(page.status, 200, page.text);
+        assert.match(page.headers["content-security-policy"], /script-src 'self' 'nonce-/);
+      }
+      for (const route of ["/api/health", "/api/documents", "/api/ask"]) {
+        const response = await request(uiPort, route, { host: "govcopilot.vercel.app", method: "POST" });
+        assert.equal(response.status, 503, route);
+        assert.match(JSON.parse(response.text).error.message, /backend is not connected/);
+        assert.equal(response.headers["cache-control"], "no-store");
+      }
+      assert.equal(upstreamCalls, before);
+      assert.equal((await request(uiPort, "/docs", { host: "other-project.vercel.app" })).status, 400);
+    } finally {
+      if (ui.exitCode === null) {
+        const stopped = once(ui, "exit");
+        ui.kill();
+        await stopped;
+      }
     }
   });
 

@@ -10,17 +10,18 @@ export type DocsContent = {
   features: { label: string; title: string; intro: string; filters: Record<FeatureStatus | "all", string>; items: { id: string; title: string; status: FeatureStatus; description: string; href?: string; action?: string }[] };
   usage: { label: string; title: string; intro: string; steps: { title: string; detail: string }[]; exampleLabel: string; question: string; exampleNote: string; action: string };
   architecture: { label: string; title: string; intro: string; modes: { question: string; sources: string }; flows: { question: FlowNode[]; sources: FlowNode[] }; detailLabel: string; notes: string[] };
+  design: { label: string; title: string; intro: string; principles: { title: string; detail: string }[]; servicesTitle: string; columns: { service: string; runtime: string; responsibility: string }; services: { name: string; runtime: string; responsibility: string }[]; deployment: string };
   evidence: { label: string; title: string; intro: string; safeguards: { title: string; detail: string }[]; baseline: string; scope: string; metrics: { value: string; label: string }[]; outcomeLabel: string; outcomes: { label: string; value: number }[]; countLabel: string; caveat: string; reference: string };
   runtime: { label: string; title: string; intro: string; note: string };
   business: { label: string; title: string; intro: string; hypothesis: string; customerTitle: string; customer: string; revenueTitle: string; offerings: { title: string; detail: string }[]; costTitle: string; costs: string; pilotTitle: string; kpis: string[]; caveat: string };
   roadmap: { label: string; title: string; intro: string; stages: { title: string; status: string; detail: string }[] };
   team: { label: string; title: string; members: { name: string; role: string }[] };
-  resources: { label: string; title: string; intro: string; operatorTitle: string; operatorIntro: string; commandLabel: string; checksLabel: string; copy: string; copied: string; copyFailed: string; referencesTitle: string; faqs: { question: string; answer: string }[] };
+  resources: { label: string; title: string; intro: string; operatorTitle: string; operatorIntro: string; commandLabel: string; checksLabel: string; copy: string; copied: string; copyFailed: string; referencesTitle: string; apiReference: string; faqs: { question: string; answer: string }[] };
   closing: { title: string; body: string; action: string; back: string };
 };
 
 const en: DocsContent = {
-  meta: { title: "Project guide", description: "Explore GovCopilot's features, architecture, usage, evaluation, roadmap and proposed business model." },
+  meta: { title: "Project documentation", description: "Explore GovCopilot's system design, architecture, features, deployment, usage, evaluation and roadmap." },
   hero: {
     eyebrow: "THE GOVCOPILOT PROJECT GUIDE", title: "Policy answers.\nEvidence you can inspect.",
     intro: "A closer look at Dhara: what we are building, how the AI works, and how a Bangladesh public servant can use it.",
@@ -30,7 +31,7 @@ const en: DocsContent = {
   },
   navigation: { label: "Project guide sections", links: [
     { id: "overview", label: "The problem" }, { id: "features", label: "Features" }, { id: "usage", label: "Usage" },
-    { id: "architecture", label: "Architecture" }, { id: "evidence", label: "Evidence" }, { id: "runtime", label: "Live status" },
+    { id: "architecture", label: "Architecture" }, { id: "system-design", label: "System design" }, { id: "evidence", label: "Evidence" }, { id: "runtime", label: "Live status" },
     { id: "business", label: "Business idea" }, { id: "roadmap", label: "Roadmap" }, { id: "team", label: "Team" }, { id: "resources", label: "FAQ & setup" },
   ] },
   overview: {
@@ -90,6 +91,27 @@ const en: DocsContent = {
     },
     notes: ["Q&A can run offline over indexed local documents after provisioning. Discovery, dependency downloads and model downloads need network access.", "API, MCP, ingestion and the worker must share the intended database and source-data directory. Alembic manages schema changes."],
   },
+  design: {
+    label: "SYSTEM DESIGN", title: "Service boundaries, storage and deployment.",
+    intro: "The current implementation separates the web interface, API workflow, MCP tools and source preparation. Several containers can use one published image with different startup commands.",
+    principles: [
+      { title: "Cite or abstain", detail: "Retrieval supplies page-level evidence before generation. The response must pass citation checks; unsupported answers are rejected and the officer reviews the original source." },
+      { title: "Prepare sources separately", detail: "Collection, OCR and human approval happen before explicit ingestion. Downloading a document does not make it an approved source for answers." },
+      { title: "Share contracts, separate processes", detail: "API, MCP and ingestion share Python settings and database models. MCP is a separate server reached through the official SDK; Alembic manages schema changes." },
+    ],
+    servicesTitle: "Runtime components", columns: { service: "Service", runtime: "Image / runtime", responsibility: "Responsibility" },
+    services: [
+      { name: "Web", runtime: "govcopilot-web · Next.js", responsibility: "Bilingual interface, same-origin API proxy, citations and source viewer." },
+      { name: "API", runtime: "govcopilot-api · FastAPI / LangGraph", responsibility: "Request validation, bounded Q&A workflow, local model calls and answer checks." },
+      { name: "MCP server", runtime: "govcopilot-api · services.mcp_server.server", responsibility: "Separate container for retrieval, source metadata, PII previews and audit tools." },
+      { name: "Migrations", runtime: "govcopilot-api · Alembic", responsibility: "One-off database schema upgrades before application services start." },
+      { name: "Worker / OCR tools", runtime: "govcopilot-ocr · Python / Tesseract", responsibility: "Optional SQL acquisition jobs, PDF extraction and Bengali/English OCR." },
+      { name: "PostgreSQL + pgvector", runtime: "Upstream pgvector image", responsibility: "Document metadata, page chunks, optional vectors, acquisition jobs and audit events." },
+      { name: "Ollama", runtime: "Upstream Ollama image", responsibility: "Local Qwen2.5 generation and optional BGE-M3 embeddings." },
+      { name: "Redis", runtime: "Upstream Redis image · optional", responsibility: "Optional connectivity diagnostic; the acquisition queue is stored in SQL." },
+    ],
+    deployment: "Docker Compose runs these services separately using three GovCopilot images and upstream infrastructure images. API/MCP share the intended database and source snapshots. PDFs and the separate audit anchor need persistent storage. Authentication, remote-host policy and hosted AI adapters remain work required for a public cloud deployment.",
+  },
   evidence: {
     label: "05 / TRUST AND EVIDENCE", title: "Measured results, with their limits.",
     intro: "We separate evidence integrity, answer correctness and deployment readiness. Each needs its own review.",
@@ -134,7 +156,7 @@ const en: DocsContent = {
   resources: {
     label: "10 / PRACTICAL DETAILS", title: "Questions, setup and references.", intro: "The guide stays available even when the local model or backend is offline.",
     operatorTitle: "Local operator quick reference", operatorIntro: "After installing the repository dependencies, provisioning models/services and configuring the environment, start the app. Review and ingest approved sources separately. See README.md for the complete setup.",
-    commandLabel: "Start the development app", checksLabel: "Read-only readiness checks", copy: "Copy", copied: "Copied", copyFailed: "Copy unavailable. Select and copy the command text.", referencesTitle: "Repository source trail",
+    commandLabel: "Start the development app", checksLabel: "Read-only readiness checks", copy: "Copy", copied: "Copied", copyFailed: "Copy unavailable. Select and copy the command text.", referencesTitle: "Repository source trail", apiReference: "Developer API reference (Swagger)",
     faqs: [
       { question: "Does the AI decide what is legally allowed?", answer: "No. GovCopilot retrieves and explains source material. It does not issue a legal verdict or approve a decision. Officers must check the original page and apply their own judgment." },
       { question: "What happens if there is no supported answer?", answer: "The system returns an explicit status rather than presenting an unsupported answer. No retrieved evidence skips generation. Citation failures and model/service failures remain separate from not-found outcomes." },
@@ -147,7 +169,7 @@ const en: DocsContent = {
 };
 
 const bn: DocsContent = {
-  meta: { title: "প্রকল্প পরিচিতি", description: "GovCopilot-এর ব্যবহার, ফিচার, আর্কিটেকচার, মূল্যায়ন, ভবিষ্যৎ পরিকল্পনা ও প্রস্তাবিত ব্যবসার ধারণা।" },
+  meta: { title: "প্রকল্পের ডকুমেন্টেশন", description: "GovCopilot-এর সিস্টেম ডিজাইন, আর্কিটেকচার, ফিচার, deployment, ব্যবহার, মূল্যায়ন ও ভবিষ্যৎ পরিকল্পনা।" },
   hero: {
     eyebrow: "GOVCOPILOT প্রকল্প পরিচিতি", title: "নীতিমালার উত্তর।\nযাচাই করার মতো প্রমাণ।",
     intro: "ধারাকে জানুন: আমরা কী তৈরি করছি, AI কীভাবে কাজ করে এবং বাংলাদেশের একজন সরকারি কর্মকর্তা কীভাবে এটি ব্যবহার করতে পারেন।",
@@ -156,7 +178,7 @@ const bn: DocsContent = {
   },
   navigation: { label: "প্রকল্প পরিচিতির বিভাগ", links: [
     { id: "overview", label: "সমস্যা" }, { id: "features", label: "ফিচার" }, { id: "usage", label: "ব্যবহার" },
-    { id: "architecture", label: "আর্কিটেকচার" }, { id: "evidence", label: "মূল্যায়ন" }, { id: "runtime", label: "লাইভ অবস্থা" },
+    { id: "architecture", label: "আর্কিটেকচার" }, { id: "system-design", label: "সিস্টেম ডিজাইন" }, { id: "evidence", label: "মূল্যায়ন" }, { id: "runtime", label: "লাইভ অবস্থা" },
     { id: "business", label: "ব্যবসার ধারণা" }, { id: "roadmap", label: "পরিকল্পনা" }, { id: "team", label: "দল" }, { id: "resources", label: "প্রশ্ন ও সেটআপ" },
   ] },
   overview: {
@@ -211,6 +233,27 @@ const bn: DocsContent = {
     },
     notes: ["Provisioning-এর পর indexed local নথিতে Q&A offline চলতে পারে। নতুন উৎস সংগ্রহ, dependency ও model download-এ network লাগে।", "API, MCP, ingestion ও worker-কে একই নির্ধারিত database ও source-data directory ব্যবহার করতে হবে। Schema পরিবর্তন Alembic সামলায়।"],
   },
+  design: {
+    label: "সিস্টেম ডিজাইন", title: "সেবার সীমানা, ডেটা ও deployment।",
+    intro: "বর্তমান implementation-এ web interface, API workflow, MCP tools ও source preparation আলাদা। একই published image থেকে ভিন্ন startup command দিয়ে একাধিক container চালানো যায়।",
+    principles: [
+      { title: "উৎস দিন, নইলে বিরত থাকুন", detail: "উত্তর তৈরির আগে page-level evidence উদ্ধার করা হয়। Citation check-এ উত্তীর্ণ না হলে উত্তর প্রত্যাখ্যাত হয়; কর্মকর্তা মূল উৎস দেখে সিদ্ধান্ত নেন।" },
+      { title: "উৎস প্রস্তুতি আলাদা রাখুন", detail: "Collection, OCR ও মানুষের অনুমোদনের পর আলাদাভাবে ingestion করা হয়। কোনো document download হলেই সেটি উত্তরের অনুমোদিত উৎস হয় না।" },
+      { title: "একই contract, আলাদা process", detail: "API, MCP ও ingestion একই Python settings ও database models ব্যবহার করে। Official SDK দিয়ে আলাদা MCP server-এ যোগাযোগ হয়; schema পরিবর্তন করে Alembic।" },
+    ],
+    servicesTitle: "চলমান সিস্টেমের অংশ", columns: { service: "সেবা", runtime: "Image / runtime", responsibility: "দায়িত্ব" },
+    services: [
+      { name: "Web", runtime: "govcopilot-web · Next.js", responsibility: "দ্বিভাষিক interface, same-origin API proxy, citations ও source viewer।" },
+      { name: "API", runtime: "govcopilot-api · FastAPI / LangGraph", responsibility: "Request validation, নির্ধারিত Q&A workflow, local model call ও উত্তর যাচাই।" },
+      { name: "MCP server", runtime: "govcopilot-api · services.mcp_server.server", responsibility: "আলাদা container-এ retrieval, source metadata, PII preview ও audit tools।" },
+      { name: "Migrations", runtime: "govcopilot-api · Alembic", responsibility: "Application service চালুর আগে একবার database schema upgrade।" },
+      { name: "Worker / OCR tools", runtime: "govcopilot-ocr · Python / Tesseract", responsibility: "ঐচ্ছিক SQL acquisition jobs, PDF extraction ও বাংলা/ইংরেজি OCR।" },
+      { name: "PostgreSQL + pgvector", runtime: "Upstream pgvector image", responsibility: "Document metadata, page chunks, optional vectors, acquisition jobs ও audit events।" },
+      { name: "Ollama", runtime: "Upstream Ollama image", responsibility: "Local Qwen2.5 generation ও optional BGE-M3 embeddings।" },
+      { name: "Redis", runtime: "Upstream Redis image · ঐচ্ছিক", responsibility: "ঐচ্ছিক connectivity diagnostic; acquisition queue SQL-এ থাকে।" },
+    ],
+    deployment: "Docker Compose তিনটি GovCopilot image ও upstream infrastructure image দিয়ে আলাদা service চালায়। API/MCP একই নির্ধারিত database ও source snapshots ব্যবহার করে। PDF এবং আলাদা audit anchor-এর persistent storage দরকার। Public cloud deployment-এর আগে authentication, remote-host policy ও hosted AI adapter-এর কাজ বাকি।",
+  },
   evidence: {
     label: "০৫ / আস্থা ও প্রমাণ", title: "পরিমাপ করা ফল, সীমাবদ্ধতাসহ।", intro: "Evidence integrity, উত্তরের অর্থগত শুদ্ধতা এবং deployment readiness আলাদা বিষয়। প্রতিটির আলাদা পর্যালোচনা দরকার।",
     safeguards: [
@@ -252,7 +295,7 @@ const bn: DocsContent = {
   resources: {
     label: "১০ / প্রয়োজনীয় তথ্য", title: "প্রশ্ন, সেটআপ ও তথ্যসূত্র।", intro: "Local model বা backend বন্ধ থাকলেও এই পরিচিতি পড়া যায়।",
     operatorTitle: "Local operator-এর সংক্ষিপ্ত নির্দেশনা", operatorIntro: "Repository dependency স্থাপন, model/service provisioning এবং environment configuration-এর পর app চালু করুন। অনুমোদিত উৎস আলাদাভাবে review ও ingest করুন। পূর্ণ setup README.md-তে আছে।",
-    commandLabel: "Development app চালু", checksLabel: "Read-only readiness check", copy: "কপি", copied: "কপি হয়েছে", copyFailed: "কপি করা যাচ্ছে না। Command-এর লেখা বেছে কপি করুন।", referencesTitle: "Repository-তে তথ্যসূত্র",
+    commandLabel: "Development app চালু", checksLabel: "Read-only readiness check", copy: "কপি", copied: "কপি হয়েছে", copyFailed: "কপি করা যাচ্ছে না। Command-এর লেখা বেছে কপি করুন।", referencesTitle: "Repository-তে তথ্যসূত্র", apiReference: "ডেভেলপার API reference (Swagger)",
     faqs: [
       { question: "AI কি আইনগত অনুমতির সিদ্ধান্ত দেয়?", answer: "না। GovCopilot উৎসের তথ্য খোঁজে ও ব্যাখ্যা করে। এটি আইনি রায় বা সিদ্ধান্তের অনুমোদন দেয় না। কর্মকর্তাকে মূল পৃষ্ঠা মিলিয়ে নিজের বিবেচনা প্রয়োগ করতে হবে।" },
       { question: "সমর্থিত উত্তর না থাকলে কী হয়?", answer: "অসমর্থিত উত্তর না দেখিয়ে স্পষ্ট status আসে। Retrieval-এ প্রমাণ না থাকলে generation হয় না। Citation failure ও model/service failure তথ্য না পাওয়ার ফল থেকে আলাদা থাকে।" },

@@ -12,7 +12,7 @@ def detect(text: str) -> list[dict]:
     characters, offsets = [], []
     for index, char in enumerate(text):
         for value in unicodedata.normalize("NFKC", char):
-            if unicodedata.category(value) == "Cf":
+            if unicodedata.category(value) == "Cf" or "\ufe00" <= value <= "\ufe0f":
                 continue
             if value.isdecimal():
                 value = str(unicodedata.decimal(value))
@@ -23,10 +23,24 @@ def detect(text: str) -> list[dict]:
     for entity, pattern in PATTERNS.items():
         for match in re.finditer(pattern, normalized):
             # Do not recognize the suffix of a longer separated numeric sequence.
-            if entity != "EMAIL" and normalized[: match.start()].rstrip(" \t-")[-1:].isdigit():
+            if (
+                entity.endswith("_CANDIDATE")
+                and normalized[: match.start()].rstrip(" \t-")[-1:].isdigit()
+            ):
                 continue
             start, end = offsets[match.start()], offsets[match.end() - 1] + 1
             if any(start < item["end"] and end > item["start"] for item in spans):
                 continue
             spans.append({"start": start, "end": end, "entity": entity})
     return sorted(spans, key=lambda span: span["start"])
+
+
+def has_personal_data(text: str) -> bool:
+    """Regex PII candidates (phone, NID, TIN, email...). Too long to scan counts as personal.
+
+    The egress check for hosted models (access contract §6) uses this on the question.
+    """
+    try:
+        return bool(detect(text))
+    except ValueError:
+        return True

@@ -36,7 +36,7 @@ export function SystemStatus() {
         const Icon = icons[name];
         return <div className="panel p-5" key={name}>
           <div className="mb-5 flex justify-between"><Icon size={21} className="text-emerald-800" />{ready ? <CheckCircle2 size={17} className="text-emerald-600" /> : <CircleDashed size={17} className="text-slate-400" />}</div>
-          <h3 className="text-sm font-semibold capitalize">{t.names[name]}</h3>
+          <h3 className="text-sm font-semibold capitalize">{name === "ollama" && item?.provider === "groq" ? "Groq" : t.names[name]}</h3>
           <p className={`mt-2 text-xs font-semibold ${ready ? "text-emerald-700" : "text-amber-800"}`}>{item ? t.states[item.status] ?? item.status.replaceAll("_", " ") : (loading ? t.checking : t.offline)}</p>
           <p className="mt-3 text-xs leading-relaxed text-slate-500">{item?.detail ?? (name === "mcp" && item ? t.corpus(num(item.documents), num(item.chunks), item.retrieval ?? "") : item?.driver ?? (item?.missing?.length ? t.pull(item.missing.join(", ")) : item?.models?.join(", ") || t.waiting))}</p>
         </div>;

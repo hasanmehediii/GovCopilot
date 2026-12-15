@@ -1,0 +1,11 @@
+{
+  "request": "GET /api/acquisition/jobs (officer.a)",
+  "status": 403,
+  "body": {
+    "error": {
+      "message": "Your role cannot use this action.",
+      "trace_id": "<trace-id>",
+      "code": "forbidden"
+    }
+  }
+}

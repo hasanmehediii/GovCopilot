@@ -1,0 +1,7423 @@
+{
+  "created_at": "2026-11-20T18:16:01.012002+00:00",
+  "dataset": "phase1-v3",
+  "dataset_sha256": "c6923b90a26ee0c4fe861de9c13747862875c9f3e5cd02d105f76aecaf3c35d5",
+  "corpus_sha256": "c50a53dbeed9482358467c18e80a19aa4badc6911a9acfeb84fb7925663390df",
+  "corpus_content_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+  "split": "all",
+  "database_backend": "sqlite",
+  "runtime": {
+    "python": "3.11.15",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "torch_num_threads": 6,
+    "torch_version": "2.14.1+cpu",
+    "sentence_transformers_version": "5.7.0",
+    "warm_models": true
+  },
+  "versions": {
+    "pipeline": "phase1-v1",
+    "git_commit": "8edbb40a5c4bb661a61f49ea29db6294831e3231",
+    "git_source_dirty": false,
+    "source_sha256": "cbbaeacf75d05d3248838564cd6571d200729eee6b225759db6498e33291a363",
+    "runtime_source_sha256": "abf33071f864052d25f983fb8443ad2fdb6ad94e96352fa16efe6fd28b8979e0",
+    "dependency_lock_sha256": "8f245ecfefd1f5bbfc775655ad585293da7288af499407fd6f02eef202fd1b8f",
+    "files": {
+      "apps/api/app/agents/compliance_graph.py": "3a419beb0f0ad8a69c5d783369436678d882ab8032be1b736ca55fcbea59125b",
+      "apps/api/app/main.py": "e0a993b613c7df1cd085d174e79580aab402f1a88604e2ee6b57dc28b674766d",
+      "apps/api/app/routers/api.py": "3b790a4aee895138e78d24804d9f158260a2f53982f60d8032dfadc70972ab5a",
+      "services/common/config.py": "636291a7e68d52dd6cb23994a49292010b6b17fa428d3b328fb5be2dbcf7d953",
+      "services/common/contracts.py": "15da393ee0f8613edebfa0a635919268a0ea08e5843cac349548632bc9c9f0b8",
+      "services/common/database.py": "90ba1a0846484d447581de6964934bd282ce58f8e23375940f3b27ed1d55043b",
+      "services/common/models.py": "4555fe5cf911b771e0f76ae83769df60148b7884720cca6d107b25043fdb5dcb",
+      "services/mcp_server/tools/law_tools.py": "96eb39fec2f071b1d96b322a8c57c91ac0376159f59641c0e0606ad93ca84945",
+      "services/ops/hosted_demo.py": "033b002acaefd0e2cfe77246c59a6de5f3c3d96adc6ac8fe2be374802cbb2b98",
+      "services/rag/diagnostics.py": "bb07d897e1bc1ac10ffef563806c3f3a619161c79a4996b65fc170a189baed11",
+      "services/rag/embeddings.py": "0444ee2c822411d6aba28decee0c43215f8ea4fb4ead912b32f1d77114925506",
+      "services/rag/generator.py": "b15ebc309f4a72a950fb696170be8bcb5aab89f9dc9122ad1021bb0df30deec4",
+      "services/rag/groq.py": "1c0bcf1b54bf66cd3f650dd6bd5a4f52cf26c738394d36f82292a5e0367db928",
+      "services/rag/guardrails.py": "05a3772fc0e41136691cf4401878c0ac871852adba4f58b54dd3a6e564576096",
+      "services/rag/indexes.py": "0dbf5fb3d5fce49df8b622d8b21f95c0e3075d31c752661a05684b62aed49303",
+      "services/rag/provenance.py": "f3b256927e3f1ac36a0ce36e04b279b4a053922556e7b773c3496961b56a7a36",
+      "services/rag/reranker.py": "fdd909e2f5f60f5c0d2133b8339e9149164f27abc4dcc4790aa3d0ed1413dd50",
+      "services/rag/retriever.py": "c8bd6e829c1bc5b8984493c0b5e51fa6b32e6f8c00e096c61f5e0b1afea501af",
+      "eval/run.py": "cbbf37a22f86a48bc6720446bd89fc4048a2652af6ddacc0fd23cdf2cbf1eb99",
+      "eval/phase1.py": "46b07c9881c0929f747559cbbb0d03287533ccf9398ac6eaeb3565fc3402fb1f",
+      "scripts/phase1_smoke.py": "363920379aadda73b4d14a98c07b898131819aaaca074b5cdcf5afa77941f9aa"
+    }
+  },
+  "embedding_index": {
+    "id": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+    "model": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "backend": "sentence_transformers",
+    "parameters_sha256": "156ff8c31c04eb75457294060f8b69d8b9eefeebab75bea31e1048136945480e",
+    "dimensions": 1024,
+    "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+    "status": "ready"
+  },
+  "embedding_configuration": {
+    "backend": "sentence_transformers",
+    "model": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "dimensions": 1024,
+    "max_tokens": 1024,
+    "timeout_seconds": 60.0
+  },
+  "reranker_configuration": {
+    "model": "BAAI/bge-reranker-v2-m3",
+    "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+    "max_tokens": 256,
+    "candidate_k": 10,
+    "timeout_seconds": 60.0
+  },
+  "variants": {
+    "lexical": {
+      "metrics": {
+        "cases": 68,
+        "failures": 0,
+        "mean_page_recall_at_k": 0.4772727272727273,
+        "recall_by_language": {
+          "bn": 0.9318181818181818,
+          "en": 0.022727272727272728
+        },
+        "mrr": 0.42992424242424243,
+        "latency_p95_ms": 19,
+        "diagnostic_counts": {},
+        "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+      },
+      "metrics_by_split": {
+        "dev": {
+          "cases": 22,
+          "failures": 0,
+          "mean_page_recall_at_k": 0.5,
+          "recall_by_language": {
+            "bn": 1.0,
+            "en": 0.0
+          },
+          "mrr": 0.35833333333333334,
+          "latency_p95_ms": 20,
+          "diagnostic_counts": {},
+          "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+        },
+        "validation": {
+          "cases": 12,
+          "failures": 0,
+          "mean_page_recall_at_k": 0.4375,
+          "recall_by_language": {
+            "bn": 0.875,
+            "en": 0.0
+          },
+          "mrr": 0.4166666666666667,
+          "latency_p95_ms": 4,
+          "diagnostic_counts": {},
+          "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+        },
+        "test": {
+          "cases": 34,
+          "failures": 0,
+          "mean_page_recall_at_k": 0.4807692307692308,
+          "recall_by_language": {
+            "bn": 0.9230769230769231,
+            "en": 0.038461538461538464
+          },
+          "mrr": 0.46153846153846156,
+          "latency_p95_ms": 17,
+          "diagnostic_counts": {},
+          "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+        }
+      },
+      "eligible_for_comparison": true,
+      "results": [
+        {
+          "id": "QA-MOPA-003-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 6
+        },
+        {
+          "id": "QA-MOPA-003-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-MOPA-003-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 0.25,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              5
+            ]
+          ],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-MOPA-003-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-MOPA-003-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              7
+            ],
+            [
+              "MOPA-003",
+              2
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-MOPA-003-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-MOPA-003-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              4
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-MOPA-003-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-MOPA-003-05",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-MOPA-003-05-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-CAB-008-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              6
+            ]
+          ],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-CAB-008-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-CAB-008-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              1
+            ],
+            [
+              "CAB-008",
+              2
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-CAB-008-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-CAB-008-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.5,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              3
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-CAB-008-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-CAB-008-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              5
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-CAB-008-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-MOPA-005-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              13
+            ],
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-005",
+              3
+            ]
+          ],
+          "duration_ms": 8
+        },
+        {
+          "id": "QA-MOPA-005-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              12
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              9
+            ]
+          ],
+          "duration_ms": 7
+        },
+        {
+          "id": "QA-MOPA-005-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              14
+            ],
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-005",
+              4
+            ]
+          ],
+          "duration_ms": 6
+        },
+        {
+          "id": "QA-MOPA-005-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              12
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              9
+            ]
+          ],
+          "duration_ms": 6
+        },
+        {
+          "id": "QA-MOPA-005-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              4
+            ],
+            [
+              "MOPA-005",
+              11
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              9
+            ]
+          ],
+          "duration_ms": 5
+        },
+        {
+          "id": "QA-MOPA-005-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              12
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-005",
+              8
+            ]
+          ],
+          "duration_ms": 6
+        },
+        {
+          "id": "QA-MOPA-005-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 0.5,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              10
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              5
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-MOPA-005-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              5
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-MOPA-004-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              3
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "QA-MOPA-004-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ]
+          ],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-MOPA-004-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              5
+            ]
+          ],
+          "duration_ms": 5
+        },
+        {
+          "id": "QA-MOPA-004-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ]
+          ],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-MOPA-004-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              7
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              3
+            ]
+          ],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-MOPA-004-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ]
+          ],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-MOPA-004-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              4
+            ]
+          ],
+          "duration_ms": 3
+        },
+        {
+          "id": "QA-MOPA-004-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ]
+          ],
+          "duration_ms": 5
+        },
+        {
+          "id": "QA-MOPA-001-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ]
+          ],
+          "duration_ms": 2
+        },
+        {
+          "id": "QA-MOPA-001-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 2
+        },
+        {
+          "id": "QA-MOPA-001-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 2
+        },
+        {
+          "id": "QA-MOPA-001-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 2
+        },
+        {
+          "id": "QA-MOPA-001-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 2
+        },
+        {
+          "id": "QA-MOPA-001-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 3
+        },
+        {
+          "id": "UNANS-001",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              5
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "UNANS-001-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 3
+        },
+        {
+          "id": "UNANS-002",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              37
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              10
+            ]
+          ],
+          "duration_ms": 19
+        },
+        {
+          "id": "UNANS-002-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ],
+            [
+              "MOPA-002",
+              5
+            ]
+          ],
+          "duration_ms": 21
+        },
+        {
+          "id": "UNANS-003",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              11
+            ],
+            [
+              "MOPA-002",
+              15
+            ]
+          ],
+          "duration_ms": 17
+        },
+        {
+          "id": "UNANS-003-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              20
+            ],
+            [
+              "MOPA-002",
+              32
+            ]
+          ],
+          "duration_ms": 18
+        },
+        {
+          "id": "UNANS-004",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              4
+            ]
+          ],
+          "duration_ms": 3
+        },
+        {
+          "id": "UNANS-004-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 3
+        },
+        {
+          "id": "UNANS-005",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              10
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              3
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "UNANS-005-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              10
+            ],
+            [
+              "MOPA-005",
+              12
+            ]
+          ],
+          "duration_ms": 4
+        },
+        {
+          "id": "UNANS-006",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              6
+            ]
+          ],
+          "duration_ms": 5
+        },
+        {
+          "id": "UNANS-006-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ]
+          ],
+          "duration_ms": 3
+        },
+        {
+          "id": "UNANS-007",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              5
+            ],
+            [
+              "MOPA-002",
+              10
+            ],
+            [
+              "MOPA-002",
+              16
+            ]
+          ],
+          "duration_ms": 18
+        },
+        {
+          "id": "UNANS-007-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              20
+            ],
+            [
+              "MOPA-002",
+              32
+            ]
+          ],
+          "duration_ms": 17
+        },
+        {
+          "id": "UNANS-008",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              8
+            ]
+          ],
+          "duration_ms": 5
+        },
+        {
+          "id": "UNANS-008-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 3
+        },
+        {
+          "id": "UNANS-009",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              5
+            ],
+            [
+              "MOPA-002",
+              19
+            ],
+            [
+              "MOPA-002",
+              37
+            ],
+            [
+              "MOPA-005",
+              3
+            ]
+          ],
+          "duration_ms": 18
+        },
+        {
+          "id": "UNANS-009-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              32
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ]
+          ],
+          "duration_ms": 20
+        },
+        {
+          "id": "UNANS-010",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              1
+            ]
+          ],
+          "duration_ms": 2
+        },
+        {
+          "id": "UNANS-010-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 2
+        },
+        {
+          "id": "P1-MOPA-002-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              20
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              3
+            ]
+          ],
+          "duration_ms": 19
+        },
+        {
+          "id": "P1-MOPA-002-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.5,
+          "reciprocal_rank": 0.5,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              3
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              29
+            ]
+          ],
+          "duration_ms": 13
+        },
+        {
+          "id": "P1-MOPA-002-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              38
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              3
+            ]
+          ],
+          "duration_ms": 11
+        },
+        {
+          "id": "P1-MOPA-002-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              32
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              29
+            ]
+          ],
+          "duration_ms": 11
+        },
+        {
+          "id": "P1-MOPA-001-UNANS-01",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ]
+          ],
+          "duration_ms": 2
+        },
+        {
+          "id": "P1-MOPA-001-UNANS-01-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [],
+          "duration_ms": 2
+        },
+        {
+          "id": "P1-MOPA-002-UNANS-01",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              11
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              16
+            ],
+            [
+              "MOPA-002",
+              17
+            ],
+            [
+              "MOPA-002",
+              2
+            ]
+          ],
+          "duration_ms": 10
+        },
+        {
+          "id": "P1-MOPA-002-UNANS-01-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1"
+          },
+          "mode": "lexical",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              20
+            ]
+          ],
+          "duration_ms": 17
+        }
+      ]
+    },
+    "hybrid": {
+      "metrics": {
+        "cases": 68,
+        "failures": 0,
+        "mean_page_recall_at_k": 0.8068181818181818,
+        "recall_by_language": {
+          "bn": 0.9772727272727273,
+          "en": 0.6363636363636364
+        },
+        "mrr": 0.7916666666666666,
+        "latency_p95_ms": 265,
+        "diagnostic_counts": {},
+        "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+      },
+      "metrics_by_split": {
+        "dev": {
+          "cases": 22,
+          "failures": 0,
+          "mean_page_recall_at_k": 1.0,
+          "recall_by_language": {
+            "bn": 1.0,
+            "en": 1.0
+          },
+          "mrr": 1.0,
+          "latency_p95_ms": 279,
+          "diagnostic_counts": {},
+          "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+        },
+        "validation": {
+          "cases": 12,
+          "failures": 0,
+          "mean_page_recall_at_k": 0.875,
+          "recall_by_language": {
+            "bn": 0.875,
+            "en": 0.875
+          },
+          "mrr": 1.0,
+          "latency_p95_ms": 242,
+          "diagnostic_counts": {},
+          "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+        },
+        "test": {
+          "cases": 34,
+          "failures": 0,
+          "mean_page_recall_at_k": 0.7115384615384616,
+          "recall_by_language": {
+            "bn": 1.0,
+            "en": 0.4230769230769231
+          },
+          "mrr": 0.6474358974358975,
+          "latency_p95_ms": 262,
+          "diagnostic_counts": {},
+          "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+        }
+      },
+      "eligible_for_comparison": true,
+      "results": [
+        {
+          "id": "QA-MOPA-003-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 3071
+        },
+        {
+          "id": "QA-MOPA-003-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              2
+            ]
+          ],
+          "duration_ms": 226
+        },
+        {
+          "id": "QA-MOPA-003-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 229
+        },
+        {
+          "id": "QA-MOPA-003-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 220
+        },
+        {
+          "id": "QA-MOPA-003-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 220
+        },
+        {
+          "id": "QA-MOPA-003-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              8
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              2
+            ]
+          ],
+          "duration_ms": 209
+        },
+        {
+          "id": "QA-MOPA-003-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              3
+            ]
+          ],
+          "duration_ms": 207
+        },
+        {
+          "id": "QA-MOPA-003-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              1
+            ]
+          ],
+          "duration_ms": 190
+        },
+        {
+          "id": "QA-MOPA-003-05",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              7
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              5
+            ]
+          ],
+          "duration_ms": 241
+        },
+        {
+          "id": "QA-MOPA-003-05-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              8
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              7
+            ]
+          ],
+          "duration_ms": 226
+        },
+        {
+          "id": "QA-CAB-008-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              6
+            ]
+          ],
+          "duration_ms": 228
+        },
+        {
+          "id": "QA-CAB-008-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              2
+            ]
+          ],
+          "duration_ms": 219
+        },
+        {
+          "id": "QA-CAB-008-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              1
+            ]
+          ],
+          "duration_ms": 221
+        },
+        {
+          "id": "QA-CAB-008-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              1
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ]
+          ],
+          "duration_ms": 204
+        },
+        {
+          "id": "QA-CAB-008-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.5,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ]
+          ],
+          "duration_ms": 211
+        },
+        {
+          "id": "QA-CAB-008-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.5,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              4
+            ]
+          ],
+          "duration_ms": 205
+        },
+        {
+          "id": "QA-CAB-008-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              3
+            ]
+          ],
+          "duration_ms": 229
+        },
+        {
+          "id": "QA-CAB-008-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              3
+            ]
+          ],
+          "duration_ms": 212
+        },
+        {
+          "id": "QA-MOPA-005-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-005",
+              7
+            ]
+          ],
+          "duration_ms": 220
+        },
+        {
+          "id": "QA-MOPA-005-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              12
+            ]
+          ],
+          "duration_ms": 215
+        },
+        {
+          "id": "QA-MOPA-005-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              9
+            ]
+          ],
+          "duration_ms": 262
+        },
+        {
+          "id": "QA-MOPA-005-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              12
+            ]
+          ],
+          "duration_ms": 216
+        },
+        {
+          "id": "QA-MOPA-005-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              4
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              11
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              6
+            ]
+          ],
+          "duration_ms": 250
+        },
+        {
+          "id": "QA-MOPA-005-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              12
+            ]
+          ],
+          "duration_ms": 229
+        },
+        {
+          "id": "QA-MOPA-005-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              10
+            ],
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              2
+            ]
+          ],
+          "duration_ms": 264
+        },
+        {
+          "id": "QA-MOPA-005-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 0.5,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              10
+            ],
+            [
+              "MOPA-005",
+              5
+            ]
+          ],
+          "duration_ms": 205
+        },
+        {
+          "id": "QA-MOPA-004-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              6
+            ]
+          ],
+          "duration_ms": 209
+        },
+        {
+          "id": "QA-MOPA-004-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ],
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              1
+            ]
+          ],
+          "duration_ms": 207
+        },
+        {
+          "id": "QA-MOPA-004-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              6
+            ]
+          ],
+          "duration_ms": 245
+        },
+        {
+          "id": "QA-MOPA-004-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ]
+          ],
+          "duration_ms": 217
+        },
+        {
+          "id": "QA-MOPA-004-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 0.5,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              7
+            ],
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              1
+            ]
+          ],
+          "duration_ms": 232
+        },
+        {
+          "id": "QA-MOPA-004-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ]
+          ],
+          "duration_ms": 216
+        },
+        {
+          "id": "QA-MOPA-004-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              6
+            ]
+          ],
+          "duration_ms": 212
+        },
+        {
+          "id": "QA-MOPA-004-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ]
+          ],
+          "duration_ms": 211
+        },
+        {
+          "id": "QA-MOPA-001-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 237
+        },
+        {
+          "id": "QA-MOPA-001-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 219
+        },
+        {
+          "id": "QA-MOPA-001-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 229
+        },
+        {
+          "id": "QA-MOPA-001-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 217
+        },
+        {
+          "id": "QA-MOPA-001-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 217
+        },
+        {
+          "id": "QA-MOPA-001-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 0.5,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 204
+        },
+        {
+          "id": "UNANS-001",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              3
+            ]
+          ],
+          "duration_ms": 247
+        },
+        {
+          "id": "UNANS-001-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              2
+            ]
+          ],
+          "duration_ms": 215
+        },
+        {
+          "id": "UNANS-002",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              37
+            ],
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              21
+            ],
+            [
+              "MOPA-005",
+              4
+            ]
+          ],
+          "duration_ms": 255
+        },
+        {
+          "id": "UNANS-002-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-005",
+              12
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              13
+            ]
+          ],
+          "duration_ms": 243
+        },
+        {
+          "id": "UNANS-003",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              15
+            ]
+          ],
+          "duration_ms": 254
+        },
+        {
+          "id": "UNANS-003-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-002",
+              19
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              15
+            ]
+          ],
+          "duration_ms": 265
+        },
+        {
+          "id": "UNANS-004",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              5
+            ]
+          ],
+          "duration_ms": 226
+        },
+        {
+          "id": "UNANS-004-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              6
+            ]
+          ],
+          "duration_ms": 241
+        },
+        {
+          "id": "UNANS-005",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              10
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              9
+            ]
+          ],
+          "duration_ms": 230
+        },
+        {
+          "id": "UNANS-005-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              10
+            ],
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-005",
+              12
+            ]
+          ],
+          "duration_ms": 209
+        },
+        {
+          "id": "UNANS-006",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              6
+            ]
+          ],
+          "duration_ms": 228
+        },
+        {
+          "id": "UNANS-006-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              5
+            ]
+          ],
+          "duration_ms": 214
+        },
+        {
+          "id": "UNANS-007",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              5
+            ],
+            [
+              "MOPA-002",
+              9
+            ]
+          ],
+          "duration_ms": 274
+        },
+        {
+          "id": "UNANS-007-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              32
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-002",
+              1
+            ]
+          ],
+          "duration_ms": 262
+        },
+        {
+          "id": "UNANS-008",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 244
+        },
+        {
+          "id": "UNANS-008-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 214
+        },
+        {
+          "id": "UNANS-009",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              5
+            ],
+            [
+              "MOPA-002",
+              19
+            ],
+            [
+              "MOPA-002",
+              37
+            ],
+            [
+              "MOPA-002",
+              18
+            ],
+            [
+              "MOPA-005",
+              11
+            ]
+          ],
+          "duration_ms": 279
+        },
+        {
+          "id": "UNANS-009-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              32
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-004",
+              12
+            ],
+            [
+              "MOPA-002",
+              38
+            ]
+          ],
+          "duration_ms": 257
+        },
+        {
+          "id": "UNANS-010",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              1
+            ],
+            [
+              "CAB-008",
+              3
+            ]
+          ],
+          "duration_ms": 242
+        },
+        {
+          "id": "UNANS-010-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              6
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ]
+          ],
+          "duration_ms": 222
+        },
+        {
+          "id": "P1-MOPA-002-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              3
+            ],
+            [
+              "MOPA-002",
+              12
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              15
+            ]
+          ],
+          "duration_ms": 241
+        },
+        {
+          "id": "P1-MOPA-002-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.5,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              3
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              29
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              7
+            ]
+          ],
+          "duration_ms": 234
+        },
+        {
+          "id": "P1-MOPA-002-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              5
+            ],
+            [
+              "MOPA-002",
+              10
+            ],
+            [
+              "MOPA-002",
+              9
+            ],
+            [
+              "MOPA-002",
+              11
+            ]
+          ],
+          "duration_ms": 253
+        },
+        {
+          "id": "P1-MOPA-002-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              32
+            ],
+            [
+              "MOPA-002",
+              11
+            ],
+            [
+              "MOPA-002",
+              34
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              3
+            ]
+          ],
+          "duration_ms": 236
+        },
+        {
+          "id": "P1-MOPA-001-UNANS-01",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 202
+        },
+        {
+          "id": "P1-MOPA-001-UNANS-01-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 207
+        },
+        {
+          "id": "P1-MOPA-002-UNANS-01",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              16
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              11
+            ],
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              9
+            ]
+          ],
+          "duration_ms": 233
+        },
+        {
+          "id": "P1-MOPA-002-UNANS-01-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              20
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              16
+            ],
+            [
+              "MOPA-002",
+              11
+            ],
+            [
+              "MOPA-002",
+              4
+            ]
+          ],
+          "duration_ms": 232
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "metrics": {
+        "cases": 68,
+        "failures": 0,
+        "mean_page_recall_at_k": 1.0,
+        "recall_by_language": {
+          "bn": 1.0,
+          "en": 1.0
+        },
+        "mrr": 0.9886363636363636,
+        "latency_p95_ms": 7703,
+        "diagnostic_counts": {},
+        "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+      },
+      "metrics_by_split": {
+        "dev": {
+          "cases": 22,
+          "failures": 0,
+          "mean_page_recall_at_k": 1.0,
+          "recall_by_language": {
+            "bn": 1.0,
+            "en": 1.0
+          },
+          "mrr": 1.0,
+          "latency_p95_ms": 7898,
+          "diagnostic_counts": {},
+          "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+        },
+        "validation": {
+          "cases": 12,
+          "failures": 0,
+          "mean_page_recall_at_k": 1.0,
+          "recall_by_language": {
+            "bn": 1.0,
+            "en": 1.0
+          },
+          "mrr": 0.9375,
+          "latency_p95_ms": 7774,
+          "diagnostic_counts": {},
+          "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+        },
+        "test": {
+          "cases": 34,
+          "failures": 0,
+          "mean_page_recall_at_k": 1.0,
+          "recall_by_language": {
+            "bn": 1.0,
+            "en": 1.0
+          },
+          "mrr": 1.0,
+          "latency_p95_ms": 6643,
+          "diagnostic_counts": {},
+          "note": "Retrieval metrics do not establish answer correctness or abstention quality."
+        }
+      },
+      "eligible_for_comparison": true,
+      "results": [
+        {
+          "id": "QA-MOPA-003-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              7
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 6368
+        },
+        {
+          "id": "QA-MOPA-003-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              8
+            ]
+          ],
+          "duration_ms": 6322
+        },
+        {
+          "id": "QA-MOPA-003-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              7
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              5
+            ]
+          ],
+          "duration_ms": 6169
+        },
+        {
+          "id": "QA-MOPA-003-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              7
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              1
+            ]
+          ],
+          "duration_ms": 6193
+        },
+        {
+          "id": "QA-MOPA-003-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              8
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              5
+            ]
+          ],
+          "duration_ms": 6193
+        },
+        {
+          "id": "QA-MOPA-003-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              8
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              5
+            ]
+          ],
+          "duration_ms": 6339
+        },
+        {
+          "id": "QA-MOPA-003-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              7
+            ]
+          ],
+          "duration_ms": 6131
+        },
+        {
+          "id": "QA-MOPA-003-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              8
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              1
+            ]
+          ],
+          "duration_ms": 6182
+        },
+        {
+          "id": "QA-MOPA-003-05",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              7
+            ],
+            [
+              "MOPA-003",
+              8
+            ],
+            [
+              "MOPA-003",
+              2
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 6205
+        },
+        {
+          "id": "QA-MOPA-003-05-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              8
+            ],
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              2
+            ]
+          ],
+          "duration_ms": 6237
+        },
+        {
+          "id": "QA-CAB-008-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              2
+            ]
+          ],
+          "duration_ms": 6333
+        },
+        {
+          "id": "QA-CAB-008-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              2
+            ]
+          ],
+          "duration_ms": 6138
+        },
+        {
+          "id": "QA-CAB-008-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              1
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              6
+            ]
+          ],
+          "duration_ms": 6178
+        },
+        {
+          "id": "QA-CAB-008-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 0.5,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              1
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              6
+            ]
+          ],
+          "duration_ms": 6235
+        },
+        {
+          "id": "QA-CAB-008-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              6
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              3
+            ]
+          ],
+          "duration_ms": 6206
+        },
+        {
+          "id": "QA-CAB-008-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              6
+            ],
+            [
+              "CAB-008",
+              4
+            ]
+          ],
+          "duration_ms": 6318
+        },
+        {
+          "id": "QA-CAB-008-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ]
+          ],
+          "duration_ms": 6214
+        },
+        {
+          "id": "QA-CAB-008-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              6
+            ],
+            [
+              "CAB-008",
+              2
+            ]
+          ],
+          "duration_ms": 6206
+        },
+        {
+          "id": "QA-MOPA-005-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-005",
+              4
+            ]
+          ],
+          "duration_ms": 6269
+        },
+        {
+          "id": "QA-MOPA-005-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              9
+            ]
+          ],
+          "duration_ms": 6401
+        },
+        {
+          "id": "QA-MOPA-005-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              4
+            ]
+          ],
+          "duration_ms": 6377
+        },
+        {
+          "id": "QA-MOPA-005-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              8
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              5
+            ]
+          ],
+          "duration_ms": 6443
+        },
+        {
+          "id": "QA-MOPA-005-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              4
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              6
+            ]
+          ],
+          "duration_ms": 6482
+        },
+        {
+          "id": "QA-MOPA-005-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              4
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              8
+            ]
+          ],
+          "duration_ms": 6615
+        },
+        {
+          "id": "QA-MOPA-005-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              10
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              2
+            ]
+          ],
+          "duration_ms": 6346
+        },
+        {
+          "id": "QA-MOPA-005-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              10
+            ]
+          ],
+          "duration_ms": 6236
+        },
+        {
+          "id": "QA-MOPA-004-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              5
+            ]
+          ],
+          "duration_ms": 6270
+        },
+        {
+          "id": "QA-MOPA-004-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              5
+            ]
+          ],
+          "duration_ms": 6359
+        },
+        {
+          "id": "QA-MOPA-004-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              6
+            ]
+          ],
+          "duration_ms": 6277
+        },
+        {
+          "id": "QA-MOPA-004-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              5
+            ]
+          ],
+          "duration_ms": 6195
+        },
+        {
+          "id": "QA-MOPA-004-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              7
+            ]
+          ],
+          "duration_ms": 6215
+        },
+        {
+          "id": "QA-MOPA-004-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              4
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              6
+            ]
+          ],
+          "duration_ms": 6385
+        },
+        {
+          "id": "QA-MOPA-004-04",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              5
+            ]
+          ],
+          "duration_ms": 6471
+        },
+        {
+          "id": "QA-MOPA-004-04-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              3
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              6
+            ]
+          ],
+          "duration_ms": 6270
+        },
+        {
+          "id": "QA-MOPA-001-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 2701
+        },
+        {
+          "id": "QA-MOPA-001-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 2643
+        },
+        {
+          "id": "QA-MOPA-001-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 2715
+        },
+        {
+          "id": "QA-MOPA-001-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 2718
+        },
+        {
+          "id": "QA-MOPA-001-03",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ]
+          ],
+          "duration_ms": 2797
+        },
+        {
+          "id": "QA-MOPA-001-03-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ]
+          ],
+          "duration_ms": 2770
+        },
+        {
+          "id": "UNANS-001",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              7
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              1
+            ],
+            [
+              "MOPA-003",
+              6
+            ]
+          ],
+          "duration_ms": 6619
+        },
+        {
+          "id": "UNANS-001-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              7
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              1
+            ]
+          ],
+          "duration_ms": 6557
+        },
+        {
+          "id": "UNANS-002",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-002",
+              37
+            ],
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-005",
+              4
+            ]
+          ],
+          "duration_ms": 6458
+        },
+        {
+          "id": "UNANS-002-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-002",
+              37
+            ],
+            [
+              "MOPA-005",
+              12
+            ],
+            [
+              "MOPA-004",
+              11
+            ],
+            [
+              "MOPA-004",
+              12
+            ]
+          ],
+          "duration_ms": 6432
+        },
+        {
+          "id": "UNANS-003",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              3
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              9
+            ]
+          ],
+          "duration_ms": 6441
+        },
+        {
+          "id": "UNANS-003-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-005",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-002",
+              32
+            ],
+            [
+              "MOPA-002",
+              19
+            ]
+          ],
+          "duration_ms": 7690
+        },
+        {
+          "id": "UNANS-004",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              2
+            ]
+          ],
+          "duration_ms": 7774
+        },
+        {
+          "id": "UNANS-004-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              5
+            ],
+            [
+              "CAB-008",
+              4
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              2
+            ]
+          ],
+          "duration_ms": 7703
+        },
+        {
+          "id": "UNANS-005",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              2
+            ],
+            [
+              "MOPA-005",
+              6
+            ],
+            [
+              "MOPA-005",
+              10
+            ]
+          ],
+          "duration_ms": 6492
+        },
+        {
+          "id": "UNANS-005-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-005",
+              5
+            ],
+            [
+              "MOPA-005",
+              9
+            ],
+            [
+              "MOPA-005",
+              3
+            ],
+            [
+              "MOPA-005",
+              7
+            ],
+            [
+              "MOPA-005",
+              6
+            ]
+          ],
+          "duration_ms": 6276
+        },
+        {
+          "id": "UNANS-006",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              1
+            ],
+            [
+              "MOPA-004",
+              2
+            ],
+            [
+              "MOPA-004",
+              10
+            ]
+          ],
+          "duration_ms": 6643
+        },
+        {
+          "id": "UNANS-006-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              5
+            ],
+            [
+              "MOPA-004",
+              6
+            ],
+            [
+              "MOPA-004",
+              10
+            ],
+            [
+              "MOPA-004",
+              2
+            ]
+          ],
+          "duration_ms": 6771
+        },
+        {
+          "id": "UNANS-007",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              9
+            ],
+            [
+              "MOPA-002",
+              30
+            ],
+            [
+              "MOPA-002",
+              22
+            ]
+          ],
+          "duration_ms": 7898
+        },
+        {
+          "id": "UNANS-007-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              32
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-005",
+              1
+            ]
+          ],
+          "duration_ms": 8075
+        },
+        {
+          "id": "UNANS-008",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              3
+            ],
+            [
+              "MOPA-003",
+              5
+            ]
+          ],
+          "duration_ms": 7698
+        },
+        {
+          "id": "UNANS-008-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-003",
+              4
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              5
+            ],
+            [
+              "MOPA-003",
+              6
+            ],
+            [
+              "MOPA-003",
+              3
+            ]
+          ],
+          "duration_ms": 6659
+        },
+        {
+          "id": "UNANS-009",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              37
+            ],
+            [
+              "MOPA-002",
+              19
+            ],
+            [
+              "MOPA-005",
+              11
+            ],
+            [
+              "MOPA-002",
+              17
+            ],
+            [
+              "MOPA-002",
+              11
+            ]
+          ],
+          "duration_ms": 6606
+        },
+        {
+          "id": "UNANS-009-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              37
+            ],
+            [
+              "MOPA-002",
+              32
+            ],
+            [
+              "MOPA-002",
+              15
+            ],
+            [
+              "MOPA-002",
+              38
+            ],
+            [
+              "MOPA-002",
+              37
+            ]
+          ],
+          "duration_ms": 6490
+        },
+        {
+          "id": "UNANS-010",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              1
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              3
+            ]
+          ],
+          "duration_ms": 6403
+        },
+        {
+          "id": "UNANS-010-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "CAB-008",
+              3
+            ],
+            [
+              "CAB-008",
+              2
+            ],
+            [
+              "CAB-008",
+              1
+            ],
+            [
+              "CAB-008",
+              6
+            ],
+            [
+              "CAB-008",
+              2
+            ]
+          ],
+          "duration_ms": 6337
+        },
+        {
+          "id": "P1-MOPA-002-01",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              3
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              2
+            ],
+            [
+              "MOPA-002",
+              7
+            ]
+          ],
+          "duration_ms": 6291
+        },
+        {
+          "id": "P1-MOPA-002-01-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              29
+            ],
+            [
+              "MOPA-002",
+              3
+            ],
+            [
+              "MOPA-002",
+              7
+            ],
+            [
+              "MOPA-002",
+              34
+            ]
+          ],
+          "duration_ms": 6418
+        },
+        {
+          "id": "P1-MOPA-002-02",
+          "language": "bn",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              11
+            ],
+            [
+              "MOPA-002",
+              3
+            ],
+            [
+              "MOPA-002",
+              10
+            ],
+            [
+              "MOPA-002",
+              22
+            ]
+          ],
+          "duration_ms": 6287
+        },
+        {
+          "id": "P1-MOPA-002-02-EN",
+          "language": "en",
+          "answerable": true,
+          "error": null,
+          "page_recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              4
+            ],
+            [
+              "MOPA-002",
+              22
+            ],
+            [
+              "MOPA-002",
+              3
+            ],
+            [
+              "MOPA-002",
+              11
+            ],
+            [
+              "MOPA-002",
+              5
+            ]
+          ],
+          "duration_ms": 6254
+        },
+        {
+          "id": "P1-MOPA-001-UNANS-01",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ]
+          ],
+          "duration_ms": 2733
+        },
+        {
+          "id": "P1-MOPA-001-UNANS-01-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              2
+            ],
+            [
+              "MOPA-001",
+              1
+            ],
+            [
+              "MOPA-001",
+              1
+            ]
+          ],
+          "duration_ms": 2672
+        },
+        {
+          "id": "P1-MOPA-002-UNANS-01",
+          "language": "bn",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              9
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              11
+            ],
+            [
+              "MOPA-002",
+              10
+            ],
+            [
+              "MOPA-002",
+              29
+            ]
+          ],
+          "duration_ms": 6212
+        },
+        {
+          "id": "P1-MOPA-002-UNANS-01-EN",
+          "language": "en",
+          "answerable": false,
+          "error": null,
+          "page_recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "diagnostic_codes": [],
+          "versions": {
+            "retrieval": "postgres-simple-rrf-v1",
+            "embedding_index": "3328242025d1e4b12c3061cb43e763ae4d42cd33657020ac002d2ee9d10f68a7",
+            "corpus_sha256": "22105ad76be9aee69e246859fc898a3952efe08a05f7e7924217193581f7cafc",
+            "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+          },
+          "mode": "hybrid",
+          "evidence_pages": [
+            [
+              "MOPA-002",
+              9
+            ],
+            [
+              "MOPA-002",
+              37
+            ],
+            [
+              "MOPA-002",
+              34
+            ],
+            [
+              "MOPA-002",
+              1
+            ],
+            [
+              "MOPA-002",
+              11
+            ]
+          ],
+          "duration_ms": 6320
+        }
+      ]
+    }
+  },
+  "recommendation": "retain_current_defaults",
+  "release_approved": false,
+  "review_status": "pending independent label/answer review; no automatic promotion",
+  "holdout_note": "Legacy questions and source material were previously inspected. Grouped splits prevent amendment/translation leakage inside this dataset but do not establish a genuinely unseen release holdout. Do not tune using validation/test results."
+}

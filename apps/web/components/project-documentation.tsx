@@ -15,7 +15,8 @@ import styles from "./project-documentation.module.css";
 const featureIcons = { qa: BookOpenText, sources: FolderDown, ocr: ScanText, pii: ShieldCheck, audit: FileCheck2, future: Sparkles };
 const questionIcons = [AppWindow, Workflow, Network, Database, Cpu, UserCheck];
 const sourceIcons = [Globe2, FolderDown, ScanText, UserCheck, Layers, ClipboardCheck];
-const references = ["README.md", "docs/architecture.md", "docs/eval-report.md", "docs/product/pilot-scope-bn.md", "docs/status/project-review-2026-11-07.md"];
+const references = ["README.md", "docs/GovCopilot_System_Design.md", "docs/architecture.md", "docs/guideline/releases.md", "docs/eval-report.md", "docs/product/pilot-scope-bn.md", "docs/status/project-review-2026-11-07.md"];
+const repositoryUrl = "https://github.com/hasanmehediii/GovCopilot/blob/dev/";
 
 function SectionHeading({ id, label, title, intro }: { id: string; label: string; title: string; intro?: string }) {
   return <div className={styles.sectionHeading}>
@@ -78,7 +79,7 @@ function ArchitectureExplorer({ copy, locale }: { copy: DocsContent["architectur
   </div>;
 }
 
-export function ProjectDocumentation({ copy, locale, children }: { copy: DocsContent; locale: Locale; children: ReactNode }) {
+export function ProjectDocumentation({ copy, locale, apiDocsUrl, children }: { copy: DocsContent; locale: Locale; apiDocsUrl: string; children: ReactNode }) {
   const [filter, setFilter] = useState<FeatureStatus | "all">("all");
   const [step, setStep] = useState(0);
   const [activeSection, setActiveSection] = useState("overview");
@@ -164,6 +165,23 @@ export function ProjectDocumentation({ copy, locale, children }: { copy: DocsCon
       <ArchitectureExplorer copy={copy.architecture} locale={locale} />
     </section>
 
+    <section id="system-design" aria-labelledby="system-design-title" className={styles.section}>
+      <SectionHeading id="system-design" {...copy.design} />
+      <div className={styles.safeguards}>{copy.design.principles.map((item) => <article key={item.title}>
+        <Layers size={22} aria-hidden /><h3>{item.title}</h3><p>{item.detail}</p>
+      </article>)}</div>
+      <div className={styles.serviceTable} role="region" aria-label={copy.design.servicesTitle} tabIndex={0}>
+        <table>
+          <caption>{copy.design.servicesTitle}</caption>
+          <thead><tr><th scope="col">{copy.design.columns.service}</th><th scope="col">{copy.design.columns.runtime}</th><th scope="col">{copy.design.columns.responsibility}</th></tr></thead>
+          <tbody>{copy.design.services.map((service) => <tr key={service.name}>
+            <th scope="row">{service.name}</th><td>{service.runtime}</td><td>{service.responsibility}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <p className={styles.runtimeNote}>{copy.design.deployment}</p>
+    </section>
+
     <section id="evidence" aria-labelledby="evidence-title" className={styles.section}>
       <SectionHeading id="evidence" {...copy.evidence} />
       <div className={styles.safeguards}>{copy.evidence.safeguards.map((item) => <article key={item.title}><ShieldCheck size={22} aria-hidden /><h3>{item.title}</h3><p>{item.detail}</p></article>)}</div>
@@ -209,7 +227,13 @@ export function ProjectDocumentation({ copy, locale, children }: { copy: DocsCon
       <div className={styles.faqs}>{copy.resources.faqs.map((faq) => <details key={faq.question}><summary>{faq.question}<ChevronDown size={18} aria-hidden /></summary><p>{faq.answer}</p></details>)}</div>
       <details className={styles.operator}>
         <summary><Code2 size={19} aria-hidden />{copy.resources.operatorTitle}<ChevronDown size={18} aria-hidden /></summary>
-        <div className={styles.operatorContent}><p>{copy.resources.operatorIntro}</p><div className={styles.commands}><CopyCommand label={copy.resources.commandLabel} command="npm run dev" copy={copy.resources} /><CopyCommand label={copy.resources.checksLabel} command={"npm run corpus:status\nnpm run demo:check"} copy={copy.resources} /></div><h3>{copy.resources.referencesTitle}</h3><ul className={styles.referenceList}>{references.map((reference) => <li key={reference}><code>{reference}</code></li>)}</ul></div>
+        <div className={styles.operatorContent}>
+          <p>{copy.resources.operatorIntro}</p>
+          <div className={styles.commands}><CopyCommand label={copy.resources.commandLabel} command="npm run dev" copy={copy.resources} /><CopyCommand label={copy.resources.checksLabel} command={"npm run corpus:status\nnpm run demo:check"} copy={copy.resources} /></div>
+          <p className={styles.runtimeNote}><a href={apiDocsUrl} target="_blank" rel="noreferrer" className={styles.textLink}>{copy.resources.apiReference}<ArrowRight size={15} aria-hidden /></a></p>
+          <h3>{copy.resources.referencesTitle}</h3>
+          <ul className={styles.referenceList}>{references.map((reference) => <li key={reference}><a href={`${repositoryUrl}${reference}`} target="_blank" rel="noreferrer"><code>{reference}</code></a></li>)}</ul>
+        </div>
       </details>
     </section>
 

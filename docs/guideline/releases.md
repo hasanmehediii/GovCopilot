@@ -16,10 +16,13 @@ branch into `main`. Use a merge commit so the integration history stays visible.
 4. It reserves `v1`, `v2`, `v3`, etc. and creates a draft named `GovCopilot V1`,
    `GovCopilot V2`, etc. Git tags cannot contain spaces; the human release title can.
    Numbers increase from the largest existing `vN` tag. Atomic tag creation handles
-   simultaneous merges; an interrupted release keeps its number.
+   simultaneous merges; an interrupted release keeps its number. The draft starts
+   with commit messages (subjects and bodies) since the preceding ancestor `vN`
+   tag; the first version includes the full commit history. Edit these notes in
+   GitHub's release editor whenever needed. Retries and publication preserve edits.
 5. The reusable `Publish GHCR containers` workflow publishes three Linux amd64
    images using the tested SHA, then the draft becomes a published release with
-   generated change notes and container references:
+   those change notes and container references:
 
    | Image | Used by |
    | --- | --- |
@@ -80,6 +83,11 @@ after every image succeeds. A published version is a no-op on rerun. Do not dele
 or move tags to repair publishing. If main CI itself failed, fix the issue through
 `dev` and promote again, or rerun the original push CI after fixing external issues.
 A manually dispatched CI run does not satisfy the release gate.
+
+Draft releases are found through the authenticated release list because GitHub's
+by-tag release endpoint only returns published releases. A draft remains editable
+while containers build; it becomes visible as `GovCopilot V<N>` on the Releases
+page after publication. The Tags page continues to show the Git ref `vN`.
 
 GitHub's behavior is documented in [workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
 and [triggering workflows with GITHUB_TOKEN](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).

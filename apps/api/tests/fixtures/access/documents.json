@@ -1,0 +1,20 @@
+{
+  "request": "GET /api/documents",
+  "status": 200,
+  "body": {
+    "documents": [
+      {
+        "id": "PUB-1",
+        "title": "PUB-1",
+        "agency": "test",
+        "official_url": "about:blank",
+        "pdf_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reviewed_text_sha256": null,
+        "embedding_model": null,
+        "indexed_pages": [
+          1
+        ]
+      }
+    ]
+  }
+}

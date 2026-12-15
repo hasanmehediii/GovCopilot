@@ -1,0 +1,4 @@
+{
+  "note": "Documents relevant to the MoPA pilot. Applied together with each user's grants when PILOT_SCOPE_FILE points here (AUTH_MODE=required). Owner of the list: Nafisha (approved document list, FINAL_TEAM_WORK.md). Initial content: the six approved register rows.",
+  "document_ids": ["MOPA-001", "MOPA-002", "MOPA-003", "MOPA-004", "MOPA-005", "CAB-008"]
+}
