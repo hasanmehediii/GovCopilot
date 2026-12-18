@@ -20,15 +20,17 @@ export function LoginForm({ next, expired }: { next?: string; expired: boolean }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setPending(true); setError(null);
     try {
       await api("/auth/login", { method: "POST", body: JSON.stringify({ username, password }) });
       setPassword("");
-      await refresh();
+      if (!await refresh()) throw new ApiError("Session unavailable after sign-in", 503);
       router.replace(safeNext(next));
     } catch (failure) {
       setError(failure);
     } finally {
+      setPassword("");
       setPending(false);
     }
   }

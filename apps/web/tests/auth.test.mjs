@@ -12,9 +12,14 @@ function load(relative) {
   new Function("exports", outputText)(exports);
   return exports;
 }
-const { safeNext, loginHref, canSee, AUTH_REQUIRED_EVENT } = load("auth.ts");
+const { safeNext, loginHref, canSee, isPublicPage, AUTH_REQUIRED_EVENT } = load("auth.ts");
 const { api, ApiError, requestError } = load("api.ts");
 const { messages } = load("i18n.ts");
+
+test("public project documentation is not redirected by a missing session", () => {
+  for (const path of ["/", "/login", "/docs", "/docs/architecture"]) assert.equal(isPublicPage(path), true);
+  for (const path of ["/ask", "/sources", "/audit", "/simplify", "/docs-private", "/login-other"]) assert.equal(isPublicPage(path), false);
+});
 
 test("login only returns to same-site paths", () => {
   assert.equal(safeNext("/sources?tab=jobs"), "/sources?tab=jobs");

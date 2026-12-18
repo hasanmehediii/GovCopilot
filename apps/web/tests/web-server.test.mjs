@@ -19,6 +19,8 @@ assert.ok(Number.isFinite(delayMs) && delayMs >= 31_000 && delayMs <= 150_000,
   "WEB_TEST_DELAY_MS must exceed the old cutoff and stay within the bounded test budget");
 const answer = { status: "not_found", answer: "", citations: [], evidence: [],
   language: "bn", warnings: [], trace: [], trace_id: "synthetic-slow-answer" };
+const workspace = JSON.parse(readFileSync(new URL("./fixtures/workspace.json", import.meta.url), "utf8"));
+const accessNames = ["login-success", "login-invalid", "me", "documents", "page-success", "out-of-scope", "forbidden", "unauthenticated", "session-expired"];
 
 function request(port, route, { host = `127.0.0.1:${port}`, method = "GET", body, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
@@ -38,6 +40,8 @@ function request(port, route, { host = `127.0.0.1:${port}`, method = "GET", body
 test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
   let upstreamCalls = 0;
   let upstreamUnavailable = false;
+  const sources = structuredClone(workspace.sources);
+  const versions = structuredClone(workspace.versions);
   const upstream = http.createServer(async (req, res) => {
     upstreamCalls++;
     if (upstreamUnavailable) {
@@ -47,6 +51,80 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
     }
     let body = "";
     for await (const chunk of req) body += chunk;
+    const error = (status, code) => {
+      res.writeHead(status, { "Content-Type": "application/json", "X-Trace-Id": "synthetic-auth" });
+      res.end(JSON.stringify({ error: { code, message: code, trace_id: "synthetic-auth" } }));
+    };
+    const role = /gc_session=fixture-(officer|operator|source_admin|reviewer)/.exec(req.headers.cookie ?? "")?.[1];
+    if (req.url === "/api/simplify" || /^\/api\/simplify\/explanations\/\d+\/review$/.test(req.url)) {
+      const review = req.url !== "/api/simplify";
+      if (!role) return error(401, "unauthenticated");
+      if (review ? role !== "reviewer" : role === "operator") return error(403, "forbidden");
+      const payload = JSON.parse(body);
+      if (review) assert.deepEqual(payload, { decision: "approve" });
+      else assert.deepEqual(payload, { document_id: "ORIG", version: "a".repeat(64), section: "৭.১", page: 1, language: "bn" });
+      const fixture = JSON.parse(readFileSync(new URL(`../../api/tests/fixtures/simplify/${review ? "review-approved" : req.headers["x-simplify-fixture"] ?? "supported-clause"}.json`, import.meta.url), "utf8"));
+      res.writeHead(fixture.status, { "Content-Type": "application/json" }); res.end(JSON.stringify(fixture.body)); return;
+    }
+    if (accessNames.includes(req.headers["x-access-fixture"])) {
+      const fixture = JSON.parse(readFileSync(new URL(`../../api/tests/fixtures/access/${req.headers["x-access-fixture"]}.json`, import.meta.url), "utf8"));
+      res.writeHead(fixture.status, { "Content-Type": "application/json", ...(fixture.set_cookie ? { "Set-Cookie": fixture.set_cookie.replace("<token>", "fixture-only") } : {}) });
+      res.end(JSON.stringify(fixture.body)); return;
+    }
+    if (req.headers["x-fixture-fail"]) return error(503, "service_unavailable");
+    if (req.url.startsWith("/api/sources")) {
+      if (!["operator", "source_admin"].includes(role)) return error(403, "forbidden");
+      if (req.method === "GET") { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ sources })); return; }
+      if (role !== "source_admin") return error(403, "forbidden");
+      const parts = req.url.split("/"); const source = sources.find((item) => item.id === parts[3]);
+      if (!source) return error(404, "source_not_found");
+      if (req.method === "PUT") Object.assign(source, JSON.parse(body));
+      else source.status = parts[4] === "pause" ? "paused" : "active";
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(source)); return;
+    }
+    if (req.url.startsWith("/api/versions/review")) {
+      if (role !== "source_admin") return error(403, "forbidden");
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ versions: versions.filter((item) => item.status === "pending").map(({ document_id, version, title, publisher, has_page_text }) => ({ document_id, version, title, publisher, has_page_text, previous_version: versions.find((item) => item.document_id === document_id && item.status === "published")?.version ?? null })) })); return;
+    }
+    if (req.url.startsWith("/api/audit/events")) {
+      if (role !== "operator") return error(403, "forbidden");
+      const query = new URL(req.url, "http://fixture").searchParams;
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(query.has("before") ? workspace.auditNext : workspace.auditFirst)); return;
+    }
+    const versionRoute = /^\/api\/documents\/([^/]+)\/versions\/([a-f0-9]{64})\/(publish|reject|pdf)$/.exec(req.url);
+    if (versionRoute) {
+      const item = versions.find((value) => value.document_id === versionRoute[1] && value.version === versionRoute[2]);
+      if (!item) return error(404, "version_not_found");
+      if (versionRoute[3] === "pdf") {
+        if (role !== "source_admin" && !["published", "superseded"].includes(item.status)) return error(404, "version_not_found");
+        res.writeHead(200, { "Content-Type": "application/pdf", "X-Document-Version": item.version }); res.end("%PDF-SYNTHETIC-PROXY-TEST"); return;
+      }
+      if (role !== "source_admin") return error(403, "forbidden");
+      if (item.status !== "pending") return error(409, "not_pending");
+      if (versionRoute[3] === "publish") for (const other of versions) if (other.document_id === item.document_id && other.status === "published") other.status = "superseded";
+      item.status = versionRoute[3] === "publish" ? "published" : "rejected";
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(item)); return;
+    }
+    if (req.url === "/api/auth/login") {
+      const credentials = JSON.parse(body);
+      if (!["officer", "operator"].includes(credentials.username) || credentials.password !== "fixture-only") return error(401, "invalid_credentials");
+      res.writeHead(200, { "Content-Type": "application/json", "Set-Cookie": `gc_session=fixture-${credentials.username}; HttpOnly; SameSite=Strict; Path=/` });
+      res.end(JSON.stringify({ user: { id: "fixture", display_name: "Synthetic", office_id: "A", roles: [credentials.username] }, session: { expires_at: "2099-01-01T00:00:00Z", idle_timeout_seconds: 1800 } }));
+      return;
+    }
+    if (req.url === "/api/auth/logout") {
+      res.writeHead(204, { "Set-Cookie": "gc_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/" }); res.end(); return;
+    }
+    if (req.url === "/api/auth/me" || req.url === "/api/audit/verify") {
+      if (req.headers["x-synthetic-expired"]) return error(401, "session_expired");
+      if (!role) return error(401, "unauthenticated");
+      if (req.url === "/api/audit/verify" && role !== "operator") return error(403, "forbidden");
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(req.url === "/api/auth/me"
+        ? { user: { id: "fixture", display_name: "Synthetic", office_id: "A", roles: [role] }, auth_mode: "required" }
+        : { valid: true, checked: 0, anchored: false }));
+      return;
+    }
     if (req.url === "/api/ask") {
       const parsed = JSON.parse(body);
       assert.equal(parsed.question, "বাংলা পরীক্ষার প্রশ্ন");
@@ -106,6 +184,77 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
+
+  await t.test("Simplify pinned requests, actual response fixtures and reviewer-only review cross the real web proxy (synthetic upstream)", async () => {
+    const body = JSON.stringify({ document_id: "ORIG", version: "a".repeat(64), section: "৭.১", page: 1, language: "bn" });
+    for (const name of ["supported-clause", "amended-clause", "reviewed", "model-unavailable", "invalid-output", "section-not-found", "version-not-indexed", "out-of-scope"]) {
+      const expected = JSON.parse(readFileSync(new URL(`../../api/tests/fixtures/simplify/${name}.json`, import.meta.url), "utf8"));
+      const response = await request(port, "/api/simplify", { method: "POST", body, headers: { Cookie: "gc_session=fixture-officer", "Content-Type": "application/json", "X-Simplify-Fixture": name } });
+      assert.equal(response.status, expected.status); assert.deepEqual(JSON.parse(response.text), expected.body);
+    }
+    for (const role of ["officer", "source_admin", "operator", "reviewer"]) {
+      const response = await request(port, "/api/simplify/explanations/1/review", { method: "POST", body: JSON.stringify({ decision: "approve" }), headers: { Cookie: `gc_session=fixture-${role}`, "Content-Type": "application/json" } });
+      assert.equal(response.status, role === "reviewer" ? 200 : 403);
+      if (role === "reviewer") assert.equal(JSON.parse(response.text).review_status, "reviewed");
+    }
+  });
+
+  await t.test("auth cookies, stable errors and officer/operator denials survive the actual web proxy (synthetic upstream)", async () => {
+    assert.equal((await request(port, "/api/auth/me")).status, 401);
+    const invalid = await request(port, "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "officer", password: "wrong" }) });
+    assert.equal(invalid.status, 401);
+    assert.equal(JSON.parse(invalid.text).error.code, "invalid_credentials");
+    for (const role of ["officer", "operator"]) {
+      const login = await request(port, "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: role, password: "fixture-only" }) });
+      assert.equal(login.status, 200);
+      const cookie = login.headers["set-cookie"][0];
+      assert.match(cookie, /HttpOnly/i); assert.match(cookie, /SameSite=Strict/i);
+      const headers = { Cookie: cookie.split(";")[0] };
+      const me = await request(port, "/api/auth/me", { headers });
+      assert.deepEqual(JSON.parse(me.text).user.roles, [role]);
+      assert.equal((await request(port, "/api/audit/verify", { headers })).status, role === "operator" ? 200 : 403);
+      const expired = await request(port, "/api/auth/me", { headers: { ...headers, "X-Synthetic-Expired": "1" } });
+      assert.equal(JSON.parse(expired.text).error.code, "session_expired");
+      const logout = await request(port, "/api/auth/logout", { method: "POST", headers });
+      assert.equal(logout.status, 204); assert.equal(logout.text, "");
+      assert.match(logout.headers["set-cookie"][0], /Max-Age=0/i);
+    }
+  });
+
+  await t.test("Akram's access fixtures cross the web proxy unchanged", async () => {
+    for (const name of accessNames) {
+      const fixture = JSON.parse(readFileSync(new URL(`../../api/tests/fixtures/access/${name}.json`, import.meta.url), "utf8"));
+      const [method, route] = fixture.request.split(" ");
+      const response = await request(port, route, { method, headers: { "X-Access-Fixture": name, "Content-Type": "application/json" }, ...(method === "POST" ? { body: JSON.stringify({ username: "officer.a", password: "fixture-only" }) } : {}) });
+      assert.equal(response.status, fixture.status); assert.deepEqual(JSON.parse(response.text), fixture.body);
+    }
+  });
+
+  await t.test("source, version and identifier-only history contracts through the proxy (synthetic upstream)", async () => {
+    const admin = { Cookie: "gc_session=fixture-source_admin", "Content-Type": "application/json" };
+    const operator = { Cookie: "gc_session=fixture-operator" };
+    assert.equal((await request(port, "/api/sources", { headers: admin })).status, 200);
+    assert.equal((await request(port, "/api/sources")).status, 403);
+    const source = sources[0];
+    assert.equal(JSON.parse((await request(port, `/api/sources/${source.id}/pause`, { method: "POST", headers: admin })).text).status, "paused");
+    assert.equal(JSON.parse((await request(port, `/api/sources/${source.id}/resume`, { method: "POST", headers: admin })).text).status, "active");
+    assert.equal((await request(port, `/api/sources/${source.id}`, { method: "PUT", headers: admin, body: JSON.stringify({ ...source, publisher: "SYNTHETIC updated" }) })).status, 200);
+    assert.equal((await request(port, `/api/sources/${source.id}/pause`, { method: "POST", headers: operator })).status, 403);
+    assert.equal(JSON.parse((await request(port, "/api/versions/review", { headers: admin })).text).versions.length, 2);
+    const candidate = versions[0]; const version = `/api/documents/${candidate.document_id}/versions/${candidate.version}`;
+    assert.equal((await request(port, `${version}/publish`, { method: "POST", headers: { ...admin, "X-Fixture-Fail": "1" } })).status, 503);
+    assert.equal(candidate.status, "pending");
+    assert.equal(JSON.parse((await request(port, `${version}/publish`, { method: "POST", headers: admin })).text).status, "published");
+    assert.equal((await request(port, `${version}/publish`, { method: "POST", headers: admin })).status, 409);
+    assert.equal((await request(port, `/api/documents/SYN-REJECT/versions/${"c".repeat(64)}/reject`, { method: "POST", headers: admin })).status, 200);
+    const historical = await request(port, `/api/documents/SYN-DOC/versions/${"b".repeat(64)}/pdf`, { headers: operator });
+    assert.equal(historical.headers["x-document-version"], "b".repeat(64));
+    assert.equal((await request(port, "/api/audit/events?limit=10", { headers: admin })).status, 403);
+    const first = JSON.parse((await request(port, "/api/audit/events?limit=10", { headers: operator })).text);
+    const next = JSON.parse((await request(port, `/api/audit/events?limit=10&before=${first.next_before}`, { headers: operator })).text);
+    assert.ok(next.events[0].id < first.next_before);
+    assert.ok(!JSON.stringify(first).includes("case_text"));
+  });
 
   await t.test("#23: a silent upstream can answer after the old 30-second cutoff", async () => {
     const started = Date.now();

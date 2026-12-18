@@ -9,15 +9,24 @@ export type AuthMe = { user: AuthUser; auth_mode: "off" | "required" };
 export const AUTH_REQUIRED_EVENT = "govcopilot:auth-required";
 export const SESSION_CODES = ["unauthenticated", "session_expired"] as const;
 
+export function isPublicPage(path: string): boolean {
+  return path === "/" || path === "/login" || path === "/docs" || path.startsWith("/docs/");
+}
+
 /** Only same-site paths are allowed after login; anything else goes to the dashboard. */
 export function safeNext(value: string | null | undefined): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\x00-\x20]/.test(value)) {
     return "/dashboard";
   }
   if (value === "/login" || value.startsWith("/login?") || value.startsWith("/login/")) {
     return "/dashboard";
   }
-  return value;
+  try {
+    const url = new URL(value, "https://workspace.invalid");
+    const roots = ["/dashboard", "/ask", "/sources", "/simplify", "/audit", "/rti", "/admin", "/docs"];
+    if (url.origin !== "https://workspace.invalid" || !roots.includes(url.pathname)) return "/dashboard";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch { return "/dashboard"; }
 }
 
 export function loginHref(next: string, reason?: string): string {
@@ -30,7 +39,8 @@ export function loginHref(next: string, reason?: string): string {
 export const PAGE_ROLES: Record<string, Role[]> = {
   "/ask": ["officer", "reviewer", "source_admin"],
   "/rti": ["officer", "reviewer"],
-  "/sources": ["source_admin"],
+  "/sources": ["source_admin", "operator"],
+  "/simplify": ["officer", "reviewer", "source_admin"],
   "/audit": ["operator"],
 };
 

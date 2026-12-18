@@ -5,7 +5,7 @@ import { BookOpenText } from "lucide-react";
 import "@fontsource/noto-sans-bengali/400.css";
 import "@fontsource/noto-sans-bengali/600.css";
 import "./globals.css";
-import { AuthProvider } from "@/components/auth-provider";
+import { AuthProvider, WorkspaceAccess } from "@/components/auth-provider";
 import { LanguageToggle } from "@/components/language-toggle";
 import { LocaleProvider } from "@/components/locale-provider";
 import { Sidebar } from "@/components/sidebar";
@@ -30,13 +30,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <div className="min-w-0">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/70 px-6 py-5 lg:px-10">
           <span className="text-xs text-slate-500">{t.workspace} <span className="mx-2 text-slate-300">/</span> {t.environment}</span>
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-4">
             <UserMenu />
             <LanguageToggle locale={locale} />
             <Link className="flex items-center gap-1 text-xs font-semibold text-emerald-800" href="/docs">{messages[locale].nav.docs} <BookOpenText size={14} aria-hidden /></Link>
           </div>
         </header>
-        <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-10">{children}</main>
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-10"><WorkspaceAccess>{children}</WorkspaceAccess></main>
       </div>
     </div>
   </AuthProvider></LocaleProvider></body></html>;

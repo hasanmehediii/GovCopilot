@@ -7,6 +7,7 @@ import { canSee } from "@/lib/auth";
 import { useAuth } from "@/components/auth-provider";
 import { useMessages } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
+import { auditSubjects } from "@/lib/workspace";
 
 type AuditEvent = { id: number; created_at: string; action: string; subjects: Record<string, unknown> };
 type Page = { events: AuditEvent[]; next_before: number | null };
@@ -68,7 +69,7 @@ export function AuditEvents() {
             <td className="py-2 pr-4 whitespace-nowrap">{time(event.created_at)}</td>
             <td className="py-2 pr-4"><span className="font-medium">{t.actions[event.action] ?? event.action}</span>
               {t.actions[event.action] && <span className="block font-mono text-xs text-slate-400">{event.action}</span>}</td>
-            <td className="py-2"><div className="flex flex-wrap gap-1">{Object.entries(event.subjects).map(([key, value]) =>
+            <td className="py-2"><div className="flex flex-wrap gap-1">{auditSubjects(event.subjects as Record<string, string | number | null>).map(([key, value]) =>
               <span key={key} className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">{key}: {String(value)}</span>)}
               {Object.keys(event.subjects).length === 0 && <span className="text-xs text-slate-400">—</span>}</div></td>
           </tr>)}</tbody>

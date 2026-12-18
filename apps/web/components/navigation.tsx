@@ -4,10 +4,10 @@ import { useState, type FocusEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, BookOpenText, FileCheck2, Languages, ShieldCheck, Settings2, FolderDown, NotebookText } from "lucide-react";
-import { useAuth } from "@/components/auth-provider";
 import { useMessages } from "@/components/locale-provider";
 import { canSee } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/components/auth-provider";
 
 const links = [
   { href: "/dashboard", key: "dashboard", icon: LayoutDashboard },

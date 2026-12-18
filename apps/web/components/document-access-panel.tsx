@@ -5,7 +5,6 @@ import { useAuth } from "@/components/auth-provider";
 import { useMessages } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 import { api, ApiError, requestError } from "@/lib/api";
-import { canSee } from "@/lib/auth";
 
 type Classification = "public" | "internal" | "restricted";
 type Permissions = {
@@ -35,7 +34,7 @@ export function DocumentAccessPanel() {
   const [pending, setPending] = useState<"load" | "save" | null>(null);
   const [error, setError] = useState<unknown>(null);
 
-  if (loading || me?.auth_mode !== "required" || !canSee("/sources", me)) return null;
+  if (loading || me?.auth_mode !== "required" || !me.user.roles.includes("source_admin")) return null;
 
   async function load(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
