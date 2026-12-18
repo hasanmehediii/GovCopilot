@@ -1,5 +1,13 @@
 # Rabbani officer workspace: backend handoff integration
 
+## Dev integration and Akram handoff
+
+The officer workspace uses the existing access, source registry, version review and audit contracts from [the Akram handoff](https://github.com/hasanmehediii/GovCopilot/issues/91). Grant identifiers require sign-in and the source-admin role. Published versions enter the answer index through the [published index and recovery procedures](../guideline/document-versions.md). The [pilot evidence](mehedi-mopa-pilot-2026-11-29.md) records the staging and second-member recovery rehearsals, and the [staging runbook](../guideline/mopa-pilot-operations.md) explains the PostgreSQL migration/runtime role split.
+
+Integration verification on 19 December covered 46 frontend tests, lint, type checking, 75 focused API tests, and 10 tests against disposable PostgreSQL, including runtime-role grants. The lockfile updates `cross-spawn`, `minimatch`, and `semver`. npm reported zero advisories for the updated lockfile.
+
+The next staging acceptance uses the integrated officer UI and approved pilot PDFs. Production OIDC and MFA require the ministry-approved provider and acceptance checks in the [production roadmap](../product/government-production-roadmap-bn.md) and [access contract](../guideline/access-contract.md).
+
 ## Current integration record — 13 December 2026
 
 This section supersedes the older implementation/dependency status below. The November record is retained as historical evidence, not a claim that its browser checks were rerun in full today. Current status: integrated locally, frontend/isolated API verified; **not staging accepted**.
