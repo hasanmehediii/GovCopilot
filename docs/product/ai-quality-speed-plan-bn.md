@@ -1,4 +1,4 @@
-# AI-এর মান ও গতি বাড়ানোর পরিকল্পনা: খরচ ছাড়া (৳0)
+# AI-এর মান ও গতি বাড়ানোর পরিকল্পনা (৳0 cloud-spend pilot)
 
 | | |
 | --- | --- |
@@ -6,7 +6,7 @@
 | প্রস্তাবক | Akram |
 | রিভিউয়ার | Sojib (retrieval, inference ও evaluation-এর owner) |
 | অবস্থা | **প্রস্তাব।** এই PR-এ কোনো কোড বদলানো হয়নি। রিভিউর পর প্রতিটা কাজ আলাদা issue ও PR হবে। |
-| সম্পর্কিত | [Production roadmap](government-production-roadmap-bn.md)-এর Phase 4 ও 10, [WORK_ALLOCATION.md](../../WORK_ALLOCATION.md)-এ Sojib-এর কাজ ২ ও ৪, [ফ্রি ডেমো হোস্টিং](../guideline/free-deployment-bn.md), [Accuracy strategy](../status/accuracy-strategy-2026-11-06.md) |
+| সম্পর্কিত | [Production roadmap](government-production-roadmap-bn.md)-এর Phase 4 ও 10, [ফ্রি ডেমো হোস্টিং](../guideline/free-deployment-bn.md), [Accuracy strategy](../status/accuracy-strategy-2026-11-06.md)। কাজের দায়িত্ব §১০-এ। |
 
 Free tier-এর সংখ্যাগুলো ১৩ ডিসেম্বর ২০২৬-এ প্রকাশ্য সূত্র থেকে নেওয়া (§১৩)। অনেকগুলো third-party সূত্র, আর এগুলো প্রায়ই বদলায়। ব্যবহারের দিন প্রতিটা সেবার console-এ মিলিয়ে নিতে হবে। যেখানে "অনুমান" লেখা, সেটা মাপা সংখ্যা নয়। Phase A-তে মাপতে হবে।
 
@@ -18,7 +18,7 @@ Free tier-এর সংখ্যাগুলো ১৩ ডিসেম্বর 
 4. **প্রস্তাব: "উত্তর-সিঁড়ি" (answer ladder)।** প্রথমে প্রমাণ দেখানো (১ সেকেন্ডের কম), তারপর রিভিউ করা উত্তর বা cache, তারপর LLM ছাড়া হুবহু বাক্য বাছাই। LLM থাকবে একদম শেষ ধাপে। এতে বেশিরভাগ প্রশ্নে free quota খরচ হয় না, আর উত্তর থাকে মূল লেখার হুবহু উদ্ধৃতি।
 5. **গতির জন্য model host করা বাধ্যতামূলক নয়।** Public নথির জন্য hosted API এমনিতেই দ্রুত (Groq যেখানে আসলেই উত্তর দিয়েছে, সেখানে median 0.9 s)। কিন্তু অপ্রকাশিত নথির জন্য, আর quota শেষ হলেও কাজ চালাতে নিজস্ব model লাগবে। সেটা চালাতে হবে **GPU-তে**। সবসময় চালু থাকে এমন free GPU cloud নেই। তাই ৳0-তে সেরা পথ দলের নিজের GPU মেশিন, নিরাপদ tunnel দিয়ে যুক্ত।
 6. **Train: আগে মাপা, তারপর train।** প্রথমে retrieval model (embedding ও reranker) fine-tune করা, কারণ এতে খরচ কম আর লাভ বেশি। তারপর দরকার হলে ছোট (৪B) answer model-কে LoRA দিয়ে শুধু আমাদের কাজটা শেখানো। Training data production-এর guardrail দিয়ে ছাঁকা হবে। এর জন্য GPU পাওয়া যাবে Kaggle-এর free quota-য় বা দলের মেশিনে।
-7. **কোনো ধাপে cloud bill নেই।** শর্ত দুটো: বাইরের free API-তে শুধু public নথি যাবে, আর নিজের GPU মেশিনের বিদ্যুৎ খরচ নিজেদের।
+7. **Pilot-এর cloud-spend লক্ষ্য ৳0।** Cost sheet-এ আলাদা করে hardware, বিদ্যুৎ, account verification, maintenance, support ও দলের সময় লিখতে হবে। বাইরের API কেবল §৬.২-এর অনুমোদিত egress path দিয়ে ব্যবহার করা যাবে।
 
 ## ২. লক্ষ্য (প্রস্তাব, রিভিউতে চূড়ান্ত হবে)
 
@@ -65,8 +65,8 @@ Retrieval-এর সংখ্যাগুলো SQLite fallback-এ মাপা
 | ধাপ | কী হয় | সময় (লক্ষ্য) | Quota খরচ | কোথায় চলে | অবস্থা |
 | --- | --- | --- | --- | --- | --- |
 | ০. প্রমাণ | hybrid সার্চের passage, পৃষ্ঠা আর PDF link সাথে সাথে দেখানো | < 1 s | নেই | API host | আছে; UI বদলাতে হবে |
-| ১. রিভিউ করা উত্তর | Nafisha-র অনুমোদিত উত্তর আর Simplify cache (#97) | < 100 ms | নেই | database | আংশিক আছে |
-| ২. Answer cache | আগে যাচাই হওয়া উত্তর, একই প্রশ্ন আর একই প্রমাণের জন্য | < 100 ms | নেই | database | নতুন |
+| ১. রিভিউ করা উত্তর | Nafisha-র অনুমোদিত উত্তর আর Simplify cache (#97) | প্রমাণ ও scope যাচাইয়ের পর lookup < 100 ms | নেই | database | আংশিক আছে |
+| ২. Answer cache | আগে যাচাই হওয়া উত্তর, একই প্রশ্ন আর একই প্রমাণের জন্য | প্রমাণ ও scope যাচাইয়ের পর lookup < 100 ms | নেই | database | নতুন |
 | ৩. Extractive উত্তর | প্রমাণ থেকে হুবহু বাক্য বাছাই, reranker দিয়ে (LLM ছাড়া) বা ছোট model দিয়ে statement ID বেছে | 1–3 s (GPU) | নেই বা খুব কম | API host বা GPU | আংশিক আছে (`policy_clauses`) |
 | ৪. Generative উত্তর ও Simplify | LLM দিয়ে সহজ ভাষায় লেখা | 1–10 s | আছে | public নথি: hosted API; অপ্রকাশিত: নিজের GPU | আছে; router বানাতে হবে |
 
@@ -84,16 +84,18 @@ Routing-এর নিয়ম ([access contract](../guideline/access-contract.m
 
 | # | কাজ | প্রত্যাশিত প্রভাব | Owner | কোথায় |
 | --- | --- | --- | --- | --- |
-| S1 | UI আগে `/api/search` ডেকে প্রমাণ দেখাবে, একই সাথে `/ask` চলবে | প্রথম প্রমাণ ১০০ s পর্যন্ত থেকে ১ s-এর কমে | Rabbani (UI), Akram (API) | `apps/web/components/ask-workspace.tsx` |
-| S2 | `/ask` যেন সার্চ আবার না চালায়: অল্প সময়ের search cache (key: scope, প্রশ্ন, top_k)। পরে SSE (`evidence` event, তারপর `answer` event) | reranker চালু থাকলে সার্চের দ্বিগুণ খরচ এড়ানো | Akram | `apps/api/app/routers/api.py` |
+| S1 | UI `/api/search`-এর প্রমাণ দেখিয়ে সেই response-এর handoff token দিয়ে `/ask` চালাবে | generation শেষ হওয়ার আগেই প্রমাণ দেখা যায় | Rabbani (UI), Akram (API) | `apps/web/components/ask-workspace.tsx` |
+| S2 | অল্প সময়ের জন্য server-side evidence snapshot রাখব। `/ask` অনুমোদিত snapshot থেকেই প্রমাণ নেবে | একই প্রশ্নে retrieval ও reranking একবার | Akram | `apps/api/app/routers/api.py` |
 | S3 | Ollama-র model গরম রাখা (`OLLAMA_KEEP_ALIVE`; এখন default ৫ মিনিট)। মেপে দেখে `OLLAMA_NUM_CTX` 8192 থেকে 4096 | idle-এর পর model আবার load করার কয়েক সেকেন্ড বাঁচে | Akram (compose), Sojib (মাপা) | `docker-compose.yml`, `services/common/config.py` |
 | S4 | বাংলা প্রশ্নে Groq-এও statement-selection prompt চালিয়ে তুলনা (এখন শুধু Ollama-তে চলে)। ভালো হলে default করা | output শত শত token থেকে ২০-এর কমে; invalid citation কমে | Sojib | `services/rag/generator.py` |
 | S5 | Reranker: `RERANKER_POLICY=selective`, candidate 30 থেকে 10, `RERANKER_MAX_TOKENS` 256। CPU-তে ONNX int8, নাহলে GPU-তে | CPU-তে ৭–১৩ s থেকে কয়েক সেকেন্ডে; GPU-তে এক সেকেন্ডের অনেক কম (অনুমান) | Sojib | `services/rag/reranker.py` |
-| S6 | Answer cache table। Key: প্রশ্নের hash, ভাষা, প্রমাণের chunk ID ও digest, prompt ও model-এর digest | বারবার আসা প্রশ্নের উত্তর তাৎক্ষণিক, quota লাগে না | Akram | নতুন migration |
+| S6 | অনুমোদিত প্রমাণ ও version মিলে গেলে যাচাই করা আগের উত্তর ফেরত দেওয়ার cache | generation লাগে না, lookup-এর সময় আলাদা করে মাপা যাবে | Akram | নতুন migration |
 | S7 | Pilot-এর সাধারণ প্রশ্নের উত্তর আর সব Simplify section আগে থেকে তৈরি করে রিভিউ করা | ডেমোর প্রশ্নগুলো সবসময় তাৎক্ষণিক আর রিভিউ করা | Sojib (তৈরি), Nafisha (রিভিউ) | Simplify cache (#97) |
 | S8 | Cold start: API সবসময় চালু থাকে এমন host-এ (§৮)। না পারলে UI-তে "server জাগছে" অবস্থা দেখানো | Render-এর প্রায় ১ মিনিটের wake এড়ানো | Mehedi, Rabbani | `render.yaml` |
 
-**Answer cache-এর নিরাপত্তা:** cache hit হবে শুধু তখন, যখন এই ব্যবহারকারীর নিজের সার্চ ঠিক একই প্রমাণ ফেরত দেয়। তাই একজনের অনুমতির বাইরের উত্তর আরেকজন পাবে না। প্রশ্নের মূল লেখা রাখা হবে না, শুধু তার hash।
+**Evidence handoff।** `/search` server-signed, স্বল্পমেয়াদি token দেবে। তাতে ব্যবহারকারী ও session, কার্যকর scope, canonical query hash, `top_k`, evidence digest, active index version, expiry এবং nonce বাঁধা থাকবে। `/ask` signature, expiry ও replay যাচাই করে বর্তমান session এবং প্রতিটি নথির অনুমতি পুনরায় পরীক্ষা করবে। একই nonce-এ retry আগের কাজ ফেরত পাবে, নতুন generation শুরু করবে না। অসমর্থিত বা মেয়াদোত্তীর্ণ token থাকলে নতুন search দরকার।
+
+**Answer cache।** Key-তে authorization scope ও grant revision, query hash ও ভাষা, evidence digest, নথি ও index version, prompt version, provider/model revision এবং validator version থাকবে। প্রতিটি hit-এ বর্তমান অনুমতি যাচাই হবে। Raw query cache-এ থাকবে না। Evidence retrieval, authorization, cache lookup এবং end-to-end সময় আলাদা করে মাপব। Tests-এ cross-user reuse, grant revocation, stale index, বদলানো evidence এবং token replay থাকবে।
 
 ## ৬. মান বাড়ানোর কাজ
 
@@ -109,6 +111,8 @@ Routing-এর নিয়ম ([access contract](../guideline/access-contract.m
 
 R2-এর (খ) পথে প্রশ্নটা বাইরে যায়। তাই ব্যক্তিগত তথ্যসহ প্রশ্ন, বা অপ্রকাশিত নথির index, বাইরে embed হবে না; সেক্ষেত্রে local embedding বা lexical সার্চ। নতুন backend-এর vector পুরোনো index-এর সাথে মেশানো যাবে না; `npm run index:build` দিয়ে নতুন versioned index লাগবে।
 
+৬৮ প্রশ্নের retrieval ফল `all` split থেকে এবং ৩০ প্রশ্নের RTX ফল ইতিমধ্যে design-এ ব্যবহৃত। এগুলো development baseline। Phase A-তে মূল নথি ও তার সব edition-কে এক group ধরে train, dev ও test-এর versioned manifest lock করব। Model, prompt ও threshold dev-এ বাছাই হবে। স্বাধীন test set কেবল release gate-এ চালাব এবং ভাষা ও নথি অনুসারে sample count, metric ও নথি-ভিত্তিক 95% confidence interval প্রকাশ করব।
+
 ### ৬.২ উত্তর
 
 | # | কাজ | কেন | Owner |
@@ -116,7 +120,9 @@ R2-এর (খ) পথে প্রশ্নটা বাইরে যায়�
 | A1 | GPU host-এ `eval/inference_compare.py` (#101) চালানো: baseline `qwen2.5:3b`-এর সাথে `qwen3.5:4b`, `qwen3.5:9b`, `gemma4:e4b`, `gemma4:12b` (shortlist: [AIBC readiness](../status/aibc-readiness.md)) আর Groq | কোন model কোন hardware-এ যথেষ্ট, সেটা না মেপে train করার সিদ্ধান্ত নেওয়া যায় না | Sojib, Mehedi (hardware) |
 | A2 | LLM ছাড়া extractive উত্তর (ধাপ ৩): প্রমাণের বাক্যগুলো reranker দিয়ে score করা। dev split-এ calibrate করা threshold-এর উপরে থাকলে উত্তর, নাহলে abstain। Reranker বহুভাষিক, তাই ইংরেজি প্রশ্নেও কাজ করবে | উত্তর হুবহু উদ্ধৃতি, তাই বানানো তথ্যের সুযোগ নেই। quota লাগে না, CPU-তেও চলে | Sojib |
 | A3 | একটা OpenAI-compatible adapter দিয়ে provider chain। Groq, OpenRouter, Gemini, Workers AI, vLLM আর Ollama সবাই এই ফরম্যাট বোঝে | একটা provider-এর quota শেষ হলেও উত্তর আসে | Sojib (adapter), Akram (egress test, readiness) |
-| A4 | Adapter-এ token `usage` রাখা, `Retry-After` মানা, প্রতিদিনের request budget রাখা | cost sheet আর quota-র হিসাব। #101 বলছে adapter এখন usage ফেরত দেয় না | Sojib, Mehedi |
+| A4 | Shared budget store-এ minute/day quota ও per-user fairness, usage accounting এবং bounded retry | একাধিক worker থেকেও একই quota প্রয়োগ হবে | Sojib, Mehedi |
+
+**Provider egress।** সব external inference ও embedding adapter একই boundary দিয়ে যাবে। সেখানে evidence classification ও query PII screening, provider/model allowlist, মোট সময়সীমা আর সংবেদনশীল লেখা বাদ দিয়ে telemetry প্রয়োগ হবে। Classification অনিশ্চিত হলে local path চলবে। 429, timeout, malformed response, সীমিত retry এবং private evidence বা PII প্রশ্ন outbound transport-এ না পৌঁছানোর tests পাস করার পরেই chain সক্রিয় হবে।
 
 **A2-এর গ্রহণ শর্ত:** রিভিউ করা set-এ ভুল আত্মবিশ্বাসী উত্তর ≤ 1% আর কোনো exception বাদ না পড়া। শর্ত না মিললে ধাপ ৩ বাছাই করা বাক্যগুলো "প্রাসঙ্গিক অংশ" হিসেবে দেখাবে, উত্তর হিসেবে নয়।
 
@@ -206,7 +212,9 @@ API যদি Oracle VM-এ থাকে, তবে Tailscale দিয়ে GP
 
 ## ৯. Free quota টিকিয়ে রাখা
 
-- প্রতিটা provider-এর জন্য প্রতিদিনের budget counter রাখা, আর সীমার আগেই থামা, যাতে ডেমো বা pilot-এর জন্য quota বাকি থাকে।
+- Provider ও model অনুযায়ী একই shared store-এ requests/minute, tokens/minute এবং daily quota atomically reserve করব। Per-user limit রাখব এবং ফল ফেরার পর measured token usage দিয়ে reservation মিলিয়ে নেব।
+- 429-এ `Retry-After` ও মোট সময়সীমা মেনে bounded retry হবে। ধারাবাহিক ব্যর্থতায় circuit breaker খুলবে, cooldown-এর পর একটি probe চলবে। ব্যর্থ হলে অনুমোদিত provider বা local path বেছে নেওয়া হবে।
+- External provider সক্রিয় করার আগে তারিখসহ policy matrix-এ terms, retention, region, data-use, request/token limits, অনুমোদিত model এবং account owner লিখে যাচাই করতে হবে। §৮.৩-এর সংখ্যা প্রাথমিক তথ্য হিসেবে ব্যবহৃত হবে।
 - ৬৮ প্রশ্নের eval run hosted free quota-তে চালানো হবে না। চলবে GPU মেশিনে, নাহলে কয়েক দিনে ভাগ করে। প্রতিদিন ১০০ request-এর সীমা সত্যি হলে একটা run-এই দিনের quota-র দুই-তৃতীয়াংশ শেষ হয়ে যাবে।
 - বাংলা লেখায় token বেশি খরচ হয় (প্রায় ৩ অক্ষরে ১ token)। তাই excerpt ছেঁটে পাঠানো আর ছোট extractive output রাখা।
 - **যা করা যাবে না:** quota এড়াতে একাধিক account বা key ঘুরিয়ে ব্যবহার করা (এটা terms ভঙ্গ), Render-কে ping দিয়ে জাগিয়ে রাখা, আর অপ্রকাশিত নথি কোনো free API-তে পাঠানো।
@@ -226,6 +234,7 @@ API যদি Oracle VM-এ থাকে, তবে Tailscale দিয়ে GP
 | ✱ S3 আর S5: keep-alive আর reranker-এর config | Akram, Sojib | warm p95 মাপা |
 | ✱ R1 আর R2: hosted ডেমোতে hybrid | Sojib, Akram | hosted-এ ইংরেজি recall ≥ 0.6 |
 | ✱ S7: ডেমোর প্রশ্ন আর Simplify আগে তৈরি ও রিভিউ | Sojib, Nafisha | ডেমোর প্রশ্নের উত্তর cache থেকে আসে |
+| স্বাধীন release test set স্থির করা | Sojib, Nafisha | নথি ও edition অনুযায়ী versioned split manifest |
 
 ### Phase B: router, cache আর extractive উত্তর (২১ ডিসেম্বর – ৩ জানুয়ারি)
 
@@ -251,6 +260,8 @@ API যদি Oracle VM-এ থাকে, তবে Tailscale দিয়ে GP
 | --- | --- | --- |
 | GPU path-সহ staging, latency আর quota monitoring | Mehedi, Akram | ব্যবহারকারীর দিক থেকে latency-র SLI |
 | অফিসার pilot-এ সময় আর প্রতি কাজের খরচ মাপা | Mehedi | roadmap §17-এর ফরম্যাটে report |
+
+**Phase শুরুর শর্ত।** Provider chain চালু করার আগে §৬.২-এর egress tests ও §৯-এর policy matrix অনুমোদিত হতে হবে। যেকোনো tuning-এর আগে legal data-use approval লাগবে। Officer pilot-এর আগে স্বাধীন release test, rollback rehearsal এবং §২-এর latency SLO পাস করতে হবে। দলের GPU-এর নামযুক্ত owner, health checks, patching, rollback, incident response, ACL, authenticated service access এবং key rotation-এর প্রমাণ staging handoff-এ থাকবে।
 
 ## ১১. ঝুঁকি
 
