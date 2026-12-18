@@ -1,18 +1,18 @@
 # Releases and container publishing
 
-Promote a tested milestone by merging a pull request from this repository's `dev`
-branch into `main`. Use a merge commit so the integration history stays visible.
+Promote a tested milestone from this repository's `dev` branch into `main`. A
+pull request with a merge commit keeps the integration history visible. A Git
+fast-forward keeps both branches on the same commit.
 
 1. CI checks the proposed merge: Python 3.11/3.13 lint and tests, real PostgreSQL
    migrations/retrieval/queue tests, Bengali/English OCR, ESLint, TypeScript, web
    regressions, production build/server tests, release automation tests, workflow
    syntax, Compose profiles and GPU configuration, and all four Docker targets.
-2. Merge the `dev` -> `main` PR after checks pass. CI runs again on the exact
-   committed `main` revision. Each main push gets its own CI concurrency group.
-3. `Release` handles that successful push CI completion. It requires a merged PR
-   with `dev` as the source and `main` as the destination in the same repository,
-   whose merge commit matches the tested SHA. Dev commits, feature PRs, direct main
-   pushes, failed CI, and manual CI dispatches do not create releases.
+2. Promote `dev` after checks pass. CI runs on the exact committed `main` revision.
+   Each main push gets its own CI concurrency group.
+3. `Release` handles that successful push CI completion. It verifies a merged
+   same-repository `dev` → `main` PR, a main fast-forward to a commit in `dev`
+   history, or a two-parent Git merge that brings new `dev` history into `main`.
 4. It reserves `v1`, `v2`, `v3`, etc. and creates a draft named `GovCopilot V1`,
    `GovCopilot V2`, etc. Git tags cannot contain spaces; the human release title can.
    Numbers increase from the largest existing `vN` tag. Atomic tag creation handles
@@ -82,7 +82,10 @@ merge SHA reuses its reserved tag and draft, rebuilds its images, and publishes 
 after every image succeeds. A published version is a no-op on rerun. Do not delete
 or move tags to repair publishing. If main CI itself failed, fix the issue through
 `dev` and promote again, or rerun the original push CI after fixing external issues.
-A manually dispatched CI run does not satisfy the release gate.
+If a promotion passed push CI but still needs to be published, open
+**Actions → Release → Run workflow** and select `main`. This checks the current
+main commit for a successful push CI run and applies the same promotion and
+version checks as the automatic run.
 
 Draft releases are found through the authenticated release list because GitHub's
 by-tag release endpoint only returns published releases. A draft remains editable

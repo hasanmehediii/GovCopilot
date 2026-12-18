@@ -24,15 +24,15 @@ async function commitNotes(github, repo, tag, sha) {
   let commits;
   let base;
   for (const candidate of previous) {
-    const { data } = await github.rest.repos.compareCommits({ ...repo,
-      base: candidate, head: sha, per_page: 100, page: 1 });
+    const { data } = await github.rest.repos.compareCommitsWithBasehead({ ...repo,
+      basehead: `${candidate}...${sha}`, per_page: 100, page: 1 });
     // Concurrent promotions can reserve numbers out of ancestry order.
     if (!["ahead", "identical"].includes(data.status)) continue;
     base = candidate;
     commits = [...data.commits];
     for (let page = 2; commits.length < data.total_commits; page++) {
-      const next = (await github.rest.repos.compareCommits({ ...repo,
-        base, head: sha, per_page: 100, page })).data.commits;
+      const next = (await github.rest.repos.compareCommitsWithBasehead({ ...repo,
+        basehead: `${base}...${sha}`, per_page: 100, page })).data.commits;
       if (!next.length) throw new Error("Incomplete commit history for release notes.");
       commits.push(...next);
     }
@@ -55,11 +55,40 @@ async function commitNotes(github, repo, tag, sha) {
 const needsNotes = (body) => !body?.trim() ||
   /^Preparing containers for dev -> main PR #\d+\.\n\nCommit: [0-9a-f]{40}$/.test(body.trim());
 
-async function prepare({ github, context, core }) {
-  const run = context.payload.workflow_run;
+async function isAncestor(github, repo, base, head) {
+  const { data } = await github.rest.repos.compareCommitsWithBasehead({
+    ...repo, basehead: `${base}...${head}`, per_page: 1,
+  });
+  return data.status === "ahead" || data.status === "identical";
+}
+
+async function isDevPromotion(github, repo, fullName, sha) {
+  const pulls = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit,
+    { ...repo, commit_sha: sha, per_page: 100 });
+  const mainMerges = pulls.filter((pr) => pr.merged_at && pr.merge_commit_sha === sha &&
+    pr.base.ref === "main" && pr.base.repo?.full_name === fullName);
+  if (mainMerges.length) {
+    return mainMerges.some((pr) => pr.head.ref === "dev" && pr.head.repo?.full_name === fullName);
+  }
+
+  // A CLI fast-forward leaves the exact main revision in dev's history.
+  if (await isAncestor(github, repo, sha, "dev")) return true;
+
+  // A two-parent CLI merge records the dev revision as its second parent.
+  const { data: { parents } } = await github.rest.repos.getCommit({ ...repo, ref: sha });
+  if (parents.length !== 2) return false;
+  const [previousMain, mergedDev] = parents;
+  return await isAncestor(github, repo, mergedDev.sha, "dev") &&
+    !(await isAncestor(github, repo, mergedDev.sha, previousMain.sha));
+}
+
+async function prepare({ github, context, core, run = context.payload.workflow_run }) {
   const fullName = `${context.repo.owner}/${context.repo.repo}`;
   core.setOutput("publish", "false");
-  // Defense in depth: no PR CI, fork, dev push, failure or manual CI run may release.
+  if (context.eventName === "workflow_dispatch" &&
+      (context.ref !== "refs/heads/main" || run?.head_sha !== context.sha)) {
+    throw new Error("Manual release requires push CI for the selected main commit.");
+  }
   if (run?.conclusion !== "success" || run.event !== "push" ||
       run.head_branch !== "main" || run.head_repository?.full_name !== fullName) {
     core.info("This CI run is not eligible for a release.");
@@ -67,13 +96,8 @@ async function prepare({ github, context, core }) {
   }
   const repo = context.repo;
   const sha = run.head_sha;
-  const pulls = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit,
-    { ...repo, commit_sha: sha, per_page: 100 });
-  const promotion = pulls.find((pr) => pr.merged_at && pr.merge_commit_sha === sha &&
-    pr.base.ref === "main" && pr.head.ref === "dev" &&
-    pr.head.repo?.full_name === fullName && pr.base.repo?.full_name === fullName);
-  if (!promotion) {
-    core.info("No merged same-repository dev -> main PR matches this exact commit.");
+  if (!(await isDevPromotion(github, repo, fullName, sha))) {
+    core.info("No dev promotion matches this main commit.");
     return;
   }
 
@@ -124,10 +148,11 @@ async function prepare({ github, context, core }) {
   }
   core.setOutput("tag", tag);
   core.setOutput("sha", sha);
+  core.setOutput("ci_url", run.html_url);
   core.setOutput("publish", "true");
 }
 
-async function publish({ github, context, core, tag, sha }) {
+async function publish({ github, context, core, tag, sha, ciUrl }) {
   if (!version(tag) || !/^[0-9a-f]{40}$/.test(sha)) throw new Error("Invalid release inputs.");
   const repo = context.repo;
   const ref = (await github.rest.git.getRef({ ...repo, ref: `tags/${tag}` })).data;
@@ -151,7 +176,7 @@ async function publish({ github, context, core, tag, sha }) {
     make_latest: newer ? "false" : "true",
     body: `${notes}\n\n### Container images (linux/amd64)\n\n${images.join("\n")}\n\n` +
       `Images also carry \`sha-${sha}\` tags, provenance and SBOM attestations.\n\n` +
-      `Commit: ${sha}\nCI: ${context.payload.workflow_run.html_url}` });
+      `Commit: ${sha}\nCI: ${ciUrl}` });
   core.info(`Published GovCopilot V${version(tag)} (${tag}).`);
 }
 

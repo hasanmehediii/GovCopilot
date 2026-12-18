@@ -7,44 +7,68 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 # Serialize retries of one merge without dropping other release merges.
 concurrency:
-  group: release-${{ github.event.workflow_run.head_sha }}
+  group: release-${{ github.event.workflow_run.head_sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
   prepare:
     if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: write
       pull-requests: read
     outputs:
       publish: ${{ steps.release.outputs.publish }}
       tag: ${{ steps.release.outputs.tag }}
       sha: ${{ steps.release.outputs.sha }}
+      ci_url: ${{ steps.release.outputs.ci_url }}
     steps:
-      # Only checked main code is executed; never download a PR artifact here.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          persist-credentials: false
-      - name: Verify dev to main merge and reserve the next version
-        id: release
+      - name: Find successful push CI for this main commit
+        if: github.event_name == 'workflow_dispatch'
+        id: ci
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              ...context.repo, workflow_id: 'ci.yml', branch: 'main', head_sha: context.sha,
+              event: 'push', status: 'success', per_page: 1,
+            });
+            const run = data.workflow_runs[0];
+            if (!run) throw new Error('This main commit has no successful push CI run.');
+            return {
+              conclusion: run.conclusion, event: run.event, head_branch: run.head_branch,
+              head_repository: { full_name: run.head_repository?.full_name },
+              head_sha: run.head_sha, html_url: run.html_url,
+            };
+      # Only checked main code is executed; never download a PR artifact here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - name: Verify dev promotion and reserve the next version
+        id: release
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          MANUAL_CI_RUN: ${{ steps.ci.outputs.result }}
+        with:
+          script: |
             const { prepare } = require('./scripts/ci/release.cjs');
-            await prepare({ github, context, core });
+            const run = process.env.MANUAL_CI_RUN ? JSON.parse(process.env.MANUAL_CI_RUN) : undefined;
+            await prepare({ github, context, core, run });
 
   containers:
     needs: prepare
@@ -73,7 +97,9 @@ jobs:
         env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
           RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+          RELEASE_CI_URL: ${{ needs.prepare.outputs.ci_url }}
         with:
           script: |
             const { publish } = require('./scripts/ci/release.cjs');
-            await publish({ github, context, core, tag: process.env.RELEASE_TAG, sha: process.env.RELEASE_SHA });
+            await publish({ github, context, core, tag: process.env.RELEASE_TAG,
+              sha: process.env.RELEASE_SHA, ciUrl: process.env.RELEASE_CI_URL });
