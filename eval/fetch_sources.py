@@ -1,6 +1,6 @@
 """Download the approved source PDFs listed in data/source_register.csv and verify SHA-256.
 
-Run from the repository root:  python eval/results/experiments/reextract/fetch_sources.py
+Run from the repository root:  python eval/fetch_sources.py
 Files go to data/raw/<local_filename>. A file whose hash does not match is deleted and reported.
 No GPU or model is needed.
 """
@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "data" / "source_register.csv"
 MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024  # 50 MB safeguard limit
 CHUNK_SIZE = 64 * 1024

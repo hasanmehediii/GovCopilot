@@ -1,6 +1,5 @@
 # Registered sources
 
-Owner: Akram. Allocation: [WORK_ALLOCATION.md](../../WORK_ALLOCATION.md), Akram item 1.
 
 The collector only reads registered sources. Each source ID resolves to:
 - its publisher;

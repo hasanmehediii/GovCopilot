@@ -280,11 +280,28 @@ test(`${mode} web boundary`, { timeout: delayMs + 90_000 }, async (t) => {
         assert.equal(result.status, 200);
         assert.match(result.headers["content-type"], /text\/html/);
         assert.ok(result.text.includes(`<title>${title}`));
-        for (const id of ["features", "architecture", "system-design", "resources"]) {
+        for (const id of ["features", "architecture", "system-design", "team", "resources"]) {
           assert.ok(result.text.includes(`id="${id}"`), `Missing ${id} section for ${locale}`);
         }
         assert.ok(result.text.includes(`<caption>${section}</caption>`));
         assert.ok(result.text.includes("services.mcp_server.server"));
+        assert.ok(result.text.includes("DU_Prompt&amp;Pray"));
+        const team = result.text.split('id="team"')[1].split("</section>")[0];
+        for (const [name, href] of [
+          ["Jubayer Ahmed Sojib", "https://portfolio-theta-weld-61.vercel.app"],
+          ["Md Akram Khan", "https://md-akram-khan.github.io/My-Portfolio/"],
+          ["Nafisha Akhter Tuli", "https://nafisha3588.github.io/"],
+          ["Mehedi Hasan", "https://hasanmehediii.github.io/"],
+          ["Farhan Bin Rabbani", "https://robbunny.github.io/"],
+        ]) {
+          assert.ok(team.includes(name) && team.includes('href="' + href + '"'), name);
+        }
+        for (const path of ["/team/team.jpg", "/team/logo.png"]) {
+          assert.ok(team.includes(encodeURIComponent(path)));
+          const image = await request(port, path);
+          assert.equal(image.status, 200);
+          assert.match(image.headers["content-type"], /^image\//);
+        }
         const header = /<header\b[^>]*>([\s\S]*?)<\/header>/.exec(result.text)?.[1];
         assert.ok(header?.includes('href="/docs"'), "Header documentation link must stay on the web origin");
         assert.ok(!header.includes("8000/docs"), "Swagger belongs in the developer reference section");

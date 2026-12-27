@@ -26,7 +26,6 @@ COPY data/source_registry.json ./data/source_registry.json
 # The amendment map is tested against the reviewed pages it quotes.
 COPY data/amendment_map.csv ./data/amendment_map.csv
 COPY data/reviewed ./data/reviewed
-COPY scripts/phase1_smoke.py ./scripts/phase1_smoke.py
 COPY docker-compose.yml .dockerignore ./
 USER app
 CMD ["python", "-m", "pytest", "-q"]

@@ -1,6 +1,5 @@
 # Audit events and checkpoint
 
-Owner: Akram. Allocation: [WORK_ALLOCATION.md](../../WORK_ALLOCATION.md), Akram item 4.
 
 ## Rules
 

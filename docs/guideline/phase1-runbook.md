@@ -1,8 +1,6 @@
 # Phase 1: retrieval, diagnostics এবং reproducible evaluation
 
-এটি implementation ও যাচাইয়ের runbook। [Production roadmap-এর Phase 1](../product/government-production-roadmap-bn.md) অনুযায়ী কাজ; সরকারি production approval নয়।
-
-## 1. কী পরিবর্তন হয়েছে
+## 1. অনুসন্ধান ও মূল্যায়ন
 
 - Runtime-এর চারটি পুরোনো answer status অপরিবর্তিত। Additive `diagnostic_codes`, `generation_attempts` ও `versions` পাওয়া যায়।
 - Empty evidence-এ generation চলে না; MCP/retrieval ব্যর্থ হলে HTTP 503 ও `retrieval_unavailable` পাওয়া যায়।
@@ -189,14 +187,9 @@ npm.cmd run eval:phase1:smoke -- --database-url sqlite:///data/local/phase1-benc
 
 ## 11. Staging থেকে rollout
 
-**Deployment hold:** [Independent review](../status/phase1-independent-review-2026-11-20.md)
-records failed acceptance gates and an exact-schema readiness hazard. Do not merge
-to deployment-connected `dev` until the comparison/reviews and staged compatibility
-rollout pass. Before `0005` reaches a shared database, deploy and verify an old-code
-compatibility release that explicitly accepts the verified `0004`/`0005` schemas;
-the original `0004` code is not a safe rollback target after migration.
+Before upgrading a shared database, test the migration and rollback against a disposable copy. Verify that the deployed services support the target schema.
 
-1. Backup নিয়ে staging database-এ `npm.cmd run db:migrate` চালান; নতুন head `0005`। Migration নতুন versioned-index tables যোগ করে; পুরোনো document chunks/vectors সংরক্ষণ করে।
+1. Backup নিয়ে staging database-এ `npm.cmd run db:migrate` চালান; বর্তমান migration head যাচাই করুন। Migration নতুন versioned-index tables যোগ করে; পুরোনো document chunks/vectors সংরক্ষণ করে।
 2. একই release-এর API ও MCP deploy করুন। প্রথম rollout-এ `ENABLE_EMBEDDINGS=false`, `ENABLE_RERANKER=false`, `ANSWER_REPAIR_ENABLED=false` রাখুন। Live Neon-এ migration এই implementation session-এ চালানো হয়নি।
 3. `/api/health`, documents/PDF, একটি grounded answer ও no-evidence abstention পরীক্ষা করুন। পুরোনো schema-তে নতুন release ready দেখাবে না।
 4. আলাদা resource-এ pinned model provision, index build এবং approved comparison শেষ করে operator explicit activation করবেন। API/MCP-এর embedding profile একই হতে হবে। Candidate enable করলেই model download বা default promotion হয় না।

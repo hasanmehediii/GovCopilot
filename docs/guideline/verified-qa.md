@@ -1,10 +1,6 @@
 # যাচাইযোগ্য Q&A: টিমের চালানোর নির্দেশনা
 
-Updated: 2026-11-04 (Asia/Dhaka).
-Implementation branch: `feat/verified-qa-workspace`.
-
-এই milestone-এ existing MCP server-এর ওপর document-scoped Q&A, source viewer,
-readiness check এবং evaluation runner যোগ হয়েছে। সরকারি নথির মানব review ও বাস্তব
+সরকারি নথির মানব review ও বাস্তব
 উত্তরের মান যাচাই আলাদা কাজ; কোনো নথি স্বয়ংক্রিয়ভাবে approve করা হয়নি।
 
 ## ১. Corpus-এর অবস্থা দেখো
@@ -112,8 +108,4 @@ run থেকে abstention accuracy দাবি করা হয় না। খ
 exit `2`; সম্পূর্ণ report-এ operational/citation failure থাকলে exit `1`। কম recall
 কিন্তু operational failure না থাকলে command `0` দিতে পারে—এটি quality acceptance নয়।
 
-## এরপরের কাজ
-
-প্রথমে approved বাস্তব corpus ও golden labels দিয়ে ফল মাপো। তারপর background
-acquisition, conditional update check, authenticated review UI এবং bounded agentic
-retrieval যোগ করা যাবে। বর্তমান fixed search → answer flow বজায় আছে।
+[ভবিষ্যৎ পরিকল্পনা](../future-directions.md)

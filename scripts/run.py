@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Start the whole GovCopilot stack with one command.
 
-    python run.py              # setup if needed, database, Ollama, API, MCP, web, worker
-    python run.py --help       # options
+    python scripts/run.py              # setup if needed, database, Ollama, API, MCP, web, worker
+    python scripts/run.py --help       # options
 
 What it does, in order:
   1. Checks Node.js/npm, uv and (optionally) Docker.
@@ -34,7 +34,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = platform.system() == "Windows"
 PORTS = {"web": 3000, "mcp": 3001, "api": 8000}
 DOCKER_PATHS = [

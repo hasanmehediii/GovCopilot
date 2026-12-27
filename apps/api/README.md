@@ -14,5 +14,4 @@ Dependencies and lockfile are centralized in root `pyproject.toml` and `uv.lock`
 The shared `services` package is installed alongside `app` in the root virtualenv.
 Alembic: `npm run db:migrate`. Tests: `npm test`.
 
-API core, routers, schemas, and a LangGraph Q&A graph are implemented. JWT/RBAC,
-RTI approval workflows, and summarization remain pending. See [API notes](../../docs/api.md).
+See the [API design](../../docs/api.md) for Q&A, section explanations, access control, source management and version review.

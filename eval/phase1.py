@@ -119,7 +119,7 @@ def code_version() -> dict:
         *RUNTIME_PATHS,
         "eval/run.py",
         "eval/phase1.py",
-        "scripts/phase1_smoke.py",
+        "eval/phase1_smoke.py",
     ]
     hashes = {
         path: digest_text((ROOT / path).read_text(encoding="utf-8")) for path in paths

@@ -1,6 +1,6 @@
-# Development architecture
+# GovCopilot architecture
 
-The folder layout follows section 5 of [the system design](GovCopilot_System_Design.md).
+The [system design](GovCopilot_System_Design.md) describes the service boundaries and versioned storage.
 
 ```mermaid
 flowchart LR
@@ -11,8 +11,9 @@ flowchart LR
     MCP --> RAG[Hybrid retrieval]
     RAG --> DB[(PostgreSQL + pgvector)]
     RAG --> Emb[Ollama embeddings]
-    Graph --> Gen[Local generation + citation validation]
+    Graph --> Gen[Generation + citation validation]
     Gen --> Ollama[Ollama :11434]
+    Gen --> Groq[Optional hosted provider]
     MCP --> PII[Regex PII preview]
     MCP --> Audit[Metadata hash chain]
     Audit --> DB
@@ -22,8 +23,7 @@ flowchart LR
 
 The development fallback uses SQLite, lexical token overlap, and optional cosine
 similarity for small corpora. PostgreSQL uses indexed full-text search and pgvector;
-RRF combines dense and lexical rankings. Queries do not bypass MCP. The gateway
-only touches the database for health checks. Indexed document/page metadata comes
+RRF combines dense and lexical rankings. Queries do not bypass MCP. The gateway also handles session checks, document grants and version review. Indexed document/page metadata comes
 through MCP; the API verifies a shared local PDF against that indexed hash before
 serving it. Ingestion is an offline CLI.
 
@@ -31,8 +31,7 @@ serving it. Ingestion is an offline CLI.
 models so API, MCP, and ingestion load the same environment and schema.
 Alembic migrations live in `apps/api/alembic`. No startup code recreates tables.
 
-The baseline exposes only implemented tools. RTI approval graphs, summarization,
-legal heading alignment and production authorization remain future work. Optional
+The [access contract](guideline/access-contract.md) covers sessions and document permissions. Optional
 local OCR exports run in the tools container; complete reviewed artifacts can be
 indexed when their pinned hashes and PDF page coverage match. Human review remains required.
 Redis is optional; the acquisition worker uses a durable SQL queue and a shared data lock.
@@ -53,5 +52,5 @@ See the [verified Q&A runbook](guideline/verified-qa.md).
 Opt-in acquisition requests go API → MCP → SQL queue. A separate collector worker
 performs network/extraction/OCR work outside request handlers and records job stages.
 The supported collector CLI and worker share an OS lock to serialize candidate CSV
-writes. Output stays pending human review; indexing is still an explicit operator step.
+writes. Output stays pending human review. Publishing a version and activating a dense index are separate decisions.
 See the [acquisition runbook](guideline/acquisition-jobs.md).

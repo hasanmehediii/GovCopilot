@@ -11,7 +11,8 @@ from services.common.config import get_settings
 
 async def main():
     async with httpx.AsyncClient(timeout=40) as client:
-        for route in ["/dashboard", "/ask", "/rti", "/simplify", "/audit", "/admin", "/login"]:
+        routes = ["/docs", "/dashboard", "/ask", "/rti", "/simplify", "/audit", "/admin", "/login"]
+        for route in routes:
             response = await client.get("http://127.0.0.1:3000" + route)
             response.raise_for_status()
         health = await client.get("http://127.0.0.1:3000/api/health")

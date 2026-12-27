@@ -16,8 +16,7 @@ environment when the browser reaches Swagger at a different address. It defaults
 to the web container using the browser-facing URL.
 
 Routes: `/dashboard`, `/docs`, `/ask`, `/sources`, `/rti`, `/simplify`, `/audit`, `/admin`, `/login`.
-The login and simplify routes describe pending implementation. No fake auth or
-approval workflow is presented.
+The login page supports session authentication. The simplify page introduces the section explanation workflow.
 
 `/docs` is the Bangla/English project guide, linked from the main navigation and
 dashboard. It covers the problem, feature status, usage walkthrough, interactive
@@ -49,7 +48,7 @@ optional valid port. On Vercel it additionally accepts the exact deployment,
 branch and production domains supplied by Vercel's system environment variables.
 Additional custom domains can be listed in `WEB_ALLOWED_HOSTS` (comma-separated
 hostnames without schemes or ports). Forwarded headers cannot add trusted hosts.
-Authentication and backend authorization remain unimplemented.
+The API enforces role and document permissions when `AUTH_MODE=required`.
 
 `proxy.ts` checks every path, including API rewrites and assets, before routing.
 Pages receive a fresh nonce CSP for Next hydration, self-hosted fonts/styles and
@@ -109,6 +108,3 @@ locale's `open`, `viewer`, `savedPdf`, and `close` labels. The check exercises o
 same-page reopening without refetch, Escape, closing and trigger focus return.
 It requires an actual browser and is separate from the Node/CI unit suite; no new
 browser-testing dependencies are installed. A failing assertion must be reported.
-
-Farhan's initial and post-change `/ask` and `/sources` checklists are in
-`docs/status/farhan-frontend-verification-2026-11-06.md` at the repository root.

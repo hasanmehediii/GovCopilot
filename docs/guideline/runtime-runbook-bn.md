@@ -1,8 +1,5 @@
 # Runtime, recovery ও restore runbook
 
-হালনাগাদ: ৯ নভেম্বর ২০২৬ (Asia/Dhaka)। Owner: Akram। যাচাইয়ের প্রমাণ:
-[runtime ও operations record](../status/akram-runtime-ops-2026-11-09.md)।
-
 এই runbook অন্য সদস্য নিজে চালানোর জন্য। Windows PowerShell-এ `npm` নয়, `npm.cmd` লেখো।
 প্রথমবার setup-এর বিস্তারিত: [backend setup checklist](backend-setup-checklist.md)।
 
@@ -42,7 +39,7 @@ npm.cmd run corpus:status                                   # ready: true হত
 
 | যাচাই | Native | Docker |
 | --- | --- | --- |
-| চালু করা | `python run.py` (অথবা `npm.cmd run dev`) | `docker compose --profile app up --build -d` |
+| চালু করা | `python scripts/run.py` (অথবা `npm.cmd run dev`) | `docker compose --profile app up --build -d` |
 | Migration | `npm.cmd run db:migrate` | `migrate` service নিজে চালায়; `docker compose --profile app ps -a migrate` → `Exited (0)` |
 | Corpus | `npm.cmd run corpus:status` | `docker compose --profile app exec api python -m services.ingestion.readiness` |
 | Health | `http://127.0.0.1:8000/api/health` | একই URL |

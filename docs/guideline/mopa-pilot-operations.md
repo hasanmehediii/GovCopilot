@@ -1,6 +1,6 @@
 # MoPA pilot staging and recovery
 
-Mehedi owns this procedure under [Work allocation](../../WORK_ALLOCATION.md). Use the [pilot evidence record](../status/mehedi-mopa-pilot-2026-11-29.md) for the build, refresh, recovery, officer sessions and demonstration results.
+Use this procedure to stage a release, review source changes and verify recovery.
 
 ## 1. Stage one build
 

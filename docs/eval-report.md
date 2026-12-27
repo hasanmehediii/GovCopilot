@@ -74,7 +74,7 @@ contains errors such as `ঘ্লাতক` for স্নাতক and `৩ ত
 copy these errors to the user. This needs the OCR text review (Nafisha's task) before
 answers are shown to officers.
 
-## Changes on the fix branch
+## Changes to citation checks
 
 All in `services/rag/`, covered by `apps/api/tests/test_answer_guardrails.py`. The API
 contract (fields and the four statuses) is unchanged.
@@ -118,6 +118,6 @@ model, measured on held-out questions, not prompt tuning against these 30.
 1. Nafisha cross-checks the golden labels and confirms the OCR review. Add questions for
    MOPA-002 and a separate held-out set.
 2. Human review of the 8 `grounded` answers against `expected_points`.
-3. Compare a stronger answer model from the [shortlist](status/aibc-readiness.md) on the
+3. Compare a stronger answer model from the [model candidates](../eval/datasets/phase1-v3/model-candidates.json) on the
    same corpus lock, then confirm on the held-out set.
 4. Investigate the one retrieval miss (QA-CAB-008-03, page 6).

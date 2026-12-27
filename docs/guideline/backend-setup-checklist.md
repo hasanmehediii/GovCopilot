@@ -35,7 +35,7 @@ Database schema বদলালে (নতুন branch pull করার পর
         `docker compose exec db pg_dump -U govcopilot -f /tmp/backup.sql govcopilot`, তারপর
         `docker compose cp db:/tmp/backup.sql .\backup.sql`
 - [ ] `npm.cmd run db:migrate`
-- [ ] যাচাই: `node scripts/python.mjs -m alembic -c apps/api/alembic.ini current` →
+- [ ] যাচাই: `node services/ops/python.mjs -m alembic -c apps/api/alembic.ini current` →
       সর্বশেষ revision-এর পাশে `(head)` দেখাবে। বর্তমানে `0004 (head)`। Database head-এ না থাকলে
       `/api/health`-এ database `migration_required` দেখায় ([#60](https://github.com/hasanmehediii/GovCopilot/issues/60))।
 - [ ] Docker-এ `migrate` service API/MCP/worker-এর আগে নিজে থেকে চলে; যাচাই:
@@ -112,7 +112,7 @@ Worker-এর আচরণ (PR #10 থেকে):
 | Feature বন্ধ | Service mode exit 0 দিয়ে একবার থামে; `--once` exit 2 |
 | Crash-এর সময় চলমান job | পরের claim-এ recover হয়; attempts শেষ হলে `failed` / `worker_interrupted` |
 
-## ৫. PR দেওয়ার আগে যাচাই
+## ৫. যাচাই
 
 - [ ] `npm.cmd test` (native)
 - [ ] `npm.cmd run lint` এবং frontend বদলালে `npm.cmd run typecheck` ও `npm.cmd run build`
@@ -177,7 +177,4 @@ Audit log বদলানো বা মোছা হয়েছে, অথব�
 **Worker container `Exited (0)`।** Feature বন্ধ; log-এ
 `Worker unavailable: acquisition_disabled` থাকবে। `.env` ঠিক করে আবার `up -d` দাও।
 
-## এখনো নেই
-
-Authentication/permission, monitoring/alerting, automatic backup/restore এবং
-production deployment। এগুলো backlog-এ আছে ([roadmap](../status/roadmap.md))।
+সম্পর্কিত নথি: [প্রবেশাধিকার](access-contract.md), [পুনরুদ্ধার](runtime-runbook-bn.md) ও [ভবিষ্যৎ পরিকল্পনা](../future-directions.md)।

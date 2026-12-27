@@ -132,10 +132,15 @@
 .roadmap li:not(:last-child)::before { content: ""; position: absolute; left: 18px; top: 38px; bottom: 0; width: 1px; background: #cbdccc; }
 .milestone { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 38px; height: 38px; border: 1px solid #bed7c4; border-radius: 50%; background: #edf5e8; color: #428154; font-size: .8rem; font-weight: 600; }
 .roadmap h3 { margin: 7px 0; }
+.teamHeading { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
+.teamHeading img { width: 84px; border-radius: 16px; }
+.teamHeading .sectionHeading { margin: 0; }
+.teamPhoto { max-width: 760px; margin: 0 auto 16px; }
+.teamPhoto img { width: 100%; height: auto; border-radius: 18px; }
+.teamPhoto figcaption { margin-top: 12px; font-size: .8rem; text-align: center; color: var(--docs-muted); }
 .team { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
-.team article { padding: 20px; border: 1px solid #dfe7db; border-radius: 13px; background: #fff; }
-.avatar { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-bottom: 16px; border-radius: 50%; background: #edf3e6; color: #467843; font-size: .8rem; font-weight: 600; }
-.team p { margin-top: 6px; font-size: .73rem; line-height: 1.9; color: var(--docs-muted); }
+.team li { display: flex; flex-direction: column; padding: 20px; border: 1px solid #dfe7db; border-radius: 13px; background: #fff; }
+.team p { margin-top: 6px; font-size: .78rem; line-height: 1.8; color: var(--docs-muted); }
 .faqs { border: 1px solid #dce5da; border-radius: 14px; overflow: hidden; background: #fff; }
 .faqs details+details { border-top: 1px solid #e5ebe0; }
 .faqs summary,.operator>summary { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 20px 23px; cursor: pointer; font-size: .85rem; line-height: 1.8; font-weight: 600; list-style: none; }
@@ -191,7 +196,9 @@
   .section { padding-top: 43px; }
   .architecture { padding: 15px; }
   .flowDetail { padding: 18px; }
-  .team article { padding: 16px; }
+  .team { grid-template-columns: 1fr; }
+  .team li { padding: 16px; }
+  .teamHeading img { width: 64px; height: 64px; }
   .closing { padding: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {

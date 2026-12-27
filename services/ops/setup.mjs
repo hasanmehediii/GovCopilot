@@ -4,7 +4,7 @@ import { chmodSync, copyFileSync, existsSync, readFileSync, writeFileSync } from
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 process.chdir(root);
 process.env.UV_CACHE_DIR ??= path.join(root, ".cache/uv");
 process.env.UV_PYTHON_INSTALL_DIR ??= path.join(root, ".python");
@@ -40,5 +40,5 @@ if (generated.length) {
 // .env holds the database and Redis passwords: owner-only on Linux/macOS (no effect on Windows).
 chmodSync(".env", 0o600);
 run("uv", ["sync", "--locked", "--python", "3.11"]);
-run(process.execPath, ["scripts/python.mjs", "-m", "alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"]);
+run(process.execPath, ["services/ops/python.mjs", "-m", "alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"]);
 console.log("Setup complete. Run npm run dev. Optional infrastructure: npm run infra:up.");

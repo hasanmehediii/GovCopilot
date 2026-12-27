@@ -146,7 +146,7 @@ async def check_demo(root: Path, web_url: str, transport=None) -> dict:
         "technical_ready": all(check["passed"] for check in checks),
         "human_acceptance": "pending_separate_review",
         "checks": checks,
-        "next_step": "Follow docs/demo-script.md and docs/product/user-validation-bn.md; "
+        "next_step": "Review the cited pages and record officer feedback. "
         "a passing preflight is not answer correctness or user acceptance.",
     }
 

@@ -1,8 +1,4 @@
-# Simplify contract (v1, draft for agreement)
-
-Owner: Sojib. Status: **draft v1, 12 Dec 2026; backend implemented**. Akram and Rabbani need to agree it before the web app depends on it.
-Consumers: Rabbani ("Explain this section" in the Ask workspace and source viewer), Akram (access, MCP scope, audit), Nafisha (review of the explanations).
-Allocation: `WORK_ALLOCATION.md`, Sojib item 3.
+# Section explanations
 
 Simplify explains one numbered section of one document version in plain Bangla or English. Each statement quotes the section verbatim and gives its page. When the model is slow, unavailable or produces output that fails a check, the response still contains the section's own text, so the officer can keep reading.
 
@@ -93,11 +89,3 @@ The review route returns `ExplanationInfo` only: `id`, `revision`, `review_statu
 | 404 | `explanation_not_found` | Keep the original section and request a fresh explanation |
 | 409 | `explanation_not_draft` | Stop repeated review attempts; refresh the explanation |
 | 403 | `forbidden` | Show a permission error; do not claim review succeeded |
-
-These review errors are implemented in the API. This clarification does not change backend policy or claim team/staging acceptance of the draft contract.
-
-## 7. Not yet done
-
-- Measured quality and timing on real models: local Ollama versus Groq, warm and cold. This is Sojib item 4.
-- A screen where a reviewer edits statements before approving. Today a reviewer can only approve or reject the model's draft.
-- Pre-generated reviewed explanations for the pilot sections, using Nafisha's [approved examples](../status/simplify_side_by_side_examples.md).

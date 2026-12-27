@@ -1,9 +1,6 @@
 # API request, response and error examples
 
-Updated: 2026-11-05 (Asia/Dhaka). Owner: Akram (backend). For: frontend work (`apps/web`).
-
-Every example below is a **real response** captured on branch `fix/acquisition-review`
-(based on `dev` `d9390de` plus PR #10). The API and MCP server ran against a temporary
+These examples use a synthetic corpus. The API and MCP server ran against a temporary
 SQLite database with one **synthetic** two-page PDF (`SYN-001`, `example.gov.bd` URLs,
 not an official document). Embeddings were off and Ollama was not running. Long hashes
 and IDs are shortened with `…`. Shapes marked *from code* could not be produced without
@@ -11,8 +8,7 @@ a local model or a running worker; they come from `services/common/contracts.py`
 `services/rag/generator.py` and `services/ingestion/worker.py`.
 
 [`docs/api.md`](../api.md) lists every endpoint. The live OpenAPI schema is at
-http://127.0.0.1:8000/docs. Before changing any request or response shape, backend (Akram),
-AI (Sojib) and frontend (Farhan) agree on updated examples here first.
+http://127.0.0.1:8000/docs. See the [access contract](access-contract.md) for roles and session requirements.
 
 ## Conventions
 
@@ -482,11 +478,3 @@ Download:
 ```
 
 A downloaded PDF is never approved or indexed automatically.
-
-## Differences from `apps/web/lib/api.ts`
-
-The current TypeScript types still work; these fields exist in responses but not in the types:
-
-- `Health.dependencies[*]`: `reachable`, `configuration`, `embedding_enabled`.
-- `SourceDocument`: `embedding_model`.
-- No acquisition job type is in `lib/api.ts`; `acquisition-workspace.tsx` defines its own.

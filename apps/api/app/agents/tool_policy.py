@@ -1,12 +1,12 @@
 """Which MCP tools the Q&A workflow may call.
 
-DRAFT for agreement with the AI/retrieval owner; see docs/guideline/backend-contract.md.
+See docs/guideline/backend-contract.md.
 Every MCP tool must appear in exactly one group so new tools are classified on purpose.
 """
 
 from app.services.mcp_client import call_tool
 
-# Read-only evidence tools. Matches the allowlist in docs/guideline/agent-design.md.
+# Read-only evidence tools. Matches the allowlist in docs/guideline/backend-contract.md.
 QA_TOOLS = frozenset({"search_laws", "get_passage", "list_documents"})
 
 # Called by API routes on a user's direct request (document viewer, PII preview).

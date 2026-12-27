@@ -109,7 +109,7 @@ jobs:
       - run: npm run typecheck --workspace @govcopilot/web
       - run: npm run test --workspace @govcopilot/web
       - name: Test release eligibility, numbering and retries
-        run: node --test scripts/ci/release.test.cjs
+        run: node --test .github/ci/release.test.cjs
       # This suite builds Next.js with its isolated upstream URL, then starts production.
       - name: Production build and web server regressions
         run: npm run test:server --workspace @govcopilot/web

@@ -1,7 +1,7 @@
 import pytest
 from pydantic import SecretStr
 
-from scripts.phase1_smoke import provider_environment, validate_isolated_database
+from eval.phase1_smoke import provider_environment, validate_isolated_database
 from services.common.config import get_settings
 
 
@@ -32,7 +32,7 @@ def test_smoke_rejects_application_database_even_if_it_is_sqlite(tmp_path):
 def test_windows_cleanup_targets_only_the_owned_process_tree(monkeypatch):
     from unittest.mock import Mock
 
-    import scripts.phase1_smoke as smoke
+    import eval.phase1_smoke as smoke
 
     process = Mock(pid=123)
     process.poll.return_value = None

@@ -1,12 +1,6 @@
 # Identity and access contract (v1)
 
-Owner: Akram. Status: **contract v1, 27 Nov 2026; backend implemented behind `AUTH_MODE`** (#80).
-Consumers: Mehedi (login and citation UI), Farhan (case API and review screens).
-Allocation: [team work allocation](../../team-work-allocation-bn.md), Akram, days 1–2.
-
-The backend enforces this contract when `AUTH_MODE=required`. The default stays `off`, which
-keeps the pre-login behaviour, until the login UI is ready. Then staging and shared
-deployments switch to `required` (§11). UI work can use the fixtures below now.
+The backend enforces role and document permissions when `AUTH_MODE=required`. Local development defaults to `off`. The web app supports login, logout and session recovery.
 
 ## 1. Data flow and enforcement points
 

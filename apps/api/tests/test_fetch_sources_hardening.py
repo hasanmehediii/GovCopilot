@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from eval.results.experiments.reextract.fetch_sources import safe_local_path
+from eval.fetch_sources import safe_local_path
 
 
 def test_safe_local_path_valid(tmp_path: Path):

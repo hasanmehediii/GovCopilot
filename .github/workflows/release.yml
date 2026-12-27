@@ -66,7 +66,7 @@ jobs:
           MANUAL_CI_RUN: ${{ steps.ci.outputs.result }}
         with:
           script: |
-            const { prepare } = require('./scripts/ci/release.cjs');
+            const { prepare } = require('./.github/ci/release.cjs');
             const run = process.env.MANUAL_CI_RUN ? JSON.parse(process.env.MANUAL_CI_RUN) : undefined;
             await prepare({ github, context, core, run });
 
@@ -100,6 +100,6 @@ jobs:
           RELEASE_CI_URL: ${{ needs.prepare.outputs.ci_url }}
         with:
           script: |
-            const { publish } = require('./scripts/ci/release.cjs');
+            const { publish } = require('./.github/ci/release.cjs');
             await publish({ github, context, core, tag: process.env.RELEASE_TAG,
               sha: process.env.RELEASE_SHA, ciUrl: process.env.RELEASE_CI_URL });

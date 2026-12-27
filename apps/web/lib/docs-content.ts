@@ -15,17 +15,40 @@ export type DocsContent = {
   runtime: { label: string; title: string; intro: string; note: string };
   business: { label: string; title: string; intro: string; hypothesis: string; customerTitle: string; customer: string; revenueTitle: string; offerings: { title: string; detail: string }[]; costTitle: string; costs: string; pilotTitle: string; kpis: string[]; caveat: string };
   roadmap: { label: string; title: string; intro: string; stages: { title: string; status: string; detail: string }[] };
-  team: { label: string; title: string; members: { name: string; role: string }[] };
+  team: { label: string; caption: string; portfolio: string };
   resources: { label: string; title: string; intro: string; operatorTitle: string; operatorIntro: string; commandLabel: string; checksLabel: string; copy: string; copied: string; copyFailed: string; referencesTitle: string; apiReference: string; faqs: { question: string; answer: string }[] };
   closing: { title: string; body: string; action: string; back: string };
 };
+
+export const teamMembers = [
+  {
+    name: "Jubayer Ahmed Sojib", portfolio: "https://portfolio-theta-weld-61.vercel.app",
+    role: { en: "Retrieval, local AI and evaluation", bn: "তথ্য অনুসন্ধান, লোকাল এআই ও মূল্যায়ন" },
+  },
+  {
+    name: "Md Akram Khan", portfolio: "https://md-akram-khan.github.io/My-Portfolio/",
+    role: { en: "Backend, runtime and acquisition worker", bn: "ব্যাকএন্ড, রানটাইম ও নথি সংগ্রহ" },
+  },
+  {
+    name: "Nafisha Akhter Tuli", portfolio: "https://nafisha3588.github.io/",
+    role: { en: "Official corpus, OCR and source review", bn: "সরকারি নথি, ওসিআর ও উৎস পর্যালোচনা" },
+  },
+  {
+    name: "Mehedi Hasan", portfolio: "https://hasanmehediii.github.io/",
+    role: { en: "Product, pilot scope and officer validation", bn: "পণ্য পরিকল্পনা, পাইলট ও কর্মকর্তাদের ব্যবহার যাচাই" },
+  },
+  {
+    name: "Farhan Bin Rabbani", portfolio: "https://robbunny.github.io/",
+    role: { en: "Frontend and evidence viewer", bn: "ফ্রন্টএন্ড ও মূল নথি দেখার সুবিধা" },
+  },
+];
 
 const en: DocsContent = {
   meta: { title: "Project documentation", description: "Explore GovCopilot's system design, architecture, features, deployment, usage, evaluation and roadmap." },
   hero: {
     eyebrow: "THE GOVCOPILOT PROJECT GUIDE", title: "Policy answers.\nEvidence you can inspect.",
     intro: "A closer look at Dhara: what we are building, how the AI works, and how a Bangladesh public servant can use it.",
-    status: "PolicyLens v0.1 · Development prototype", primary: "Try PolicyLens", secondary: "Explore the architecture",
+    status: "PolicyLens v0.1", primary: "Try PolicyLens", secondary: "Explore the architecture",
     promise: "One question. A traceable path to its source.",
     points: ["Ask in Bangla or English", "Inspect exact quotations and page references", "Open the original PDF and make your own decision"],
   },
@@ -49,9 +72,11 @@ const en: DocsContent = {
       { id: "qa", title: "PolicyLens", status: "implemented", description: "Document-scoped Bangla/English Q&A, exact quotes, page citations, trace IDs and an original-PDF viewer.", href: "/ask", action: "Ask a policy question" },
       { id: "sources", title: "Official source collection", status: "implemented", description: "Bounded discovery and linked-PDF downloads through durable SQL jobs. Human review gates approval and indexing.", href: "/sources", action: "Open source collection" },
       { id: "ocr", title: "PDF extraction and Bangla OCR", status: "implemented", description: "Page-preserving text extraction, Bengali/English OCR, quality warnings and hash-pinned artifacts. Operators review text before ingestion." },
+      { id: "simplify", title: "Section explanations", status: "implemented", description: "Open a numbered section in the Ask workspace for a plain-language explanation with quotes and page references.", href: "/ask", action: "Explore a section" },
+      { id: "access", title: "Document access", status: "implemented", description: "Session login, role checks and document grants are available with AUTH_MODE=required." },
       { id: "pii", title: "PII masking", status: "preview", description: "Pattern-based masking of email, BD phone and identity-number candidates in synthetic text. Full secure PDF redaction and RTI case handling are planned.", href: "/rti", action: "Try the text preview" },
       { id: "audit", title: "Audit-chain verification", status: "preview", description: "Metadata-only audit records, a hash chain and a separate local anchor support development integrity checks. Production audit guarantees remain unestablished.", href: "/audit", action: "Inspect the audit tools" },
-      { id: "future", title: "Summaries and approval workflows", status: "planned", description: "Cited summaries, PolicyDiff, ActionDesk review/approval and full RTI workflows are future work. Authentication and resource permissions are also pending." },
+      { id: "future", title: "Summaries and approval workflows", status: "planned", description: "Cited summaries, PolicyDiff, ActionDesk review/approval and full RTI workflows are future work." },
     ],
   },
   usage: {
@@ -110,7 +135,7 @@ const en: DocsContent = {
       { name: "Ollama", runtime: "Upstream Ollama image", responsibility: "Local Qwen2.5 generation and optional BGE-M3 embeddings." },
       { name: "Redis", runtime: "Upstream Redis image · optional", responsibility: "Optional connectivity diagnostic; the acquisition queue is stored in SQL." },
     ],
-    deployment: "Docker Compose runs these services separately using three GovCopilot images and upstream infrastructure images. API/MCP share the intended database and source snapshots. PDFs and the separate audit anchor need persistent storage. Authentication, remote-host policy and hosted AI adapters remain work required for a public cloud deployment.",
+    deployment: "Docker Compose runs these services separately using three GovCopilot images and upstream infrastructure images. API/MCP share the intended database and source snapshots. PDFs and the separate audit anchor need persistent storage. Shared deployments require an access policy, host restrictions and persistent storage.",
   },
   evidence: {
     label: "05 / TRUST AND EVIDENCE", title: "Measured results, with their limits.",
@@ -145,14 +170,11 @@ const en: DocsContent = {
     label: "08 / WHAT COMES NEXT", title: "A pilot before a wider rollout.", intro: "The order follows the current project priorities. These are milestones, not promised delivery dates.",
     stages: [
       { title: "Validate the PolicyLens pilot", status: "Current priority", detail: "Restore and verify the intended corpus/runtime, run pinned evaluation, review claims independently and complete task sessions with at least two relevant officers." },
-      { title: "Prepare shared office use", status: "Planned", detail: "Add identity and resource permissions, cited summaries, HTTPS, monitoring and backup/restore checks. Compare stronger answer models and evaluate clause-aware retrieval." },
+      { title: "Prepare shared office use", status: "Planned", detail: "Test document permissions and add cited summaries, HTTPS, monitoring and backup/restore checks. Compare stronger answer models and evaluate clause-aware retrieval." },
       { title: "Expand policy workflows", status: "Future scope", detail: "Evaluate PolicyDiff, durable ActionDesk review/approval, more official source adapters, and full RTI with secure PDF redaction." },
     ],
   },
-  team: { label: "09 / THE TEAM", title: "Clear owners for the next milestone.", members: [
-    { name: "Mehedi", role: "Product, pilot scope and officer validation" }, { name: "Nafisha", role: "Official corpus, OCR and source review" },
-    { name: "Sojib", role: "Retrieval, local AI and evaluation" }, { name: "Akram", role: "Backend, runtime and acquisition worker" }, { name: "Farhan", role: "Frontend and evidence-viewer usability" },
-  ] },
+  team: { label: "The team behind GovCopilot", caption: "From left to right", portfolio: "Portfolio" },
   resources: {
     label: "10 / PRACTICAL DETAILS", title: "Questions, setup and references.", intro: "The guide stays available even when the local model or backend is offline.",
     operatorTitle: "Local operator quick reference", operatorIntro: "After installing the repository dependencies, provisioning models/services and configuring the environment, start the app. Review and ingest approved sources separately. See README.md for the complete setup.",
@@ -161,8 +183,8 @@ const en: DocsContent = {
       { question: "Does the AI decide what is legally allowed?", answer: "No. GovCopilot retrieves and explains source material. It does not issue a legal verdict or approve a decision. Officers must check the original page and apply their own judgment." },
       { question: "What happens if there is no supported answer?", answer: "The system returns an explicit status rather than presenting an unsupported answer. No retrieved evidence skips generation. Citation failures and model/service failures remain separate from not-found outcomes." },
       { question: "Can it work without internet access?", answer: "After dependencies, models and documents have been provisioned, Q&A over the indexed local corpus can run offline. Discovering or downloading new sources and initial setup require network access." },
-      { question: "Is this ready for production or private records?", answer: "Production readiness is not established. Authentication, resource permissions and operational acceptance are pending. The initial pilot uses public official documents. PII masking is a development preview, not secure document redaction." },
-      { question: "Which features are still planned?", answer: "Cited summaries, PolicyDiff, ActionDesk approvals, full RTI case management and secure PDF redaction are planned. The login and simplify routes are informational placeholders." },
+      { question: "Is this ready for production or private records?", answer: "Production readiness is not established. Document permissions require AUTH_MODE=required. Operational acceptance is pending. The initial pilot uses public official documents. PII masking is a development preview, not secure document redaction." },
+      { question: "Which features are still planned?", answer: "Cited summaries, PolicyDiff, ActionDesk approvals, full RTI case management and secure PDF redaction are planned. The API can already explain individual sections for review." },
     ],
   },
   closing: { title: "The next proof is an officer completing the task.", body: "One partner office, two officers, and a reviewed document collection. Measure whether they can ask a question and verify its source.", action: "Explore PolicyLens", back: "Back to top" },
@@ -195,8 +217,10 @@ const bn: DocsContent = {
       { id: "sources", title: "সরকারি উৎস সংগ্রহ", status: "implemented", description: "সীমিত অনুসন্ধান ও সংযুক্ত PDF ডাউনলোডের জন্য টেকসই SQL job। মানুষের পর্যালোচনা ছাড়া approval বা indexing হয় না।", href: "/sources", action: "উৎস সংগ্রহ খুলুন" },
       { id: "ocr", title: "PDF extraction ও বাংলা OCR", status: "implemented", description: "পৃষ্ঠা অক্ষুণ্ণ রেখে লেখা সংগ্রহ, বাংলা/ইংরেজি OCR, গুণগত সতর্কতা ও hash-pinned artifact। ইনজেশনের আগে অপারেটর লেখা পর্যালোচনা করেন।" },
       { id: "pii", title: "ব্যক্তিগত তথ্য মাস্কিং", status: "preview", description: "কৃত্রিম লেখায় ইমেইল, বাংলাদেশি ফোন ও পরিচয় নম্বরের সম্ভাব্য অংশ pattern দিয়ে মাস্ক করে। নিরাপদ PDF redaction ও পূর্ণ RTI case handling ভবিষ্যৎ কাজ।", href: "/rti", action: "লেখার প্রিভিউ দেখুন" },
+      { id: "simplify", title: "ধারার সহজ ব্যাখ্যা", status: "implemented", description: "আইন জিজ্ঞাসা পৃষ্ঠায় নম্বরযুক্ত ধারা খুলে উদ্ধৃতি ও পৃষ্ঠা নম্বরসহ সহজ ব্যাখ্যা দেখুন।", href: "/ask", action: "ধারা দেখুন" },
+      { id: "access", title: "নথির প্রবেশাধিকার", status: "implemented", description: "AUTH_MODE=required থাকলে লগইন, ভূমিকা ও নথিভিত্তিক অনুমতি কার্যকর হয়।" },
       { id: "audit", title: "অডিট চেইন যাচাই", status: "preview", description: "Metadata-only record, hash chain ও আলাদা local anchor উন্নয়ন পর্যায়ের integrity check-এ সহায়তা করে। Production audit নিশ্চয়তা এখনো প্রতিষ্ঠিত নয়।", href: "/audit", action: "অডিট টুল দেখুন" },
-      { id: "future", title: "সারাংশ ও অনুমোদন কর্মপ্রবাহ", status: "planned", description: "উৎসসহ সারাংশ, PolicyDiff, ActionDesk review/approval এবং পূর্ণ RTI কর্মপ্রবাহ ভবিষ্যৎ কাজ। Authentication ও resource permission-ও বাকি।" },
+      { id: "future", title: "সারাংশ ও অনুমোদন কর্মপ্রবাহ", status: "planned", description: "উৎসসহ সারাংশ, PolicyDiff, ActionDesk review/approval এবং পূর্ণ RTI কর্মপ্রবাহ ভবিষ্যৎ কাজ।" },
     ],
   },
   usage: {
@@ -252,7 +276,7 @@ const bn: DocsContent = {
       { name: "Ollama", runtime: "Upstream Ollama image", responsibility: "Local Qwen2.5 generation ও optional BGE-M3 embeddings।" },
       { name: "Redis", runtime: "Upstream Redis image · ঐচ্ছিক", responsibility: "ঐচ্ছিক connectivity diagnostic; acquisition queue SQL-এ থাকে।" },
     ],
-    deployment: "Docker Compose তিনটি GovCopilot image ও upstream infrastructure image দিয়ে আলাদা service চালায়। API/MCP একই নির্ধারিত database ও source snapshots ব্যবহার করে। PDF এবং আলাদা audit anchor-এর persistent storage দরকার। Public cloud deployment-এর আগে authentication, remote-host policy ও hosted AI adapter-এর কাজ বাকি।",
+    deployment: "Docker Compose তিনটি GovCopilot image ও upstream infrastructure image দিয়ে আলাদা service চালায়। API/MCP একই নির্ধারিত database ও source snapshots ব্যবহার করে। PDF এবং আলাদা audit anchor-এর persistent storage দরকার। যৌথ ব্যবহারের জন্য প্রবেশাধিকার নীতি ও অনুমোদিত হোস্ট নির্ধারণ করতে হবে।",
   },
   evidence: {
     label: "০৫ / আস্থা ও প্রমাণ", title: "পরিমাপ করা ফল, সীমাবদ্ধতাসহ।", intro: "Evidence integrity, উত্তরের অর্থগত শুদ্ধতা এবং deployment readiness আলাদা বিষয়। প্রতিটির আলাদা পর্যালোচনা দরকার।",
@@ -284,14 +308,11 @@ const bn: DocsContent = {
     label: "০৮ / পরের কাজ", title: "বড় পরিসরের আগে বাস্তব পাইলট।", intro: "ক্রমটি বর্তমান প্রকল্প অগ্রাধিকারের ভিত্তিতে। এগুলো milestone, প্রতিশ্রুত delivery date নয়।",
     stages: [
       { title: "PolicyLens পাইলট যাচাই", status: "বর্তমান অগ্রাধিকার", detail: "নির্ধারিত corpus/runtime পুনরুদ্ধার ও যাচাই, pinned evaluation, স্বাধীন claim review এবং অন্তত দুজন সংশ্লিষ্ট কর্মকর্তার task session।" },
-      { title: "দপ্তরে যৌথ ব্যবহারের প্রস্তুতি", status: "পরিকল্পিত", detail: "Identity/resource permission, উৎসসহ সারাংশ, HTTPS, monitoring ও backup/restore check। শক্তিশালী answer model তুলনা এবং clause-aware retrieval মূল্যায়ন।" },
+      { title: "দপ্তরে যৌথ ব্যবহারের প্রস্তুতি", status: "পরিকল্পিত", detail: "নথির অনুমতি পরীক্ষা, উৎসসহ সারাংশ, HTTPS, monitoring ও backup/restore check। শক্তিশালী answer model তুলনা এবং clause-aware retrieval মূল্যায়ন।" },
       { title: "আরও নীতিমালা কর্মপ্রবাহ", status: "ভবিষ্যৎ পরিধি", detail: "PolicyDiff, durable ActionDesk review/approval, আরও official source adapter এবং নিরাপদ PDF redaction-সহ পূর্ণ RTI মূল্যায়ন।" },
     ],
   },
-  team: { label: "০৯ / আমাদের দল", title: "পরের milestone-এর দায়িত্ব নির্দিষ্ট।", members: [
-    { name: "Mehedi", role: "Product, pilot scope ও কর্মকর্তার ব্যবহার যাচাই" }, { name: "Nafisha", role: "Official corpus, OCR ও উৎস পর্যালোচনা" },
-    { name: "Sojib", role: "Retrieval, local AI ও evaluation" }, { name: "Akram", role: "Backend, runtime ও acquisition worker" }, { name: "Farhan", role: "Frontend ও evidence viewer-এর ব্যবহারযোগ্যতা" },
-  ] },
+  team: { label: "GovCopilot নির্মাতা দল", caption: "বাম থেকে ডানে", portfolio: "পোর্টফোলিও" },
   resources: {
     label: "১০ / প্রয়োজনীয় তথ্য", title: "প্রশ্ন, সেটআপ ও তথ্যসূত্র।", intro: "Local model বা backend বন্ধ থাকলেও এই পরিচিতি পড়া যায়।",
     operatorTitle: "Local operator-এর সংক্ষিপ্ত নির্দেশনা", operatorIntro: "Repository dependency স্থাপন, model/service provisioning এবং environment configuration-এর পর app চালু করুন। অনুমোদিত উৎস আলাদাভাবে review ও ingest করুন। পূর্ণ setup README.md-তে আছে।",
@@ -300,8 +321,8 @@ const bn: DocsContent = {
       { question: "AI কি আইনগত অনুমতির সিদ্ধান্ত দেয়?", answer: "না। GovCopilot উৎসের তথ্য খোঁজে ও ব্যাখ্যা করে। এটি আইনি রায় বা সিদ্ধান্তের অনুমোদন দেয় না। কর্মকর্তাকে মূল পৃষ্ঠা মিলিয়ে নিজের বিবেচনা প্রয়োগ করতে হবে।" },
       { question: "সমর্থিত উত্তর না থাকলে কী হয়?", answer: "অসমর্থিত উত্তর না দেখিয়ে স্পষ্ট status আসে। Retrieval-এ প্রমাণ না থাকলে generation হয় না। Citation failure ও model/service failure তথ্য না পাওয়ার ফল থেকে আলাদা থাকে।" },
       { question: "ইন্টারনেট ছাড়া কি কাজ করে?", answer: "Dependency, model ও document provisioning-এর পর indexed local corpus-এর Q&A offline চলতে পারে। প্রাথমিক setup এবং নতুন উৎস খোঁজা/ডাউনলোডে network লাগে।" },
-      { question: "Production বা ব্যক্তিগত record-এর জন্য প্রস্তুত?", answer: "Production readiness প্রতিষ্ঠিত হয়নি। Authentication, resource permission ও operational acceptance বাকি। প্রথম পাইলটে প্রকাশ্য সরকারি নথি থাকবে। PII masking একটি development preview, নিরাপদ document redaction নয়।" },
-      { question: "কোন ফিচার এখনো পরিকল্পনায়?", answer: "উৎসসহ সারাংশ, PolicyDiff, ActionDesk approval, পূর্ণ RTI case management এবং secure PDF redaction পরিকল্পিত। Login ও simplify route-এ আপাতত তথ্যভিত্তিক placeholder আছে।" },
+      { question: "Production বা ব্যক্তিগত record-এর জন্য প্রস্তুত?", answer: "Production readiness প্রতিষ্ঠিত হয়নি। নথির অনুমতি কার্যকর করতে AUTH_MODE=required দরকার। পরিচালনাগত যাচাই বাকি। প্রথম পাইলটে প্রকাশ্য সরকারি নথি থাকবে। PII masking একটি development preview, নিরাপদ document redaction নয়।" },
+      { question: "কোন ফিচার এখনো পরিকল্পনায়?", answer: "উৎসসহ সারাংশ, PolicyDiff, ActionDesk approval, পূর্ণ RTI case management এবং secure PDF redaction পরিকল্পিত। API-তে ইতিমধ্যে পৃথক ধারার ব্যাখ্যা তৈরি ও পর্যালোচনা করা যায়।" },
     ],
   },
   closing: { title: "পরের প্রমাণ: কর্মকর্তা নিজে কাজটি শেষ করবেন।", body: "একটি সহযোগী দপ্তর, দুজন কর্মকর্তা এবং reviewed নথির সংগ্রহ। তাঁরা প্রশ্ন করে মূল উৎস যাচাই করতে পারছেন কি না, সেটি মাপা হবে।", action: "PolicyLens দেখুন", back: "শুরুতে ফিরুন" },

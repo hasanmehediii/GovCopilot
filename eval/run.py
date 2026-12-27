@@ -331,7 +331,7 @@ async def run(args, transport: httpx.AsyncBaseTransport | None = None) -> dict:
         if args.mode == "answers" and configuration.get("evaluation_isolated") is not True:
             raise ValueError(
                 "Answer benchmarks require an isolated evaluation API/MCP. "
-                "Use scripts/phase1_smoke.py with a local model or separate evaluation key."
+                "Use eval/phase1_smoke.py with a local model or separate evaluation key."
             )
         binding = {
             "mode": args.mode,

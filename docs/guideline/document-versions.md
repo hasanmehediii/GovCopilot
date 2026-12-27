@@ -1,6 +1,5 @@
 # Document versions, review and restore
 
-Owner: Akram. Allocation: [WORK_ALLOCATION.md](../../WORK_ALLOCATION.md), Akram item 2.
 Related: [registered sources](source-registry.md) · [audit events](audit-events.md) · [access contract](access-contract.md).
 
 ## Model

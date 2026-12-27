@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   AppWindow, ArrowDown, ArrowRight, ArrowUp, BookOpenText, Check, CheckCircle2,
@@ -8,15 +9,15 @@ import {
   FolderDown, Globe2, Layers, Lightbulb, Network, ScanText, ShieldCheck, Sparkles,
   Sprout, Target, UserCheck, Users, Workflow,
 } from "lucide-react";
-import type { DocsContent, FeatureStatus } from "@/lib/docs-content";
+import { teamMembers, type DocsContent, type FeatureStatus } from "@/lib/docs-content";
 import { formatNumber, type Locale } from "@/lib/i18n";
 import styles from "./project-documentation.module.css";
 
-const featureIcons = { qa: BookOpenText, sources: FolderDown, ocr: ScanText, pii: ShieldCheck, audit: FileCheck2, future: Sparkles };
+const featureIcons = { qa: BookOpenText, sources: FolderDown, ocr: ScanText, simplify: BookOpenText, access: UserCheck, pii: ShieldCheck, audit: FileCheck2, future: Sparkles };
 const questionIcons = [AppWindow, Workflow, Network, Database, Cpu, UserCheck];
 const sourceIcons = [Globe2, FolderDown, ScanText, UserCheck, Layers, ClipboardCheck];
-const references = ["README.md", "docs/GovCopilot_System_Design.md", "docs/architecture.md", "docs/guideline/releases.md", "docs/eval-report.md", "docs/product/pilot-scope-bn.md", "docs/status/project-review-2026-11-07.md"];
-const repositoryUrl = "https://github.com/hasanmehediii/GovCopilot/blob/dev/";
+const references = ["README.md", "docs/GovCopilot_System_Design.md", "docs/architecture.md", "docs/api.md", "docs/future-directions.md", "docs/eval-report.md", "docs/guideline/releases.md"];
+const repositoryUrl = "https://github.com/hasanmehediii/GovCopilot/blob/main/";
 
 function SectionHeading({ id, label, title, intro }: { id: string; label: string; title: string; intro?: string }) {
   return <div className={styles.sectionHeading}>
@@ -218,8 +219,27 @@ export function ProjectDocumentation({ copy, locale, apiDocsUrl, children }: { c
     </section>
 
     <section id="team" aria-labelledby="team-title" className={styles.section}>
-      <SectionHeading id="team" {...copy.team} />
-      <div className={styles.team}>{copy.team.members.map((member) => <article key={member.name}><span className={styles.avatar} aria-hidden>{member.name.slice(0, 1)}</span><h3>{member.name}</h3><p>{member.role}</p></article>)}</div>
+      <div className={styles.teamHeading}>
+        <Image src="/team/logo.png" width={84} height={84} alt="" />
+        <SectionHeading id="team" label={copy.team.label} title="DU_Prompt&Pray" />
+      </div>
+      <figure className={styles.teamPhoto}>
+        <Image src="/team/team.jpg" width={1158} height={875} sizes="(max-width: 760px) 100vw, 760px"
+          alt={teamMembers.map((member) => member.name).join(", ")} />
+        <figcaption>{copy.team.caption}</figcaption>
+      </figure>
+      <ol className={styles.team}>
+        {teamMembers.map((member) => (
+          <li key={member.name}>
+            <h3>{member.name}</h3>
+            <p>{member.role[locale]}</p>
+            <a className={styles.textLink} href={member.portfolio} target="_blank" rel="noreferrer"
+              aria-label={member.name + " · " + copy.team.portfolio}>
+              {copy.team.portfolio}<ArrowRight size={15} aria-hidden />
+            </a>
+          </li>
+        ))}
+      </ol>
     </section>
 
     <section id="resources" aria-labelledby="resources-title" className={styles.section}>
