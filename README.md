@@ -122,24 +122,16 @@ The next pilot will measure how reliably officers find the right page, how long 
 ## Team
 
 <p align="center">
-  <img src="docs/logo.png" alt="DU_Prompt&amp;Pray logo" width="132">
+  <img src="docs/logo.png" alt="DU_Prompt&amp;Pray logo" width="132"><br>
+  <b>DU_Prompt&Pray</b> built GovCopilot during the hackathon.
 </p>
 
-**DU_Prompt&Pray** built GovCopilot during the hackathon.
 
 <p align="center">
   <img src="docs/du_prompt&pray.jpg" width="680" alt="Jubayer Ahmed Sojib, Md Akram Khan, Nafisha Akhter Tuli, Mehedi Hasan, Farhan Bin Rabbani">
 </p>
 
-From left to right, each name links to the member’s portfolio.
-
-| Team member | Contribution |
-| --- | --- |
-| [Jubayer Ahmed Sojib](https://portfolio-theta-weld-61.vercel.app) | Retrieval, local AI and evaluation |
-| [Md Akram Khan](https://md-akram-khan.github.io/My-Portfolio/) | Backend, runtime and acquisition worker |
-| [Nafisha Akhter Tuli](https://nafisha3588.github.io/) | Official corpus, OCR and source review |
-| [Mehedi Hasan](https://hasanmehediii.github.io/) | Product, pilot scope and officer validation |
-| [Farhan Bin Rabbani](https://robbunny.github.io/) | Frontend and evidence viewer |
+[Jubayer Ahmed Sojib](https://portfolio-theta-weld-61.vercel.app), [Md Akram Khan](https://md-akram-khan.github.io/My-Portfolio/), [Nafisha Akhter Tuli](https://nafisha3588.github.io/), [Mehedi Hasan](https://hasanmehediii.github.io/) and [Farhan Bin Rabbani](https://robbunny.github.io/)
 
 ## License
 
