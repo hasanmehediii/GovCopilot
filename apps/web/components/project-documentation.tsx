@@ -220,7 +220,7 @@ export function ProjectDocumentation({ copy, locale, apiDocsUrl, children }: { c
 
     <section id="team" aria-labelledby="team-title" className={styles.section}>
       <div className={styles.teamHeading}>
-        <Image src="/team/logo.png" width={84} height={84} alt="" />
+        <Image src="/team/logo.png" width={84} height={84} alt="DU_Prompt&Pray" />
         <SectionHeading id="team" label={copy.team.label} title="DU_Prompt&Pray" />
       </div>
       <figure className={styles.teamPhoto}>

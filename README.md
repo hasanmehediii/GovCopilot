@@ -122,7 +122,7 @@ The next pilot will measure how reliably officers find the right page, how long 
 ## Team
 
 <p align="center">
-  <img src="docs/team-logo.png" alt="DU_Prompt&amp;Pray logo" width="132">
+  <img src="docs/logo.png" alt="DU_Prompt&amp;Pray logo" width="132">
 </p>
 
 **DU_Prompt&Pray** built GovCopilot during the hackathon.
